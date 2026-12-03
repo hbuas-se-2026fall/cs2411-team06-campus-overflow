@@ -1,0 +1,476 @@
+{
+  "backend": "http://127.0.0.1:8001",
+  "read_only_cases": [
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 429.27
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 24.39
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/search?q=acceptance&page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 16.5
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/courses?page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 14.77
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/courses/1",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 15.16
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/courses/1/questions?page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 16.86
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/questions?page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 13.81
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/questions/2",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 15.11
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/questions/2/answers?page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 16.01
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/questions/2/comments?page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 15.58
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/tags?page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 15.93
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/tags/1",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 15.07
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/users/6/questions?page=1&page_size=5",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 2.35
+    },
+    {
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/users/6/reputation",
+      "status": 401,
+      "expected_statuses": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 1.68
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/search?q=acceptance&page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 39.22
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 10.46
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses/1",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 18.23
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses/1/questions?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 32.27
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 36.73
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions/2",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 18.29
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions/2/answers?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 25.62
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions/2/comments?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 28.97
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/tags?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 26.78
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/tags/1",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 10.69
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/6/questions?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 32.32
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/6/reputation",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 20.59
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/me",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 5.71
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/6",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 4.45
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/notifications?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 20.48
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/reputation/me",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 34.39
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/reputation/rank?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 26.95
+    },
+    {
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses/1/members?page=1&page_size=5",
+      "status": 403,
+      "expected_statuses": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 29.86
+    },
+    {
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/users/assistant-certifications?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 30.99
+    },
+    {
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/1/members?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 11.09
+    },
+    {
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/1/knowledge-tree",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 21.27
+    },
+    {
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/1/teaching-plan",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 34.07
+    },
+    {
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/1/weekly-reports?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 31.63
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/users?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 8.01
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/governance/moderation/cases?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 38.28
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/governance/appeals?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 16.87
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/governance/moderation/marks?page=1&page_size=5",
+      "status": 200,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 46.37
+    }
+  ]
+}

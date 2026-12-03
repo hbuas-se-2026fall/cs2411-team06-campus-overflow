@@ -16,10 +16,10 @@
 
 ### T-22 长期工作流 skill 沉淀
 
-- [x] T-22A skill 表与迁移：新增 `workflow_skills` 与 `workflow_skill_versions`（含 content JSON、source_run_id、status、current_version），迁移 `sk01_workflow_skills`；`sk02_skill_proposal_source_unique` 为提案来源运行增加唯一约束。验收：迁移可执行，版本唯一，归档不破坏历史引用。专项 4 项、迁移 `sk01_workflow_skills`、ruff、lint-imports 通过；待人工审查；见 `docs/审查记录/运行控制与skill/T-22A-skill表与迁移.md`。
+- [x] T-22A skill 表与迁移：新增 `workflow_skills` 与 `workflow_skill_versions`（含 content JSON、source_run_id、status、current_version），迁移 `sk01_workflow_skills`；`sk02_skill_source_unique` 为提案来源运行增加唯一约束。验收：迁移可执行，版本唯一，归档不破坏历史引用。专项 4 项、迁移 `sk01_workflow_skills`、ruff、lint-imports 通过；待人工审查；见 `docs/审查记录/运行控制与skill/T-22A-skill表与迁移.md`。
 - [x] T-22B 管理接口：列表/详情、创建草稿、编辑、发布（新版本并置 current_version）、启停、归档删除、历史版本；仅 active 管理员，全部审计。验收：pytest 覆盖权限、版本递增、归档与发布回滚。专项 8 项、相邻治理回归 69 项、ruff、lint-imports 5 contracts 通过；待人工审查；见 `docs/审查记录/运行控制与skill/T-22B-管理接口.md`。
 - [x] T-22C 内部读取与 Agent 注入：`GET /internal/agent/skills` 与版本详情；Agent 按任务类型/课程匹配，≤3 条、≤4000 字符、额外 token ≤1500，仅展开第 1 条详情，30s TTL，失败降级为空。验收：vitest 覆盖匹配优先级、截断、缓存过期与后端失败。后端专项 3 项 + 相邻 8 项、ruff、lint-imports 5 contracts；Agent 专项 8 项、规划回归 37 项、typecheck、eslint 通过；待人工审查；见 `docs/审查记录/运行控制与skill/T-22C-内部读取与Agent注入.md`。
-- [x] T-22D 提案生成：成功运行结束后仅从最终计划的步骤 ID、白名单工具序列和固定检查项生成结构草案，不保留模型 objective、工具参数或用户原文；附 `source_run_id`，敏感文本由 Agent 与后端双重过滤。`sk02_skill_proposal_source_unique` 提供数据库唯一约束，并发插入冲突时回滚并回读已有提案。服务级 `/internal/agent/skills/proposals` 只创建 draft，不提供发布能力；草稿发布前不进入注入列表。Agent 专项 5 项、客户端契约 1 项、后端专项 4 项、迁移 1 项通过；真实 MySQL 并发用例已补，未配置专用库时明确跳过；待人工评审。
+- [x] T-22D 提案生成：成功运行结束后仅从最终计划的步骤 ID、白名单工具序列和固定检查项生成结构草案，不保留模型 objective、工具参数或用户原文；附 `source_run_id`，敏感文本由 Agent 与后端双重过滤。`sk02_skill_source_unique` 提供数据库唯一约束，并发插入冲突时回滚并回读已有提案。服务级 `/internal/agent/skills/proposals` 只创建 draft，不提供发布能力；草稿发布前不进入注入列表。Agent 专项 5 项、客户端契约 1 项、后端专项 4 项、迁移 1 项通过；真实 MySQL 并发用例已补，未配置专用库时明确跳过；待人工评审。
 - [x] T-22E 管理端最小页面：新增 `/admin/agent/skills`，支持状态/任务/课程筛选、分页、创建/编辑草稿、发布、回滚、启停、归档与版本回看。后端无“驳回”接口，页面不伪造该动作，保留草稿即不发布。WorkflowSkillsView 8 项覆盖筛选、创建、草稿优先加载、详情失败、发布刷新、启停、归档与末页回退；待人工评审。
 - [ ] T-22F 量化验收：已新增 `bench:skill-reuse` 门槛判定器与恰好 20 条样本校验，计算重复检索、输入 token、成功率和 P95；支持 `--dataset` 与 `--require-real`。当前仅有明确标注的 synthetic pipeline fixture，验证器 6 项通过，真实人工标注治理样本与模型 A/B 尚未提供，故不勾完成并保持 `SKILL_INJECTION_ENABLED=false`。
 
@@ -33,7 +33,7 @@
 - [x] T-23C BFF 网关错误（P1）：上游超时普通接口 60s / 导出 300s；连接失败 502、超时 504，统一响应带 trace id 与 `retry-after`，消息脱敏。验收：BFF 专项 8 项、tsc、eslint 通过；断连实测 502，挂起单测 504，现有登录/401/CSV 用例无回归；见 `docs/审查记录/运行时缺陷修复/T-23C-BFF网关错误映射.md`。
 - [x] T-23E 高并发容量评估：1000/10000 并发压测定位同步栈边界。1000 并发成功率 14.28%（2647 次 503、408 次超时）；10000 并发全部失败（16119 次连接拒绝、2758 次超时）。结论：当前 5 worker × 20 连接不支持 1000+ 并发，需异步化、入口排队与水平扩容；已记入 `docs/审查记录/运行时缺陷修复/T-23E-高并发容量评估.md`。
 - [x] T-23F 入口保护与热点读缓存：Nginx `/api/` 每 IP 1000 连接、1000r/s burst 2000，`/internal` 拒绝，429/503 JSON；后端课程/标签/榜单 30s 进程内 TTL 缓存，anyio 线程 200/worker，uvicorn backlog 4096；压测脚本改为 keep-alive 并预热。验收：新增与相关测试 16+183 项、ruff、lint-imports、compose config 通过；100 并发 100%、P95 271.7ms；1000 并发 83.01%、P95 6.29s，仍差 99%/1s，下一步需减少数据库往返或异步化；见 `docs/审查记录/运行时缺陷修复/T-23F-入口保护与读缓存.md`。
-- [ ] T-23D 验收收口：三项冒烟与后端全量通过，CI 绿；`status.md` 与审查记录同步。当前缓存/线程池改动尚未跑后端全量。
+- [x] T-23D 验收收口：PR #13 合并到 `main` 后三端 CI 全部成功；本地后端 942 passed / 34 skipped、前端 96 文件 616 项、Agent 113 文件 866 项；Agent CI 覆盖构建与四组运行冒烟，备份恢复失败场景与沙箱前端泄露检查通过。见 `docs/审查记录/运行时缺陷修复/T-23D-验收收口.md`。真实环境与 1000 并发容量仍分别归 T-18、T-23E/T-23F。
 
 ## 2026-11-28 验收反馈整改（R-004）
 
@@ -42,13 +42,15 @@
 - [x] T-24A Phase 0 复验：认证落库与投票 toggle 用 81 项 pytest 证明正确；BUG-CERT/BUG-VOTE 重分类为测试口径误判，不改业务代码。见 `docs/审查记录/验收整改/R-004-Phase0.md`。
 - [x] T-24B 申诉入口对齐：新增 `GET /api/appeals/eligibility`，页面按“有可申诉工单”展示表单，不再只认 banned。验收：后端 9 项、前端 10 项、tsc/eslint 通过。
 - [x] T-24C 入口边界配置：`backend` 端口绑定改为 `127.0.0.1:${BACKEND_PORT}:8000`，公网只留 Nginx；`docker compose config` 退出码 0。运行时限流仍待目标环境验证。
-- [ ] T-24D 验收断言重跑：`campus-overflow-ai/tests/acceptance/` 脚本已随主干补回；仍缺目标环境测试账号与稳定服务，160 条全量重跑尚未完成。
+- [ ] T-24D 验收断言重跑：本地隔离 MySQL 已执行 78 条业务 API、41 条只读 API、12 条严格认证/数据库副作用、3 条动态写副作用和 44 条页面路由，共 178 个断言全部通过；工作簿 160 条的逐项回写、目标环境账号与稳定服务仍未完成。
 - [ ] T-24E 混合旅程 100 VU：登录后浏览/搜索/详情/投票/通知混合，稳态 ≥30 分钟，P95 ≤800ms、P99 ≤2s、错误率 <1%。
-- [x] T-24F 部署错误说明：补齐目标服务器升级、应用回滚、数据库恢复、失败矩阵和发布记录模板；在构建新镜像前保存旧 `latest` 为上一版本标签，统一从 `campus-overflow-ai/` 执行并回滚旧 Compose/Nginx；明确不可逆迁移不默认 downgrade，优先恢复升级前备份。本机未执行部署，真实演练仍归目标环境验收。见 `docs/审查记录/验收整改/T-24F-部署升级回滚恢复清单.md`。
+- [x] T-24F 部署错误说明：补齐目标服务器升级、应用回滚、数据库恢复、失败矩阵和发布记录模板；在构建新镜像前保存旧 `latest` 为上一版本标签，统一从 `campus-overflow-ai/` 执行并回滚旧 Compose/Nginx；明确不可逆迁移不默认 downgrade，优先恢复升级前备份。文档交付时尚未执行部署；后续本地编排启动见 T-24K，真实演练仍归目标环境验收。见 `docs/审查记录/验收整改/T-24F-部署升级回滚恢复清单.md`。
 - [x] T-24G BFF 上游 5xx 脱敏：5xx 不再透传正文，503 保留、其余 502，2xx 非 JSON 返回 502；新增 3 项测试，路由共 11 项、tsc/eslint 通过。见 `docs/审查记录/验收整改/R-004-第二轮反馈.md`。
 - [x] T-24H 多 worker 验收启动器：新增 `backend/scripts/serve.py`，按 CPU/连接预算启动 uvicorn；解决本机默认单 worker 导致混合压测失真。
 - [x] T-24I 认证/投票 MySQL 持久化复验：独立库 `campus_overflow_test`，认证 3 项（认证/重复/撤销，新连接查库）、投票 10 项（首次/重复/改票/并发及分数），共 13 passed、ruff 通过；确认 toggle 契约。验收侧仍需按其环境再跑一次。见 `docs/审查记录/验收整改/R-004-MySQL持久化复验.md`。
 - [x] T-24J 申诉页恢复能力：资格预检失败提供“重新加载/返回首页”，提交入口增加 `isSubmitting` 二次防重；组件 11 项、tsc/eslint 通过。浏览器全局走查仍待做。
+- [x] T-24K 本地生产编排启动：修复 Agent 生产镜像 2 GB 堆 OOM；将 Skill 唯一索引迁移改为幂等，并把超长 revision 缩短到 Alembic 默认 32 字符列以内。Docker Desktop / WSL2 五服务曾全部 healthy，首页与 `/api/health` 返回 200，MySQL 迁移到 `sk02_skill_source_unique`；后端全量 942 passed / 34 skipped。随后宿主 WSL 虚拟盘发生 I/O error 与 `SIGBUS`，Docker Desktop 无法重启，最终安全升级镜像未完成替换，不能据此宣称当前生产编排在线。真实模型、TLS、SSE、多实例与目标环境备份恢复仍待验收。见 `docs/审查记录/运行时缺陷修复/T-24K-本地生产编排启动.md`。
+- [x] T-25A 全面质量审计：三端测试、静态检查、构建、隔离 MySQL 验收与 Docker 配置通过；无头 Edge 42 项登录/角色/点击/DOM/横向溢出/控制台检查通过。修复 `/assistant` 守卫、Next.js critical 漏洞、Agent critical/high 依赖、Windows 冒烟脚本兼容和问题作者主页链接。100 VU 延迟仍未达门禁，目标环境、真实模型与 160 条逐项回写继续保留。见 `docs/审查记录/全面质量审计/2026-12-02-全面审计.md`。
 
 ## 2026-11-24 计划内无依赖步骤并行（SA-07，R-001 已确认）
 
@@ -354,7 +356,8 @@
 - [ ] 【第三期】T-18 Docker Compose 部署（v2 修订：一期范围 = backend + MySQL；frontend / agent 容器化随第二阶段补充；2026-10-06 v3 修订：整体推迟至第三期部署阶段）
   - 目标：backend + MySQL 容器化；Nginx 统一入口（可选）；不含 Redis（第一阶段）
   - 完成判定：`docker compose up` 一键启动后服务健康检查通过，核心问答主流程可演示
-  - 2026-11-26 本地交付：frontend/agent/backend 镜像、五服务生产 Compose、Nginx HTTP/TLS 模板、迁移及备份/恢复脚本已补齐；修正 Agent 的 `BACKEND_BASE_URL` 与前端聚合健康检查地址。当前机器无 Docker、域名、证书、真实模型和云主机，未执行容器启动与生产验收，故不勾完成。
+  - 2026-11-26 本地交付：frontend/agent/backend 镜像、五服务生产 Compose、Nginx HTTP/TLS 模板、迁移及备份/恢复脚本已补齐；修正 Agent 的 `BACKEND_BASE_URL` 与前端聚合健康检查地址。
+  - 2026-12-02 本地启动：Docker Desktop / WSL2 五服务曾全部 healthy，入口与聚合健康检查返回 200，MySQL 迁移成功；修复 Agent 构建堆上限和 Skill 迁移的 MySQL 兼容问题。随后宿主 WSL 虚拟盘发生 I/O error 与 `SIGBUS`，Docker Desktop 当前无法重启，最终镜像替换未完成。当前仍无域名、证书、真实模型和云主机，TLS、SSE、多实例、备份恢复与目标环境演练未完成，故不勾完成。见 `docs/审查记录/运行时缺陷修复/T-24K-本地生产编排启动.md`。
 
 - [x] 【第三期】T-19 测试补齐（2026-11-24 收口）：后端全量 `uv run pytest -q` 863 passed / 29 skipped（跳过项为需真实 MySQL/Docker/外部服务用例，归真实环境验收）；Agent 106 文件 835 passed；前端 82 文件 514 passed；后端 ruff/lint-imports 与前端/Agent tsc/eslint 全绿。认证、权限、问答、互动、通知、治理审批、MCP 白名单与内部接口边界均有专项覆盖。
   - 目标：认证、角色与助教能力位、问答、投票、采纳、通知核心流程 pytest；治理建表与占位接口的边界测试（501 与表结构约束）
@@ -370,7 +373,7 @@
 
 完整 PR27 已本地合并，前端补完在独立 `feat/frontend-completion` 分支实施，不 push，完成后统一人工审查。范围与方案见 `docs/前端补完计划.md`、plan §5 补充；逐项状态和验证见 `.trae/specs/build-frontend-mvp/tasks.md` 的 F-C1～F-C6。
 
-- [x] F-C 前端正式契约接入与核心页面补完（本地实现验证完成，待人工评审）：用户筛选、本人课程/资格/课程名、用户内容/标签、助教申请审核、问答分页与互动、F-C6 声望余额纠偏、B1 守卫复核、管理端 MCP 审计/外部接入、计划并行设置及 T-22E Skill 管理页已完成；治理沙箱详情改为管理员接口动态加载，不再进入公开前端静态资源。前端 96 文件 615 项、tsc/eslint/rules/build 通过；证据见 `docs/审查记录/前端最终收口/审查记录.md`。真实浏览器验收与人工评审未代替。
+- [x] F-C 前端正式契约接入与核心页面补完（本地实现验证完成，待人工评审）：用户筛选、本人课程/资格/课程名、用户内容/标签、助教申请审核、问答分页与互动、F-C6 声望余额纠偏、B1 守卫复核、管理端 MCP 审计/外部接入、计划并行设置及 T-22E Skill 管理页已完成；治理沙箱详情改为管理员接口动态加载，不再进入公开前端静态资源。前端 96 文件 616 项、tsc/eslint/rules/build 通过；证据见 `docs/审查记录/前端最终收口/审查记录.md`。真实浏览器验收与人工评审未代替。
 
 本批次补齐 T-18 可本地交付的部署件，但不以单元测试或配置解析替代真实 MySQL、容器启动、生产环境或人工界面验收；T-18 保持未完成，T-19/T-20 整体验收保持原阶段安排。
 

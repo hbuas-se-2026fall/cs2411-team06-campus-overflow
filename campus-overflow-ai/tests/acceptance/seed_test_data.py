@@ -27,7 +27,6 @@ from app.modules.identity.models import User
 from app.modules.interaction.models import Notification, QuestionVote, ReputationLog
 from app.modules.qa.models import Answer, Comment, Question, QuestionTag, Tag
 
-
 MARKER = "[ACCEPTANCE-SEED]"
 PASSWORD = os.environ.get("ACCEPTANCE_TEST_PASSWORD", "")
 QUESTION_COUNT = 1000
@@ -206,7 +205,7 @@ def seed(db: Session) -> dict[str, object]:
         )
     )
     if report is None:
-        report_date = now_date = datetime.now(UTC).date()
+        report_date = datetime.now(UTC).date()
         report = TeacherWeeklyReport(
             course_id=courses[0].id,
             teacher_id=users["teacher_a"].id,
@@ -377,11 +376,61 @@ def seed(db: Session) -> dict[str, object]:
         )
         db.add(case)
         db.flush()
-    if not db.scalar(select(Appeal.id).where(Appeal.reason == f"{MARKER} 待處理申訴")):
+
+    appealable_case = db.scalar(
+        select(ModerationCase).where(
+            ModerationCase.reason == f"{MARKER} 可申诉已执行工单"
+        )
+    )
+    if appealable_case is None:
+        appealable_case = ModerationCase(
+            target_type="user",
+            target_id=users["student_a"].id,
+            risk_level="low",
+            source="admin",
+            reason=f"{MARKER} 可申诉已执行工单",
+            snapshot=json.dumps(
+                {"username": users["student_a"].username},
+                ensure_ascii=False,
+            ),
+            status="executed",
+            resolution="warn",
+            resolved_by=users["admin"].id,
+            resolved_at=datetime.now(UTC).replace(tzinfo=None),
+        )
+        db.add(appealable_case)
+        db.flush()
+
+    appealed_case = db.scalar(
+        select(ModerationCase).where(
+            ModerationCase.reason == f"{MARKER} 已有待处理申诉工单"
+        )
+    )
+    if appealed_case is None:
+        appealed_case = ModerationCase(
+            target_type="user",
+            target_id=users["student_b"].id,
+            risk_level="low",
+            source="admin",
+            reason=f"{MARKER} 已有待处理申诉工单",
+            snapshot=json.dumps(
+                {"username": users["student_b"].username},
+                ensure_ascii=False,
+            ),
+            status="executed",
+            resolution="warn",
+            resolved_by=users["admin"].id,
+            resolved_at=datetime.now(UTC).replace(tzinfo=None),
+        )
+        db.add(appealed_case)
+        db.flush()
+    if not db.scalar(
+        select(Appeal.id).where(Appeal.reason == f"{MARKER} 待處理申訴")
+    ):
         db.add(
             Appeal(
-                case_id=case.id,
-                user_id=users["student_a"].id,
+                case_id=appealed_case.id,
+                user_id=users["student_b"].id,
                 reason=f"{MARKER} 待處理申訴",
                 status="pending",
             )

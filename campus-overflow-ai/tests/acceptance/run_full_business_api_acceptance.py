@@ -8,7 +8,6 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-
 BASE = os.getenv("ACCEPTANCE_BACKEND", "http://127.0.0.1:8001")
 ROOT = Path(__file__).resolve().parent
 PASSWORD = os.environ["ACCEPTANCE_TEST_PASSWORD"]
@@ -162,7 +161,10 @@ def main() -> None:
     add("PUBAPI-071", "teacher", "GET", f"/api/learning/courses/{ids['course']}/feedback", {200, 403, 404})
 
     output = {"backend": BASE, "excluded": ["Agent", "concurrency", "deployment"], "cases": cases}
-    (ROOT / "evidence-full-business-api.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_path = ROOT / os.getenv(
+        "ACCEPTANCE_OUTPUT", "evidence-full-business-api.json"
+    )
+    out_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
     passed = sum(bool(row["passed"]) for row in cases)
     print(json.dumps({"cases": len(cases), "passed": passed, "failed": len(cases) - passed}, ensure_ascii=False))
     if passed != len(cases):

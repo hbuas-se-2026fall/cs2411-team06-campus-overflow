@@ -1,0 +1,62 @@
+{
+  "phase": "burst",
+  "concurrency": 100,
+  "planned_seconds": 60,
+  "actual_seconds": 61.26,
+  "requests": 2701,
+  "successful": 2701,
+  "error_count": 0,
+  "success_rate_percent": 100.0,
+  "statuses": {
+    "200": 2701
+  },
+  "p50_ms": 1666.02,
+  "p95_ms": 3030.13,
+  "p99_ms": 4195.46,
+  "max_ms": 4266.8,
+  "rps": 45.02,
+  "write_count": 0,
+  "write_ids": [],
+  "resource_samples": [
+    {
+      "timestamp": "2026-12-02T07:40:10.247385+00:00",
+      "backend_cpu_percent": 0.0,
+      "backend_rss_bytes": 109694976,
+      "backend_threads": 4,
+      "mysql_docker_stats": "0.64%|532.8MiB / 7.597GiB"
+    },
+    {
+      "timestamp": "2026-12-02T07:40:26.398211+00:00",
+      "backend_cpu_percent": 90.4,
+      "backend_rss_bytes": 169693184,
+      "backend_threads": 54,
+      "mysql_docker_stats": "12.82%|534.7MiB / 7.597GiB"
+    },
+    {
+      "timestamp": "2026-12-02T07:40:42.534539+00:00",
+      "backend_cpu_percent": 102.4,
+      "backend_rss_bytes": 164282368,
+      "backend_threads": 53,
+      "mysql_docker_stats": "19.25%|535.9MiB / 7.597GiB"
+    },
+    {
+      "timestamp": "2026-12-02T07:40:58.686257+00:00",
+      "backend_cpu_percent": 93.9,
+      "backend_rss_bytes": 172183552,
+      "backend_threads": 49,
+      "mysql_docker_stats": "10.42%|536MiB / 7.597GiB"
+    }
+  ],
+  "stop_threshold_triggered": false,
+  "head": "e772c5f10e45e14c7d0f2c434eff2989f9be8321",
+  "database": "campus_overflow_test@127.0.0.1:3307",
+  "backend_pid": 8884,
+  "endpoint_mix": [
+    "GET /api/courses",
+    "GET /api/questions",
+    "GET /api/search",
+    "GET /api/questions/{id}",
+    "GET /api/users/me",
+    "POST /api/questions (one in every 250 requests per VU)"
+  ]
+}
