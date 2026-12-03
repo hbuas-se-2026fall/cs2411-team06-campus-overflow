@@ -250,6 +250,7 @@ def get_question_detail(
         body=question.body,
         course_id=question.course_id,
         course_name=course_names.get(question.course_id, ""),
+        author_id=question.author_id,
         author=names.get(question.author_id, ""),
         tags=tags,
         status=question.status,

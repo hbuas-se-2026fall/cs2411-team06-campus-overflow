@@ -184,6 +184,7 @@ class QuestionDetailResponse(BaseModel):
     body: str
     course_id: int
     course_name: str = ""  # 前端缺口第 1 条：详情页面包屑/课程名直接展示
+    author_id: int
     author: str
     tags: list[TagBrief] = []
     status: str

@@ -200,6 +200,8 @@ def test_detail_increments_view(client: TestClient, db_session: Session) -> None
     _, student_token, course_id = _make_course_with_member(client, db_session, "QA202")
     qid = _publish(client, student_token, course_id).json()["data"]["id"]
     first = client.get(f"/api/questions/{qid}", headers=_auth(student_token)).json()["data"]
+    author_id = client.get("/api/users/me", headers=_auth(student_token)).json()["data"]["id"]
+    assert first["author_id"] == author_id
     second = client.get(f"/api/questions/{qid}", headers=_auth(student_token)).json()["data"]
     assert second["view_count"] == first["view_count"] + 1
 

@@ -1,0 +1,1467 @@
+{
+  "backend": "http://127.0.0.1:8001",
+  "excluded": [
+    "Agent",
+    "concurrency",
+    "deployment"
+  ],
+  "cases": [
+    {
+      "case_id": "API-001",
+      "role": "student",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 100.18,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-002",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 400,
+      "expected": [
+        200,
+        201,
+        400
+      ],
+      "passed": true,
+      "elapsed_ms": 15.04,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-004",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 401,
+      "expected": [
+        400,
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 221.25,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-011",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/governance/moderation/cases?page=1&page_size=5",
+      "status": 403,
+      "expected": [
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 30.25,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-014",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions?page=0&page_size=999",
+      "status": 400,
+      "expected": [
+        400
+      ],
+      "passed": true,
+      "elapsed_ms": 32.05,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-015",
+      "role": "anonymous",
+      "method": "GET",
+      "path": "/api/users/me",
+      "status": 401,
+      "expected": [
+        401
+      ],
+      "passed": true,
+      "elapsed_ms": 2.51,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-016",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users?page=1&page_size=5",
+      "status": 403,
+      "expected": [
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 5.19,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-017",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses/3/members?page=1&page_size=5",
+      "status": 403,
+      "expected": [
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 23.84,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "API-018",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions?page=1&page_size=0",
+      "status": 400,
+      "expected": [
+        400
+      ],
+      "passed": true,
+      "elapsed_ms": 29.95,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-003",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/me",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 31.16,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-004",
+      "role": "student",
+      "method": "PATCH",
+      "path": "/api/users/me",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 39.91,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-005",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/users/me/assistant-certification/apply",
+      "status": 400,
+      "expected": [
+        200,
+        400,
+        409
+      ],
+      "passed": true,
+      "elapsed_ms": 23.45,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-006",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/users/assistant-certifications?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 9.35,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-007",
+      "role": "teacher",
+      "method": "POST",
+      "path": "/api/users/14/assistant-certification/review",
+      "status": 400,
+      "expected": [
+        200,
+        400,
+        404,
+        409
+      ],
+      "passed": true,
+      "elapsed_ms": 25.18,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-008",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/6",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 26.23,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-009",
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/users?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 33.64,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-010",
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/users/16/ban",
+      "status": 404,
+      "expected": [
+        200,
+        400,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 33.48,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-011",
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/users/16/unban",
+      "status": 404,
+      "expected": [
+        200,
+        400,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 26.84,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-012",
+      "role": "teacher",
+      "method": "POST",
+      "path": "/api/courses",
+      "status": 200,
+      "expected": [
+        200,
+        201
+      ],
+      "passed": true,
+      "elapsed_ms": 50.84,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-013",
+      "role": "teacher",
+      "method": "PATCH",
+      "path": "/api/courses/2",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 28.15,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-014",
+      "role": "student_b",
+      "method": "POST",
+      "path": "/api/courses/2/join",
+      "status": 200,
+      "expected": [
+        200,
+        201,
+        400,
+        409
+      ],
+      "passed": true,
+      "elapsed_ms": 38.04,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-015",
+      "role": "student_b",
+      "method": "DELETE",
+      "path": "/api/courses/2/members/me",
+      "status": 200,
+      "expected": [
+        200,
+        204,
+        400,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 35.2,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-016",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/2/members?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 37.27,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-017",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses/2/knowledge-tree",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 27.8,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-018",
+      "role": "teacher",
+      "method": "POST",
+      "path": "/api/courses/2/knowledge-tree/nodes",
+      "status": 400,
+      "expected": [
+        200,
+        201,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 29.24,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-019",
+      "role": "teacher",
+      "method": "DELETE",
+      "path": "/api/courses/2/knowledge-tree/nodes/999999",
+      "status": 404,
+      "expected": [
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 33.52,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-020",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/2/teaching-plan",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 30.43,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-021",
+      "role": "teacher",
+      "method": "POST",
+      "path": "/api/courses/2/teaching-plan",
+      "status": 200,
+      "expected": [
+        200,
+        201,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 37.87,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-022",
+      "role": "teacher",
+      "method": "PATCH",
+      "path": "/api/courses/2/teaching-plan/999999",
+      "status": 404,
+      "expected": [
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 26.25,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-023",
+      "role": "teacher",
+      "method": "DELETE",
+      "path": "/api/courses/2/teaching-plan/999999",
+      "status": 404,
+      "expected": [
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 30.26,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-024",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/2/weekly-reports?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 29.86,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-025",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/2/weekly-reports/1",
+      "status": 404,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 34.66,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-026",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/courses/2/weekly-reports/1/export",
+      "status": 404,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 28.42,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-027",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/search?q=acceptance&page=1&page_size=10",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 36.83,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-028",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions/2/related",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 31.19,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-029",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 28.34,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-030",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses/2",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 41.78,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-031",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/courses/2/questions?page=1&page_size=10",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 40.29,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-032",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions?page=1&page_size=10",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 13.76,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-033",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions/2",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 45.92,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-034",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/questions",
+      "status": 200,
+      "expected": [
+        200,
+        201,
+        400,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 431.92,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-035",
+      "role": "student",
+      "method": "PATCH",
+      "path": "/api/questions/2",
+      "status": 403,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 31.93,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-036",
+      "role": "student",
+      "method": "DELETE",
+      "path": "/api/questions/1003",
+      "status": 200,
+      "expected": [
+        200,
+        204
+      ],
+      "passed": true,
+      "elapsed_ms": 37.45,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-037",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions/2/answers?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 27.5,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-038",
+      "role": "student_b",
+      "method": "POST",
+      "path": "/api/questions/2/answers",
+      "status": 200,
+      "expected": [
+        200,
+        201,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 30.65,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-039",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/answers/2/accept",
+      "status": 403,
+      "expected": [
+        200,
+        400,
+        403,
+        404,
+        409
+      ],
+      "passed": true,
+      "elapsed_ms": 27.74,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-040",
+      "role": "student_b",
+      "method": "PATCH",
+      "path": "/api/answers/2",
+      "status": 403,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 30.55,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-041",
+      "role": "student_b",
+      "method": "DELETE",
+      "path": "/api/answers/2",
+      "status": 403,
+      "expected": [
+        200,
+        204,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 30.61,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-042",
+      "role": "student_b",
+      "method": "POST",
+      "path": "/api/answers/2/recommend",
+      "status": 403,
+      "expected": [
+        200,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 29.57,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-043",
+      "role": "teacher",
+      "method": "POST",
+      "path": "/api/answers/2/certify",
+      "status": 200,
+      "expected": [
+        200,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 16.79,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-044",
+      "role": "teacher",
+      "method": "DELETE",
+      "path": "/api/answers/2/certify",
+      "status": 200,
+      "expected": [
+        200,
+        204,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 16.7,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-045",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/6/answers?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 31.47,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-046",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/questions/2/comments",
+      "status": 200,
+      "expected": [
+        200,
+        201,
+        400,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 42.13,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-047",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/answers/2/comments",
+      "status": 200,
+      "expected": [
+        200,
+        201,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 45.2,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-048",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/questions/2/comments?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 24.91,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-049",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/answers/2/comments?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 34.36,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-050",
+      "role": "student",
+      "method": "DELETE",
+      "path": "/api/comments/999999",
+      "status": 404,
+      "expected": [
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 23.42,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-051",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/tags?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 8.73,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-052",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/tags/2",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 23.15,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-053",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/questions/2/tags",
+      "status": 400,
+      "expected": [
+        200,
+        201,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 12.49,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-054",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/votes",
+      "status": 200,
+      "expected": [
+        200,
+        201,
+        400,
+        409
+      ],
+      "passed": true,
+      "elapsed_ms": 42.66,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-055",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/reputation/me",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 24.71,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-056",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/reputation/rank?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 8.95,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-057",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/6/questions?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 21.68,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-058",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/users/6/reputation",
+      "status": 200,
+      "expected": [
+        200,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 31.59,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-059",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/notifications?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 29.93,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-060",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/notifications/999999/read",
+      "status": 404,
+      "expected": [
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 33.17,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-061",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/notifications/read-all",
+      "status": 200,
+      "expected": [
+        200,
+        204
+      ],
+      "passed": true,
+      "elapsed_ms": 30.84,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-062",
+      "role": "student",
+      "method": "POST",
+      "path": "/api/appeals",
+      "status": 400,
+      "expected": [
+        200,
+        201,
+        400,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 27.23,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-063",
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/governance/moderation/cases?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 34.04,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-064",
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/governance/moderation/cases/999999/resolve",
+      "status": 404,
+      "expected": [
+        400,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 27.45,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-065",
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/governance/appeals?page=1&page_size=20",
+      "status": 200,
+      "expected": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 30.69,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-066",
+      "role": "admin",
+      "method": "POST",
+      "path": "/api/governance/appeals/999999/resolve",
+      "status": 404,
+      "expected": [
+        400,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 30.14,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-067",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/class-changes/999999",
+      "status": 400,
+      "expected": [
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 31.0,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-068",
+      "role": "teacher",
+      "method": "POST",
+      "path": "/api/class-changes/invalid/approve",
+      "status": 400,
+      "expected": [
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 5.35,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-069",
+      "role": "teacher",
+      "method": "PUT",
+      "path": "/api/learning/courses/2/trusted-tags/2",
+      "status": 400,
+      "expected": [
+        200,
+        201,
+        400,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 7.01,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-070",
+      "role": "student",
+      "method": "GET",
+      "path": "/api/learning/courses/2/trusted-tags",
+      "status": 403,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 17.74,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    },
+    {
+      "case_id": "PUBAPI-071",
+      "role": "teacher",
+      "method": "GET",
+      "path": "/api/learning/courses/2/feedback",
+      "status": 200,
+      "expected": [
+        200,
+        403,
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 22.05,
+      "response_keys": [
+        "code",
+        "data",
+        "message"
+      ]
+    }
+  ]
+}

@@ -8,9 +8,9 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-
 ROOT = Path(__file__).resolve().parent
 BASE = os.getenv("ACCEPTANCE_BACKEND", "http://127.0.0.1:8001")
+OUT = ROOT / os.getenv("ACCEPTANCE_OUTPUT", "evidence-readonly-api.json")
 PASSWORD = os.environ["ACCEPTANCE_TEST_PASSWORD"]
 ACCOUNTS = {
     "student": "acceptance_student_a",
@@ -106,7 +106,7 @@ def main() -> None:
             }
         )
     output = {"backend": BASE, "read_only_cases": results}
-    (ROOT / "evidence-readonly-api.json").write_text(
+    OUT.write_text(
         json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     passed = sum(item["passed"] for item in results)

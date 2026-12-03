@@ -14,14 +14,13 @@ from pathlib import Path
 
 import httpx
 import psutil
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
-
 
 ROOT = Path(__file__).resolve().parent
 BASE = "http://127.0.0.1:8002"
 PASSWORD = os.environ["ACCEPTANCE_TEST_PASSWORD"]
 ACCOUNTS = [f"acceptance_student_{letter}" for letter in "abcdefgh"]
-QUESTION_IDS = [1012, 1013, 1015, 1021, 1023, 1025, 1029]
 STOP = asyncio.Event()
 
 
@@ -64,11 +63,12 @@ async def sample_resources(pid: int, samples: list[dict]) -> None:
             cpu = process.cpu_percent(None)
             memory = process.memory_info().rss
             threads = process.num_threads()
-            docker = subprocess.run(
+            docker = (await asyncio.to_thread(
+                subprocess.run,
                 ["docker", "stats", "--no-stream", "--format", "{{.CPUPerc}}|{{.MemUsage}}",
                  "campus-overflow-test-sandbox-mysql-1"],
                 check=True, capture_output=True, text=True, timeout=10,
-            ).stdout.strip()
+            )).stdout.strip()
             samples.append({
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "backend_cpu_percent": cpu,
@@ -84,9 +84,13 @@ async def sample_resources(pid: int, samples: list[dict]) -> None:
             pass
 
 
-async def run_phase(phase: str, seconds: int, pid: int) -> dict:
+async def run_phase(
+    phase: str, seconds: int, pid: int, question_ids: list[int],
+) -> dict:
     counts: Counter[str] = Counter()
     latencies: list[float] = []
+    endpoint_latencies: dict[str, list[float]] = {}
+    endpoint_counts: dict[str, Counter[str]] = {}
     errors: list[str] = []
     writes: list[dict] = []
     resources: list[dict] = []
@@ -117,7 +121,7 @@ async def run_phase(phase: str, seconds: int, pid: int) -> dict:
         nonlocal stopped_by_threshold
         cycle = 0
         while time.monotonic() < deadline and not STOP.is_set():
-            question_id = QUESTION_IDS[(index + cycle) % len(QUESTION_IDS)]
+            question_id = question_ids[(index + cycle) % len(question_ids)]
             requests = [
                 ("GET", "/api/courses?page=1&page_size=20", None),
                 ("GET", "/api/questions?page=1&page_size=20", None),
@@ -134,10 +138,19 @@ async def run_phase(phase: str, seconds: int, pid: int) -> dict:
                     "course_id": 2,
                 }
             started = time.perf_counter()
+            endpoint_key = (
+                f"{method} /api/questions/{{id}}"
+                if method == "GET" and path.startswith("/api/questions/")
+                else f"{method} {path.split('?', 1)[0]}"
+            )
             try:
                 response = await client.request(method, path, json=body)
                 elapsed = (time.perf_counter() - started) * 1000
                 latencies.append(elapsed)
+                endpoint_latencies.setdefault(endpoint_key, []).append(elapsed)
+                endpoint_counts.setdefault(endpoint_key, Counter())[
+                    str(response.status_code)
+                ] += 1
                 counts[str(response.status_code)] += 1
                 if not response.is_success:
                     errors.append(f"{method} {path}: {response.status_code}")
@@ -147,6 +160,9 @@ async def run_phase(phase: str, seconds: int, pid: int) -> dict:
             except (httpx.HTTPError, ValueError) as exc:
                 errors.append(type(exc).__name__)
                 counts["network_error"] += 1
+                endpoint_counts.setdefault(endpoint_key, Counter())[
+                    "network_error"
+                ] += 1
             cycle += 1
             if sum(counts.values()) >= 1000 and len(errors) / sum(counts.values()) > 0.05:
                 stopped_by_threshold = True
@@ -183,6 +199,16 @@ async def run_phase(phase: str, seconds: int, pid: int) -> dict:
         "rps": round(total / seconds, 2) if seconds else 0,
         "write_count": len(writes),
         "write_ids": writes,
+        "endpoint_metrics": {
+            endpoint: {
+                "count": len(values),
+                "p50_ms": round(percentile(values, 50), 2),
+                "p95_ms": round(percentile(values, 95), 2),
+                "p99_ms": round(percentile(values, 99), 2),
+                "statuses": dict(endpoint_counts.get(endpoint, {})),
+            }
+            for endpoint, values in endpoint_latencies.items()
+        },
         "resource_samples": resources,
         "stop_threshold_triggered": stopped_by_threshold,
     }
@@ -195,19 +221,45 @@ async def main() -> None:
     parser.add_argument("--seconds", type=int, required=True)
     args = parser.parse_args()
     pid, database = check_isolation()
-    result = await run_phase(args.phase if not args.round else f"{args.phase}-{args.round}", args.seconds, pid)
-    result["head"] = subprocess.run(
+    raw_url = os.environ["TEST_DATABASE_URL"]
+    engine = create_engine(raw_url)
+    with engine.connect() as connection:
+        question_ids = [
+            int(row[0])
+            for row in connection.execute(text(
+                "SELECT id FROM questions "
+                "WHERE title LIKE '[ACCEPTANCE-SEED] Q-%' "
+                "ORDER BY id LIMIT 20"
+            ))
+        ]
+    engine.dispose()
+    if not question_ids:
+        raise RuntimeError("acceptance seed questions not found")
+    result = await run_phase(
+        args.phase if not args.round else f"{args.phase}-{args.round}",
+        args.seconds,
+        pid,
+        question_ids,
+    )
+    result["head"] = (await asyncio.to_thread(
+        subprocess.run,
         ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True,
-    ).stdout.strip()
+    )).stdout.strip()
     result["database"] = database
     result["backend_pid"] = pid
     result["endpoint_mix"] = ["GET /api/courses", "GET /api/questions", "GET /api/search",
                               "GET /api/questions/{id}", "GET /api/users/me",
                               "POST /api/questions (one in every 250 requests per VU)"]
-    out_path = ROOT / f"evidence-load-100-mixed-{args.phase}{'-' + str(args.round) if args.round else ''}-20261128.json"
+    out_path = ROOT / os.getenv(
+        "ACCEPTANCE_OUTPUT",
+        f"evidence-load-100-mixed-{args.phase}"
+        f"{'-' + str(args.round) if args.round else ''}-20261202.json",
+    )
     out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({key: value for key, value in result.items()
-                      if key not in ("write_ids", "resource_samples")}, ensure_ascii=False))
+        if key not in ("write_ids", "resource_samples", "endpoint_metrics")},
+        ensure_ascii=False,
+    ))
     if result["stop_threshold_triggered"]:
         raise SystemExit("已触发 >5% 错误率停止门槛")
 

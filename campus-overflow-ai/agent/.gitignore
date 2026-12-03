@@ -6,7 +6,9 @@ dist/
 .output/
 .output-smoke/
 .output-governance-smoke/
+.output-web-smoke/
 .nitro-governance-smoke/
+.nitro-web-smoke/
 .nitro/
 .nitro-smoke/
 .nitro-dev-smoke/

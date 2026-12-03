@@ -6,12 +6,11 @@ import os
 import time
 from pathlib import Path
 
-import pymysql
 import httpx
+import pymysql
 from sqlalchemy.engine import make_url
 
-
-BASE = "http://127.0.0.1:8002"
+BASE = os.getenv("ACCEPTANCE_BACKEND", "http://127.0.0.1:8002")
 OUT = Path(__file__).with_name(
     os.getenv("ACCEPTANCE_OUTPUT", "evidence-api-side-effects-20261128.json")
 )
@@ -23,12 +22,20 @@ def main() -> None:
     db = pymysql.connect(host=db_url.host, port=db_url.port or 3306,
                          user=db_url.username, password=db_url.password,
                          database=db_url.database,
-                         charset="utf8mb4", cursorclass=pymysql.cursors.DictCursor)
+                         charset="utf8mb4", cursorclass=pymysql.cursors.DictCursor,
+                         autocommit=True)
     cur = db.cursor()
     sessions = {name: httpx.Client(base_url=BASE, timeout=15) for name in ("student", "student_b", "student_c", "teacher", "admin")}
     accounts = {"student": "acceptance_student_a", "student_b": "acceptance_student_b",
                 "student_c": "acceptance_student_c", "teacher": "acceptance_teacher_a",
                 "admin": "acceptance_admin"}
+    user_ids: dict[str, int] = {}
+    for account in accounts.values():
+        cur.execute("SELECT id FROM users WHERE username=%s", (account,))
+        row = cur.fetchone()
+        if row is None:
+            raise RuntimeError(f"acceptance user missing: {account}")
+        user_ids[account] = int(row["id"])
     for role, session in sessions.items():
         response = session.post("/api/auth/login", json={"account": accounts[role], "password": PASSWORD})
         response.raise_for_status()
@@ -63,7 +70,13 @@ def main() -> None:
         cur.execute("SELECT id, answer_id, author_id, body, deleted_at FROM comments WHERE id=%s", (comment_id,))
         comment_row = cur.fetchone()
         checks[-1]["database"] = {"comment": comment_row}
-        checks[-1]["passed"] = bool(checks[-1]["passed"] and comment_row and comment_row["answer_id"] == answer_id and comment_row["author_id"] == 6 and comment_row["deleted_at"] is None)
+        checks[-1]["passed"] = bool(
+            checks[-1]["passed"]
+            and comment_row
+            and comment_row["answer_id"] == answer_id
+            and comment_row["author_id"] == user_ids["acceptance_student_a"]
+            and comment_row["deleted_at"] is None
+        )
 
     # 投票由非作者账号写入，核验唯一记录及投票计数。
     # 申诉至少 30 字，核验真实创建而非此前的短原因 400。
@@ -75,7 +88,13 @@ def main() -> None:
         cur.execute("SELECT id, user_id, reason, status FROM appeals WHERE id=%s", (appeal_id,))
         row = cur.fetchone()
         checks[-1]["database"] = {"appeal": row}
-        checks[-1]["passed"] = bool(checks[-1]["passed"] and row and row["user_id"] == 6 and row["status"] == "pending" and row["reason"] == appeal_reason)
+        checks[-1]["passed"] = bool(
+            checks[-1]["passed"]
+            and row
+            and row["user_id"] == user_ids["acceptance_student_a"]
+            and row["status"] == "pending"
+            and row["reason"] == appeal_reason
+        )
 
     db.commit()
     cur.close()
