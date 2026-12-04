@@ -22,7 +22,8 @@
     "bench:plan-parallel": "node --import tsx scripts/bench-plan-parallel.mjs",
     "bench:skill-reuse": "node --import tsx scripts/bench-skill-reuse.mjs",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "contract:tools": "node --import tsx scripts/export-plan-tools.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.0",

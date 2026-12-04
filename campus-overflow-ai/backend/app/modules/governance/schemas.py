@@ -5,23 +5,28 @@
 摘要字段只存摘要，不落敏感原文。
 """
 from datetime import date, datetime
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 
 from app.modules.courses.schemas import HeatmapItem, UncoveredTopicItem
+from app.modules.governance.plan_tools import PLAN_TOOL_NAMES
 from app.modules.qa.schemas import ModerationContentData
 
 
 class AgentPrincipalOut(BaseModel):
-    """Agent 使用的最小身份上下文，不含个人资料或认证凭证。"""
+    """Agent 使用的最小身份上下文，不含个人资料或认证凭证。
+
+    助教能力按课程授予（R-005）：只给出 approved 的课程 id 列表，
+    不再提供账号级 assistant_cert_status。
+    """
 
     user_id: int
     role: str
     status: str
     identity_type: str
-    assistant_cert_status: str
+    assistant_course_ids: list[int]
 
 
 class AgentPrincipalResponse(BaseModel):
@@ -262,10 +267,21 @@ class ToolCallResponse(BaseModel):
     message: str
 
 
+def _validate_plan_tool(value: str) -> str:
+    if value not in PLAN_TOOL_NAMES:
+        raise ValueError(f"tool_name 不在计划工具清单内：{value}")
+    return value
+
+
+PlanToolName = Annotated[
+    str, Field(min_length=1, max_length=50), AfterValidator(_validate_plan_tool)
+]
+
+
 class AuditPlanStep(BaseModel):
     model_config = {"extra": "forbid"}
     step_id: str = Field(..., pattern=r"^s\d+$", max_length=20)
-    tool_name: Literal["searchCourses", "searchQuestions", "fetchTags", "fetchModerationTarget"]
+    tool_name: PlanToolName
 
 
 class RunEventCreateRequest(BaseModel):
@@ -278,9 +294,7 @@ class RunEventCreateRequest(BaseModel):
     plan_revision: int = Field(..., ge=0, le=2)
     steps: list[AuditPlanStep] | None = Field(None, max_length=8)
     step_id: str | None = Field(None, pattern=r"^s\d+$", max_length=20)
-    tool_name: (
-        Literal["searchCourses", "searchQuestions", "fetchTags", "fetchModerationTarget"] | None
-    ) = None
+    tool_name: PlanToolName | None = None
     duration_ms: int | None = Field(None, ge=0)
 
 
@@ -455,6 +469,28 @@ class ModerationCaseOut(BaseModel):
     decision_source: str | None = None   # agent_proposed / manager_directed
     decision_trace: str | None = None    # 追加式决策轨迹（建单首行 + 每次推进）
     resolution: str | None = None        # 对外暴露的处置动作
+    resolved_by: int | None = None
+    resolved_at: datetime | None = None
+    trace_id: str | None = None
+    agent_run_id: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class ModerationCaseListItem(BaseModel):
+    """工单队列条目：不含快照与决策正文，详情走 GET /moderation/cases/{id}。"""
+
+    id: int
+    target_type: str
+    target_id: int
+    risk_level: str
+    source: str
+    reason: str
+    status: str
+    decision_source: str | None = None
+    resolution: str | None = None
     resolved_by: int | None = None
     resolved_at: datetime | None = None
     trace_id: str | None = None

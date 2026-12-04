@@ -1,6 +1,6 @@
 # 项目状态（唯一进度源）
 
-> 更新：2026-12-02
+> 更新：2026-12-03
 > 维护：完成一个任务/批次或改变优先级时更新；其他文档只链接本页，不复制进度。
 > 事实来源：`specs/tasks.md` 勾选、代码与测试、`docs/审查记录/`。若本页与它们冲突，先修本页再继续。
 
@@ -34,6 +34,18 @@
 - T-17 N-03～N-07：管理员工具通道核验、MCP 调用持久化审计、增量同步、Agent 外部 MCP 客户端、外部 Server 配置与高风险待确认工单（2026-11-24；真实外部 Server 联调除外）。
 - T-15-B 补齐：单次 `moderation_scan` 升级判定建待确认工单（2026-11-24）。
 - T-16-C/D 观测运维：OTLP/HTTP 追踪导出（默认关闭、后台队列、失败隔离）与运行记录归档清理脚本（保留 90 天、先归档后删除、dry-run）；T-14～T-17 父任务验收通过（2026-11-24）。
+- 2026-12-01 Agent 工具审计契约漂移修复：计划工具清单改为单一事实源，后端审计读取生成的 `plan_tools.json`；补 Agent/后端契约测试；`agent_audit_failed` 补 status/detail。证据见 `docs/审查记录/运行时缺陷修复/Agent工具审计契约漂移.md`。
+- 2026-12-02 多端并行登录串号修复：会话 Cookie 名按端口隔离（`co_token_<port>`），BFF、Agent BFF、`proxy.ts` 统一读写；HTTP 隔离环境支持 `COOKIE_SECURE=false`；循环外键命名。证据见 `docs/审查记录/多端并行登录-Cookie隔离/README.md`，决策见 ADR-015。
+- 2026-12-02 根路径工作台入口：保留 `/` 问题广场，顶栏与窄屏抽屉按角色显示“教师工作台 / 管理后台”，不做强制跳转。证据见 `docs/审查记录/根路径角色分流/README.md`。
+- 2026-12-02 助手路由身份解耦：`AssistantChatView` 增加 `mode`，教师路由固定“教学助手”、管理路由固定“治理助手”；管理端非 admin 显示 403。证据见 `docs/审查记录/助手路由身份/README.md`，决策见 ADR-016。
+- 2026-12-02 教师域准入收紧：`/teacher/**` 仅教师 + 认证助教（助教限工作台、只读课程列表、教学助手）；管理员 302 `/403`；返回学生端仅认证助教显示；管理端新增 `/admin/assistant-certifications`，移除指向教师端的教学管理入口。证据见 `docs/审查记录/教师域准入收紧/README.md`，决策见 ADR-017。
+- 2026-12-02 合并后回归修复：教师指标卡在渲染组件内过滤；管理菜单测试不再锁精确数量；`agent_audit_failed` 的 `detail` 统一经 `buildSummary` 脱敏。前端 607 项、Agent 855 项测试通过。决策见 ADR-018。
+- 2026-12-03 助教能力按课程收口（R-005 / ADR-019）：新增 `course_assistants` 与课程申请/收件箱/审核接口；认证与推荐按回答所属课程校验；删除 users 账号级助教字段（MySQL 已迁移）；前端入口按获批课程；内部 principal 改 `assistant_course_ids`。合并远端后复验：后端全量 939 passed / 34 skipped、前端 637 项、Agent 867 项通过，迁移单头 `t25_course_assistant`；见 `docs/审查记录/助教能力按课程收口/README.md`。
+- 2026-12-03 生产服务 token 门禁 + BFF 前缀白名单：生产态拒绝默认/过短 `agent_service_token`，治理开启时要求独立执行器凭证；BFF 仅放行 `api` 首段并拦截路径穿越；部署示例补强凭证说明。证据见 `docs/审查记录/生产门禁与BFF前缀白名单/README.md`。
+- 2026-12-03 Agent BFF 上游 5xx 脱敏：`gatewayError` 抽到 `src/shared/utils/bff-gateway.ts` 供业务 BFF 与 Agent BFF 共用；Agent 上游 5xx 取消响应流并返回统一错误，503 保留状态，其余归 502。证据见 `docs/审查记录/AgentBFF-5xx脱敏/README.md`。
+- 2026-12-03 管理端性能收口：迁移 `t26_admin_perf_indexes` 补筛选/排序索引（EXPLAIN 前后对比见证据）；用户搜索 300ms 防抖；工单列表去大字段并新增详情接口；总览合并为 `GET /api/governance/overview` 加 30s 缓存；principal 增加 10s 进程内缓存与封禁/解禁显式失效。证据见 `docs/审查记录/管理端性能收口/README.md`。
+- 2026-12-03 治理速度收口：执行器成功一单后继续连抽，队列空才轮询；一轮先全部建单，再按共享节拍并行读取审批（任一失效即停止等待），轮询 5s→1s，状态机仍单 `pending_ref`；阶段耗时埋点并透传 `x-trace-id`；后端审批读取去行锁（过期关闭才加锁），认领按 approval→job 顺序加锁避免 ABBA 死锁。证据见 `docs/审查记录/治理速度收口/README.md`。
+- 2026-12-03 边缘守卫角色判定收口：`proxy`/`guard` 只判断是否携带登录 Cookie，不再解码 JWT；`/admin`、`/teacher` 改为服务端 layout 读 HttpOnly Cookie 调后端 `/api/users/me` 验签后决定准入，登录/注册页已登录跳转同样改用验签身份。伪造 Cookie 中的 role 不再影响路由可见性；服务端身份查询加 10s 短 TTL 缓存与并发合并，避免每次渲染重复请求后端，并收紧多端 Cookie 兜底、登出按 Token 失效缓存。证据见 `docs/审查记录/边缘守卫/README.md`。
 
 ## 未完成
 

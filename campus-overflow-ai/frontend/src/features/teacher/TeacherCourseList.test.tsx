@@ -3,19 +3,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   fetchMyCourses: vi.fn(),
+  fetchAllCourses: vi.fn(),
   createCourse: vi.fn(),
   push: vi.fn(),
   role: "teacher",
+  identity_type: "undergraduate",
+  assistantCourseIds: [] as number[],
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/api/courses", () => ({
   fetchMyCourses: mocks.fetchMyCourses,
+  fetchAllCourses: mocks.fetchAllCourses,
   createCourse: mocks.createCourse,
 }));
 vi.mock("@/shared/stores/session-store", () => ({
   useSessionStore: (selector: (state: unknown) => unknown) =>
-    selector({ me: { role: mocks.role, username: "teacher01" }, status: "authed", loadMe: vi.fn() }),
+    selector({
+      me: {
+        role: mocks.role,
+        username: "teacher01",
+        identity_type: mocks.identity_type,
+      },
+      status: "authed",
+      loadMe: vi.fn(),
+      assistantCourseIds: mocks.assistantCourseIds,
+    }),
 }));
 
 import { TeacherCourseList } from "./TeacherCourseList";
@@ -34,8 +47,11 @@ const COURSES = [
 
 beforeEach(() => {
   mocks.role = "teacher";
+  mocks.identity_type = "undergraduate";
+  mocks.assistantCourseIds = [];
   mocks.push.mockReset();
   mocks.fetchMyCourses.mockReset().mockResolvedValue(COURSES);
+  mocks.fetchAllCourses.mockReset().mockResolvedValue(COURSES);
   mocks.createCourse.mockReset();
 });
 
@@ -64,6 +80,24 @@ describe("TeacherCourseList", () => {
     await waitFor(() => expect(screen.getByRole("link", { name: "数据结构" })).toBeTruthy());
     expect(screen.getByRole("button", { name: "＋ 新建课程" })).toBeTruthy();
     expect(mocks.fetchMyCourses).toHaveBeenCalledWith(true);
+  });
+
+  it("认证助教只读课程列表，服务端按 approved 助教关系筛选", async () => {
+    mocks.role = "student";
+    mocks.identity_type = "postgraduate";
+    mocks.assistantCourseIds = [1];
+    mocks.fetchAllCourses.mockResolvedValue([COURSES[0]]);
+    render(<TeacherCourseList />);
+
+    await waitFor(() => expect(screen.getByRole("link", { name: "数据结构" })).toBeTruthy());
+    expect(screen.queryByText("操作系统")).toBeNull();
+    expect(screen.getByRole("link", { name: "数据结构" }).getAttribute("href")).toBe("/courses/1");
+    expect(screen.getByText("课程列表")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "＋ 新建课程" })).toBeNull();
+    expect(screen.queryByText("课程管理")).toBeNull();
+    // 不再拉全站第一页再前端过滤，改由服务端按当前用户的 approved 关系筛选
+    expect(mocks.fetchAllCourses).toHaveBeenCalledWith({ assistant_scope: "approved" });
+    expect(mocks.fetchMyCourses).not.toHaveBeenCalled();
   });
 
   it("没有课程时给出空态与新建入口", async () => {

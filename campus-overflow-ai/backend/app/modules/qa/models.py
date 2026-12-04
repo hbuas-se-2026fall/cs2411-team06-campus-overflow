@@ -42,7 +42,15 @@ class Question(Base):
     # 被采纳回答（US-06/E-05，T-05）：唯一约束保证一个问题最多一个采纳答案；
     # use_alter 标记与 answers.question_id 构成已知循环依赖（先建表后 ALTER）
     accepted_answer_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("answers.id", use_alter=True), nullable=True, unique=True
+        Integer,
+        ForeignKey(
+            "answers.id",
+            # 循环外键必须命名：否则 MySQL/SQLAlchemy 无法排序删表
+            name="fk_questions_accepted_answer",
+            use_alter=True,
+        ),
+        nullable=True,
+        unique=True,
     )
     # 软删除时间（非空即已删，普通列表与详情不可见，E-10）
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -56,7 +64,7 @@ class Question(Base):
         Boolean, nullable=False, default=False, server_default="0"
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now(), nullable=False
+        DateTime, server_default=func.now(), nullable=False, index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now(), nullable=False

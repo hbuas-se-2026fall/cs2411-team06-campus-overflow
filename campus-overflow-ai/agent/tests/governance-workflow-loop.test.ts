@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { runGovernanceRounds, GovernanceRetryError, type GovernanceRoundDeps } from "../src/loop/governance-workflow-loop.js";
+import { runGovernanceRounds, GovernanceRetryError, type GovernanceObservation, type GovernanceRoundDeps } from "../src/loop/governance-workflow-loop.js";
 
 const task = { task_id: "00000000-0000-4000-8000-000000000001", trace_id: "trace" };
 const deps = (): GovernanceRoundDeps => {
@@ -7,8 +7,10 @@ const deps = (): GovernanceRoundDeps => {
   return { observe: vi.fn(async () => ({ observation_ref: `obs-${++obs}`, content_complete: true })),
     plan: vi.fn(async () => ({ actions: Array.from({ length: 3 }, () => ({ action: "hide", reason: "复核", duration_days: null })) })),
     propose: vi.fn(async (_r, index) => `request-${index}`),
-    approval: vi.fn(async () => "approved"), execute: vi.fn(async () => "executed"),
-    evaluate: vi.fn(async observation => ({ decision: "continue", progress: true, evidence_refs: [observation.observation_ref] })),
+    approval: vi.fn(async () => "approved"), execute: vi.fn(async () => "executed" as const),
+    evaluate: vi.fn(async (observation: GovernanceObservation) => ({
+      decision: "continue" as const, progress: true, evidence_refs: [observation.observation_ref],
+    })),
     wait: vi.fn(async () => undefined), finish: vi.fn(async () => undefined), activeMs: () => 0 };
 };
 it("5轮每轮3动作只增加5轮，预算跨轮累计", async () => {
@@ -40,8 +42,50 @@ it("失败反馈保留本轮已经执行的动作，避免模型盲目重复", a
   });
   await runGovernanceRounds(task, d);
   expect(vi.mocked(d.plan).mock.calls[1]?.[2]).toMatchObject({
-    code: "target_changed", previous_round: 1, completed_actions: ["hide"], attempted_action: "hide",
+    code: "target_changed", previous_round: 1, completed_actions: [], attempted_action: "hide",
   });
+});
+it("一轮动作先全部建单，再并行等待各自审批", async () => {
+  const d = deps();
+  let inFlight = 0; let maxInFlight = 0;
+  d.approval = vi.fn(async () => {
+    inFlight += 1; maxInFlight = Math.max(maxInFlight, inFlight);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    inFlight -= 1; return "approved";
+  });
+  d.evaluate = async o => ({ decision: "goal_reached", progress: true, evidence_refs: [o.observation_ref] });
+  await runGovernanceRounds(task, d);
+  expect(d.propose).toHaveBeenCalledTimes(3);
+  expect(d.execute).toHaveBeenCalledTimes(3);
+  expect(maxInFlight).toBe(3);
+});
+it("后序 invalidated 立即进入 target_changed，并取消仍在 pending 的兄弟申请", async () => {
+  const d = deps();
+  const statuses = new Map([
+    ["request-0", "pending"], ["request-1", "invalidated"], ["request-2", "pending"],
+  ]);
+  d.approval = vi.fn(async id => statuses.get(id)!);
+  d.cancelApproval = vi.fn(async () => undefined);
+  d.plan = vi.fn(async (_observation, round) => round === 1
+    ? { actions: Array.from({ length: 3 }, () => ({ action: "hide", reason: "复核", duration_days: null })) }
+    : { actions: [] });
+  d.evaluate = async o => ({ decision: "goal_reached", progress: true, evidence_refs: [o.observation_ref] });
+  const result = await runGovernanceRounds(task, d);
+  expect(result.reason).toBe("goal_reached");
+  expect(d.cancelApproval).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(d.cancelApproval).mock.calls.map(call => call[0]))
+    .toEqual(["request-0", "request-2"]);
+  expect(vi.mocked(d.plan).mock.calls[1]?.[2]?.code).toBe("target_changed");
+  expect(d.execute).not.toHaveBeenCalled();
+});
+it("多个待审动作共享同一轮询节拍，而不是各自每秒轮询", async () => {
+  const d = deps();
+  let calls = 0;
+  d.approval = vi.fn(async () => { calls += 1; return calls <= 6 ? "pending" : "approved"; });
+  d.evaluate = async o => ({ decision: "goal_reached", progress: true, evidence_refs: [o.observation_ref] });
+  await runGovernanceRounds(task, d);
+  // 并发实现：首轮 3 读 + 1 等，次轮 3 读再等，第三轮通过 → 共 2 次等待
+  expect(d.wait).toHaveBeenCalledTimes(2);
 });
 it("后端根任务元数据不能混入严格检查点", async () => {
   const root = { ...task, status: "active", workflow_run_id: "wrun_test" };

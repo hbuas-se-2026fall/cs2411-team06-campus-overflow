@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import and_, case, delete, func, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from app.modules.governance import domain
 from app.modules.governance.models import (
@@ -42,6 +42,7 @@ from app.modules.governance.schemas import (
     ChatStreamEventItem,
     ChatStreamOut,
     McpCallOut,
+    ModerationCaseListItem,
     ModerationCaseOut,
     PatrolMarkOut,
     PatrolNoteOut,
@@ -81,6 +82,29 @@ def get_governance_approval(
                                      "execution_state": job.state if job else None,
                                      "continuation": job.continuation if job else None,
                                      "executed": row.status == "executed"})
+
+
+def get_claim_candidate(
+    db: Session, execution_id: str
+) -> tuple[GovernanceJobRecord, GovernanceApprovalRecord] | None:
+    """读取认领候选；显式按 approval → job 加锁，与撤销/审批路径保持一致。"""
+    request_id = (
+        db.query(GovernanceExecutionJob.request_id)
+        .filter(GovernanceExecutionJob.execution_id == execution_id)
+        .scalar()
+    )
+    if request_id is None:
+        return None
+    # get_governance_approval 内部依次锁审批单、job；此处不能换成单条联表 FOR UPDATE，
+    # 否则 MySQL 以 job 为驱动表时锁序反转，会和 cancel/decide 形成 ABBA 死锁。
+    approval = get_governance_approval(db, request_id, for_update=True)
+    if approval is None:
+        return None
+    # 上一步的 populate_existing 已刷新并锁定该 job，这里直接取 identity map 中的同一行
+    job_row = db.get(GovernanceExecutionJob, execution_id)
+    if job_row is None:
+        return None
+    return GovernanceJobRecord.model_validate(job_row), approval
 
 
 def create_governance_approval(db: Session, **values) -> GovernanceApprovalRecord:
@@ -537,21 +561,49 @@ def save_case_decision(
 
 def list_moderation_cases(
     db: Session, page: int, page_size: int, status: str | None, source: str | None,
-) -> tuple[list[ModerationCaseOut], int]:
-    """分页列出审核工单（最新在前；status/source 可选筛选）。"""
+) -> tuple[list[ModerationCaseListItem], int]:
+    """分页列出审核工单（最新在前；status/source 可选筛选）。
+
+    列表只读取队列展示所需列，快照与决策正文由详情接口按需加载。
+    """
     query = db.query(ModerationCase)
     if status is not None:
         query = query.filter(ModerationCase.status == status)
     if source is not None:
         query = query.filter(ModerationCase.source == source)
     total = query.count()
+    list_columns = (
+        ModerationCase.id, ModerationCase.target_type, ModerationCase.target_id,
+        ModerationCase.risk_level, ModerationCase.source, ModerationCase.reason,
+        ModerationCase.status, ModerationCase.decision_source, ModerationCase.resolution,
+        ModerationCase.resolved_by, ModerationCase.resolved_at, ModerationCase.trace_id,
+        ModerationCase.agent_run_id, ModerationCase.created_at, ModerationCase.updated_at,
+    )
     cases = (
-        query.order_by(ModerationCase.id.desc())
+        query.options(load_only(*list_columns))
+        .order_by(ModerationCase.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
         .all()
     )
-    return [ModerationCaseOut.model_validate(case) for case in cases], total
+    return [ModerationCaseListItem.model_validate(case) for case in cases], total
+
+
+def count_moderation_cases(db: Session, status: str) -> int:
+    """指定状态的工单数（管理端总览）。"""
+    return int(
+        db.query(func.count(ModerationCase.id))
+        .filter(ModerationCase.status == status)
+        .scalar()
+        or 0
+    )
+
+
+def count_appeals(db: Session, status: str) -> int:
+    """指定状态的申诉数（管理端总览）。"""
+    return int(
+        db.query(func.count(Appeal.id)).filter(Appeal.status == status).scalar() or 0
+    )
 
 
 def list_executed_cases_by_recency(db: Session, limit: int = 50) -> list[ModerationCase]:

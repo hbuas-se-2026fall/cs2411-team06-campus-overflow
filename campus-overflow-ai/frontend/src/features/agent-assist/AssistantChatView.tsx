@@ -5,7 +5,7 @@
 // 回复经 SSE 流式增量展示；AI 回答仅作建议参考（C-01 口径文案）。
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { Button, MarkdownView } from "@/shared/components";
+import { Button, ForbiddenNotice, MarkdownView } from "@/shared/components";
 import { listMemoryEntries } from "@/shared/lib/browser-memory";
 import { useSessionStore } from "@/shared/stores/session-store";
 import { useBrowserChat } from "@/features/agent-chat/useBrowserChat";
@@ -33,26 +33,37 @@ interface ChatFlow {
 
 const subscribeHydration = () => () => undefined;
 
-export function AssistantChatView() {
+export type AssistantMode = "student" | "teacher" | "admin";
+
+export function AssistantChatView({ mode }: { mode?: AssistantMode }) {
   const me = useSessionStore((state) => state.me);
   const hydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
   if (!hydrated) return <p>正在读取本地会话…</p>;
   if (!me) return <p>登录后使用 AI 课程助手。</p>;
-  return me.role === "admin" ? <ServerChatWindow key={me.id} userId={me.id} /> : <BrowserChatWindow key={me.id} userId={me.id} />;
+  // 路由身份优先：/teacher/assistant 永远显示教学助手，/admin/agent/assistant 永远显示治理助手。
+  // 仅靠 me.role 会让会话串号时管理端身份污染教师端标题与服务器会话分支。
+  const effectiveMode: AssistantMode =
+    mode ?? (me.role === "admin" ? "admin" : me.role === "teacher" ? "teacher" : "student");
+  if (effectiveMode === "admin" && me.role !== "admin") return <ForbiddenNotice />;
+  return effectiveMode === "admin" ? (
+    <ServerChatWindow key={me.id} userId={me.id} mode={effectiveMode} />
+  ) : (
+    <BrowserChatWindow key={me.id} userId={me.id} mode={effectiveMode} />
+  );
 }
 
-function BrowserChatWindow({ userId }: { userId: number }) {
-  return <ChatWindow userId={userId} flow={useBrowserChat(userId)} />;
+function BrowserChatWindow({ userId, mode }: { userId: number; mode: AssistantMode }) {
+  return <ChatWindow userId={userId} mode={mode} flow={useBrowserChat(userId)} />;
 }
-function ServerChatWindow({ userId }: { userId: number }) {
-  return <ChatWindow userId={userId} flow={useServerChat(userId)} />;
+function ServerChatWindow({ userId, mode }: { userId: number; mode: AssistantMode }) {
+  return <ChatWindow userId={userId} mode={mode} flow={useServerChat(userId)} />;
 }
-function ChatWindow({ userId, flow }: { userId: number; flow: ChatFlow }) {
+function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMode; flow: ChatFlow }) {
   const { sessions, active, sending, error, memoryNotice, send, newSession, selectSession, clearSession } = flow;
   const messages = active.messages;
   const [draft, setDraft] = useState("");
   const [learningContext, setLearningContext] = useState<LearningContext>({});
-  const role = useSessionStore(state => state.me?.role);
+  const role = mode;
   const listRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const memoryCount = role === "admin" ? 0 : listMemoryEntries(userId).length;

@@ -228,21 +228,36 @@ describe("users / courses api", () => {
     expect(lastCall().init?.method).toBe("DELETE");
   });
 
-  it("助教认证：申请 / 列表 / 审核的路径、方法与参数", async () => {
-    await users.applyAssistantCertification();
-    expect(lastCall().url).toBe("/api/backend/api/users/me/assistant-certification/apply");
-    expect(lastCall().init?.method).toBe("POST");
-
-    await users.listAssistantCertifications({ status: "pending", page: 1, page_size: 20 });
+  it("课程列表：assistant_scope 蛇形参数透传，缺省不出现", async () => {
+    await courses.listCourses({ assistant_scope: "approved", page: 1, page_size: 100 });
     expect(lastCall().url).toBe(
-      "/api/backend/api/users/assistant-certifications?status=pending&page=1&page_size=20",
+      "/api/backend/api/courses?page=1&page_size=100&assistant_scope=approved",
     );
 
-    await users.reviewAssistantCertification(8, "approve");
-    expect(lastCall().url).toBe("/api/backend/api/users/8/assistant-certification/review");
+    await courses.listCourses();
+    expect(lastCall().url).toBe("/api/backend/api/courses");
+  });
+
+  it("课程助教：按课程申请 / 本人列表 / 收件箱 / 审核的路径与参数", async () => {
+    await courses.applyCourseAssistant(3);
+    expect(lastCall().url).toBe("/api/backend/api/courses/3/assistant-applications");
+    expect(lastCall().init?.method).toBe("POST");
+
+    await courses.fetchMyAssistantApplications();
+    expect(lastCall().url).toBe("/api/backend/api/courses/assistant-applications/mine");
+
+    await courses.listAssistantApplications({ status: "pending", page: 1, page_size: 20 });
+    expect(lastCall().url).toBe(
+      "/api/backend/api/courses/assistant-applications/inbox?status=pending&page=1&page_size=20",
+    );
+
+    await courses.reviewCourseAssistant(3, 8, "approve");
+    expect(lastCall().url).toBe(
+      "/api/backend/api/courses/3/assistant-applications/8/review",
+    );
     expect(dataOf(lastCall().init)).toEqual({ action: "approve", comment: null });
 
-    await users.reviewAssistantCertification(8, "reject", "材料不完整");
+    await courses.reviewCourseAssistant(3, 8, "reject", "材料不完整");
     expect(dataOf(lastCall().init)).toEqual({ action: "reject", comment: "材料不完整" });
   });
 });

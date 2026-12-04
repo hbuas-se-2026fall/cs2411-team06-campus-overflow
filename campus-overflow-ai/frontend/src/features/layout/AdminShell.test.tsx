@@ -47,7 +47,6 @@ function makeAdminMe(): UserMe {
     status: "active",
     ban_reason: null,
     identity_type: "undergraduate",
-    assistant_cert_status: "none",
     reputation_score: 0,
     bio: null,
     avatar_url: null,
@@ -122,13 +121,15 @@ describe("activeAdminMenuItem（最长前缀优先）", () => {
     expect(activeAdminMenuItem("/me")).toBeNull();
   });
 
-  it("教学管理返回管理端课程页，不离开 admin", () => {
-    expect(ADMIN_MENU_ITEMS).toHaveLength(14);
-    expect(ADMIN_MENU_ITEMS.find(item => item.key === "teaching")?.href).toBe("/admin/courses");
+  it("菜单清单含管理端助教认证入口，不再指向教师端", () => {
+    expect(ADMIN_MENU_ITEMS.find((item) => item.key === "assistant-certifications")?.href).toBe(
+      "/admin/assistant-certifications",
+    );
+    expect(ADMIN_MENU_ITEMS.some((item) => item.href.startsWith("/teacher"))).toBe(false);
     expect(ADMIN_MENU_ITEMS.filter((item) => item.disabled)).toEqual([]);
     render(<AdminSidebar />);
     expect(
-      screen.getByRole("link", { name: "教学管理" }).getAttribute("href"),
+      screen.getByRole("link", { name: "课程管理" }).getAttribute("href"),
     ).toBe("/admin/courses");
   });
 

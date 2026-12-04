@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const cacheMocks = vi.hoisted(() => ({ invalidateServerMe: vi.fn() }));
+
+vi.mock("@/shared/utils/server-me-cache", () => ({
+  invalidateServerMe: cacheMocks.invalidateServerMe,
+}));
+
 import { POST } from "./route";
 
 // 测试密码：运行时生成（避免源码硬编码凭据）
@@ -8,6 +14,7 @@ const TEST_PASSWORD = `Aa1!${crypto.randomUUID().slice(0, 8)}`;
 const context = (path: string[]) => ({ params: Promise.resolve({ path }) });
 
 afterEach(() => {
+  cacheMocks.invalidateServerMe.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -34,7 +41,7 @@ describe("BFF /api/backend/**", () => {
     );
 
     const setCookie = response.headers.get("set-cookie") ?? "";
-    expect(setCookie).toContain("co_token=jwt-1");
+    expect(setCookie).toContain("co_token_3000=jwt-1");
     expect(setCookie).toContain("HttpOnly");
 
     const body = await response.json();
@@ -56,6 +63,22 @@ describe("BFF /api/backend/**", () => {
     expect((await response.json()).code).toBe(200);
   });
 
+  it("退出登录按当前 Token 失效服务端身份缓存", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await POST(
+      new Request("http://localhost:3000/api/backend/api/auth/logout", {
+        method: "POST",
+        headers: { cookie: "co_token_3000=logout-token" },
+      }),
+      context(["api", "auth", "logout"]),
+    );
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(cacheMocks.invalidateServerMe).toHaveBeenCalledWith("logout-token");
+  });
+
   it("已登录请求自动注入 Authorization，并透传 x-trace-id", async () => {
     const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
       Response.json({ code: 200, data: null, message: "ok" }),
@@ -65,7 +88,7 @@ describe("BFF /api/backend/**", () => {
     await POST(
       new Request("http://localhost:3000/api/backend/api/questions", {
         method: "POST",
-        headers: { "content-type": "application/json", cookie: "co_token=jwt-9" },
+        headers: { "content-type": "application/json", cookie: "co_token_3000=jwt-9" },
         body: JSON.stringify({ title: "问题" }),
       }),
       context(["api", "questions"]),
@@ -74,6 +97,25 @@ describe("BFF /api/backend/**", () => {
     const headers = fetchMock.mock.calls[0][1]?.headers as Headers;
     expect(headers.get("authorization")).toBe("Bearer jwt-9");
     expect(headers.get("x-trace-id")).toBeTruthy();
+  });
+
+  it("其他端口的 Cookie 不会被本端口读取", async () => {
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json({ code: 200, data: null, message: "ok" }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await POST(
+      new Request("http://localhost:3010/api/backend/api/questions", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: "co_token_3000=jwt-student" },
+        body: JSON.stringify({ title: "问题" }),
+      }),
+      context(["api", "questions"]),
+    );
+
+    const headers = fetchMock.mock.calls[0][1]?.headers as Headers;
+    expect(headers.get("authorization")).toBeNull();
   });
 
   it("文件导出透传 content-disposition 与原始文件体", async () => {
@@ -91,7 +133,7 @@ describe("BFF /api/backend/**", () => {
     const response = await POST(
       new Request(
         "http://localhost:3000/api/backend/api/courses/1/weekly-reports/2/export",
-        { method: "GET", headers: { cookie: "co_token=jwt-1" } },
+        { method: "GET", headers: { cookie: "co_token_3000=jwt-1" } },
       ),
       context(["api", "courses", "1", "weekly-reports", "2", "export"]),
     );
@@ -114,7 +156,7 @@ describe("BFF /api/backend/**", () => {
     const response = await POST(
       new Request("http://localhost:3000/api/backend/api/users/me", {
         method: "GET",
-        headers: { cookie: "co_token=expired" },
+        headers: { cookie: "co_token_3000=expired" },
       }),
       context(["api", "users", "me"]),
     );
@@ -133,7 +175,7 @@ describe("BFF /api/backend/**", () => {
       new Request("http://localhost:3000/api/backend/api/users/me", {
         method: "GET",
         // 非法 % 转义：decodeURIComponent 会抛 URIError
-        headers: { cookie: "co_token=%E0%A4%A" },
+        headers: { cookie: "co_token_3000=%E0%A4%A" },
       }),
       context(["api", "users", "me"]),
     );
@@ -142,6 +184,54 @@ describe("BFF /api/backend/**", () => {
     const headers = fetchMock.mock.calls[0][1]?.headers as Headers;
     expect(headers.get("authorization")).toBeNull();
     expect(response.headers.get("set-cookie") ?? "").toContain("Max-Age=0");
+  });
+
+  it("非白名单首段路径直接拒绝，不请求后端", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/backend/internal/agent/runs"),
+      context(["internal", "agent", "runs"]),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).code).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("目录穿越路径直接拒绝，不请求后端", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    for (const path of [
+      ["..", "admin"],
+      ["api", "..", "users"],
+      ["api", "%2e%2e", "users"],
+      ["api", "users%2F..%2Fadmin"],
+    ]) {
+      const response = await POST(
+        new Request(`http://localhost:3000/api/backend/${path.join("/")}`),
+        context(path),
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("白名单首段正常路径不受影响", async () => {
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json({ code: 200, data: null, message: "ok" }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/backend/api/health"),
+      context(["api", "health"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("上游连接失败返回 502，消息脱敏并带 trace 与重试提示", async () => {

@@ -11,5 +11,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["src/test/setup.ts"],
+    // Windows 全量并行时单个用例可能超过默认 5s（实测 QuestionDetailView 分页用例 5.3s）；
+    // 放宽到 15s，避免把机器负载误报为逻辑失败。
+    testTimeout: 15000,
   },
 });

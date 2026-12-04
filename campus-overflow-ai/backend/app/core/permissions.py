@@ -9,9 +9,10 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.core.principal_cache import principal_cache
 from app.core.security import decode_access_token
 from app.db.session import get_db
-from app.modules.identity.domain import has_role, is_graduate_assistant
+from app.modules.identity.domain import has_role
 from app.modules.identity.models import User
 
 # 认证依赖：从 Authorization Bearer Token 解析当前登录用户；未登录或 token 无效返回 401。
@@ -25,24 +26,14 @@ class UserPrincipal:
     id: int
     role: str
     status: str
-    # 助教能力位字段（T-02a）：判定规则在 identity/domain.is_graduate_assistant
+    # 身份类型（R-005）：助教能力按课程判定，不放在 principal 上，避免全局能力位
     identity_type: str = "undergraduate"
-    assistant_cert_status: str = "none"
 
 
-def get_current_user(
-    token: str | None = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-) -> UserPrincipal:
-    """从 Authorization Bearer Token 解析当前登录用户；未登录或 token 无效返回 401。"""
-    if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="未登录或登录已过期")
-    payload = decode_access_token(token)
-    if not payload or "sub" not in payload:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
+def _load_principal(db: Session, user_id: int) -> UserPrincipal:
+    """按 id 读取用户并校验状态；缺失/封禁照常抛 401/403，不进缓存。"""
     try:
-        # sub 非数字的合法签名 token（伪造或历史错误签发）按无效凭证处理，不 500
-        user = db.get(User, int(payload["sub"]))
+        user = db.get(User, user_id)
     except (TypeError, ValueError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
     if not user:
@@ -54,8 +45,44 @@ def get_current_user(
         role=user.role,
         status=user.status,
         identity_type=user.identity_type,
-        assistant_cert_status=user.assistant_cert_status,
     )
+
+
+def _user_id_from_token(token: str | None) -> int:
+    """解析 Bearer token 的 sub；未登录/签名无效/sub 非数字统一 401。"""
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="未登录或登录已过期")
+    payload = decode_access_token(token)
+    if not payload or "sub" not in payload:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
+    try:
+        # sub 非数字的合法签名 token（伪造或历史错误签发）按无效凭证处理，不 500
+        return int(payload["sub"])
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效"
+        ) from None
+
+
+def get_current_user(
+    token: str | None = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> UserPrincipal:
+    """从 Authorization Bearer Token 解析当前登录用户；未登录或 token 无效返回 401。"""
+    user_id = _user_id_from_token(token)
+    return principal_cache.get_or_set(user_id, lambda: _load_principal(db, user_id))
+
+
+def get_current_user_fresh(
+    token: str | None = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> UserPrincipal:
+    """敏感内部接口专用：跳过 principal 缓存，按数据库当前角色/状态复核。
+
+    Agent 内部接口（运行记录、审批等待、用户检索）需要在身份解析后再次确认
+    当前账号仍有效；封禁或角色撤销必须立刻生效，不能等 10s TTL。
+    """
+    return _load_principal(db, _user_id_from_token(token))
 
 
 def get_current_user_allow_banned(
@@ -84,12 +111,13 @@ def get_current_user_allow_banned(
         role=user.role,
         status=user.status,
         identity_type=user.identity_type,
-        assistant_cert_status=user.assistant_cert_status,
     )
 
 
 # 常用类型别名：路由中以 current_user: CurrentUser 注入当前用户
 CurrentUser = Annotated[UserPrincipal, Depends(get_current_user)]
+# 敏感内部接口：每次请求按数据库复核，不复用缓存
+FreshCurrentUser = Annotated[UserPrincipal, Depends(get_current_user_fresh)]
 
 
 def get_optional_current_user(
@@ -115,21 +143,3 @@ def require_roles(*roles: str):
         return current_user
 
     return checker
-
-
-def require_graduate_assistant(
-    # 助教能力位校验依赖：当前用户角色 + 身份类型 + 认证状态
-    current_user: UserPrincipal = Depends(get_current_user),
-) -> UserPrincipal:
-    """助教能力位（US-20 / Q-07 / E-12）：学生角色 + 研究生身份 + 认证通过才放行。
-
-    本科生、未认证或被驳回的研究生访问助教板块接口一律 403；
-    前端不出现入口由第二阶段前端依据 me 接口的身份字段保证。
-    """
-    if not is_graduate_assistant(
-        current_user.role, current_user.identity_type, current_user.assistant_cert_status
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="需要研究生助教权限"
-        )
-    return current_user

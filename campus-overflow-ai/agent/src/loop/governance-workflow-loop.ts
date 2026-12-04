@@ -14,6 +14,7 @@ export interface GovernanceRoundDeps {
   plan(observation: GovernanceObservation, round: number, feedback?: GovernanceFailureFeedback): Promise<{ actions: GovernanceAction[] }>;
   propose(round: number, index: number, action: GovernanceAction, observation: GovernanceObservation): Promise<string>;
   approval(requestId: string): Promise<string>;
+  cancelApproval?(requestId: string): Promise<void>;
   execute(requestId: string): Promise<"executed" | "unknown" | "target_changed" | "authorization_failed">;
   evaluate(observation: GovernanceObservation, round: number): Promise<GovernanceAssessment>;
   wait(): Promise<void>; finish(status: "completed" | "needs_human", reason: string): Promise<void>;
@@ -47,14 +48,39 @@ export const runGovernanceRounds = async (task: { task_id: string; trace_id: str
       if (before.content_complete !== true) return finish("observation_incomplete");
       const plan = await deps.plan(before, state.round, feedback);
       if (plan.actions.length > 3) throw new Error("invalid_plan");
+      // 先全部建单，再并行等待各自审批；状态机仍是单待审动作，结果按顺序落账
+      const requestIds: string[] = [];
       for (const [index, action] of plan.actions.entries()) {
         attemptedAction = action.action;
-        const requestId = await tool(() => deps.propose(state.round, index, action, before));
+        requestIds.push(await tool(() => deps.propose(state.round, index, action, before)));
+      }
+      // 所有待审动作共享一个轮询节拍：每 tick 并行读一次，任一失效立即停止等待
+      const approvals: string[] = requestIds.map(() => "pending");
+      let unresolved = requestIds.map((_, index) => index);
+      while (unresolved.length > 0) {
+        const settled = await Promise.all(unresolved.map(async index => ({
+          index, status: await deps.approval(requestIds[index]!),
+        })));
+        for (const item of settled) approvals[item.index] = item.status;
+        unresolved = unresolved.filter(index => approvals[index] === "pending");
+        if (unresolved.length === 0 || approvals.some(status => status === "invalidated")) break;
+        checkBudget(); await deps.wait();
+      }
+      // 任一申请 invalidated 表示目标已变：先取消仍在 pending 的兄弟申请，
+      // 再立即进入 target_changed 重规划，避免把 pending 误判为 cancelled 后结束任务。
+      if (approvals.some(status => status === "invalidated")) {
+        await Promise.all(requestIds.map((requestId, index) =>
+          approvals[index] === "pending" && deps.cancelApproval
+            ? deps.cancelApproval(requestId).catch(() => undefined)
+            : Promise.resolve(),
+        ));
+        throw new GovernanceRetryError("target_changed");
+      }
+      for (const [index, action] of plan.actions.entries()) {
+        attemptedAction = action.action;
+        const requestId = requestIds[index]!;
+        const approval = approvals[index]!;
         event({ type: "wait_approval", action_ref: requestId });
-        let approval = await deps.approval(requestId);
-        while (approval === "pending") {
-          checkBudget(); await deps.wait(); approval = await deps.approval(requestId);
-        }
         const outcome = approval === "invalidated" ? "invalidated" : ["approved", "executed"].includes(approval) ? "approved"
           : approval === "rejected" ? "denied" : approval === "expired" ? "expired" : "cancelled";
         event({ type: "approval_resolved", action_ref: requestId, outcome });

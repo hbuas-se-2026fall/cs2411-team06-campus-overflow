@@ -31,7 +31,7 @@ const client = (createSkillProposal: ReturnType<typeof vi.fn>): UserInternalClie
     audit: auditStub(),
     resolvePrincipal: async () => Object.freeze({
       user_id: 3, role: "student", status: "active",
-      identity_type: "undergraduate", assistant_cert_status: "none",
+      identity_type: "undergraduate", assistant_course_ids: [],
     }),
     searchCourses: async () => [],
     searchQuestions: async () => [],
