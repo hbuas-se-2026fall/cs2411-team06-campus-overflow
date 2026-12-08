@@ -201,10 +201,13 @@ def list_user_questions(
     user_id: int,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    sort: str = Query("latest", pattern="^(latest|hot)$"),
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    items, total = service.list_user_questions(db, user_id, page, page_size, current_user.id)
+    items, total = service.list_user_questions(
+        db, user_id, page, page_size, current_user.id, sort
+    )
     return ok({
         "items": [item.model_dump() for item in items],
         "total": total, "page": page, "page_size": page_size,

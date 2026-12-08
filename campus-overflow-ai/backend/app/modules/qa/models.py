@@ -157,6 +157,29 @@ class QuestionTag(Base):
     )
 
 
+class CourseOfficialTag(Base):
+    """课程负责人维护的官方标签；与问题绑定标签分表保存。"""
+
+    __tablename__ = "course_official_tags"
+    __table_args__ = (
+        UniqueConstraint("course_id", "tag_id", name="uq_course_official_tag"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    course_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("courses.id"), nullable=False, index=True
+    )
+    tag_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tags.id"), nullable=False, index=True
+    )
+    created_by: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+
+
 class Comment(Base):
     """评论：挂问题或回答（二选一，CHECK 约束保证），支持二级回复（US-05）。
 

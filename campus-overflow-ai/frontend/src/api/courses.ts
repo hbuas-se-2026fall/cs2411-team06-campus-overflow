@@ -98,7 +98,12 @@ export function createCourse(input: {
  */
 export function updateCourse(
   id: number,
-  input: { name?: string; description?: string | null; semester?: string | null },
+  input: {
+    name?: string;
+    description?: string | null;
+    semester?: string | null;
+    status?: "active" | "closed";
+  },
 ) {
   return apiFetchWithMessage<ManagedCourse>(`/courses/${id}`, {
     method: "PATCH",
@@ -152,6 +157,14 @@ export function listCourseMembers(
   params: { page?: number; page_size?: number } = {},
 ) {
   return fetchCourseMembers(id, params);
+}
+
+/** 负责教师或管理员移出课程成员（DELETE /api/courses/{id}/members/{user_id}） */
+export function removeCourseMember(courseId: number, userId: number) {
+  return apiFetchWithMessage<{ removed: boolean }>(
+    `/courses/${courseId}/members/${userId}`,
+    { method: "DELETE" },
+  );
 }
 
 /**

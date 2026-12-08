@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.courses import service as courses_service
 from app.modules.governance import domain, repository
-from app.modules.governance.schemas_roles import ClassChangeOut
+from app.modules.governance.schemas_roles import ClassChangeListItem, ClassChangeOut
 from app.modules.identity import service as identity_service
 
 
@@ -48,6 +48,33 @@ def propose(
     except Exception:
         db.rollback()
         raise
+
+
+def list_class_changes(
+    db: Session, user_id: int, role: str, status: str | None,
+) -> list[ClassChangeListItem]:
+    """教师查看本人课程的名单变更；管理员可查看全部。"""
+    if status is not None and status not in {
+        "pending", "executed", "cancelled", "expired",
+    }:
+        raise domain.CaseDecisionError(f"非法班级变更状态筛选 {status}")
+    teacher_id = None if role == "admin" else user_id
+    rows = repository.list_class_changes(db, teacher_id=teacher_id, status=status)
+    names = courses_service.get_course_names_by_ids(
+        db, sorted({row.course_id for row in rows})
+    )
+    return [
+        ClassChangeListItem(
+            request_id=row.request_id,
+            course_id=row.course_id,
+            course_name=names.get(row.course_id, f"课程 #{row.course_id}"),
+            action=row.action,
+            status=row.status,
+            student_count=len(row.snapshot.get("students", [])),
+            expires_at=row.expires_at,
+        )
+        for row in rows
+    ]
 
 
 def operate(db: Session, teacher_id: int, request_id: str, operation: str) -> dict:

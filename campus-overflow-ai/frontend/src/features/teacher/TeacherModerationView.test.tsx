@@ -1,72 +1,130 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  // session-store 以可变对象模拟，保持仓库测试样板一致（本视图角色守卫由服务端完成）
-  session: {
-    status: "authed",
-    me: null as unknown,
-    loadMe: null as unknown,
-  },
+  listCourses: vi.fn(),
+  fetchTeacherModerationCases: vi.fn(),
+  fetchTeacherModerationCase: vi.fn(),
+  resolveTeacherModerationCase: vi.fn(),
 }));
 
-vi.mock("@/shared/stores/session-store", () => ({
-  useSessionStore: (selector: (state: typeof mocks.session) => unknown) =>
-    selector(mocks.session),
+vi.mock("@/api/courses", () => ({
+  listCourses: mocks.listCourses,
+}));
+vi.mock("@/api/governance", () => ({
+  fetchTeacherModerationCases: mocks.fetchTeacherModerationCases,
+  fetchTeacherModerationCase: mocks.fetchTeacherModerationCase,
+  resolveTeacherModerationCase: mocks.resolveTeacherModerationCase,
 }));
 
 import { TeacherModerationView } from "./TeacherModerationView";
 
+const CASE = {
+  id: 42,
+  target_type: "question",
+  target_id: 9,
+  risk_level: "medium",
+  source: "teacher",
+  reason: "课程内不当内容",
+  status: "pending",
+  decision_source: null,
+  resolution: null,
+  resolved_by: null,
+  resolved_at: null,
+  trace_id: "trace-42",
+  agent_run_id: null,
+  created_at: "2026-12-08T10:00:00",
+  updated_at: "2026-12-08T10:00:00",
+  snapshot: "{\"course_id\":1}",
+  manager_feedback: null,
+  agent_decision: null,
+  decision_trace: "created",
+  course_id: 1,
+  course_name: "数据结构",
+};
+
 describe("TeacherModerationView", () => {
+  beforeEach(() => {
+    mocks.listCourses.mockReset().mockResolvedValue({
+      items: [{ id: 1, name: "数据结构" }],
+      total: 1,
+      page: 1,
+      page_size: 100,
+    });
+    mocks.fetchTeacherModerationCases.mockReset().mockResolvedValue({
+      items: [CASE],
+      total: 1,
+      page: 1,
+      page_size: 12,
+    });
+    mocks.fetchTeacherModerationCase.mockReset().mockResolvedValue(CASE);
+    mocks.resolveTeacherModerationCase.mockReset().mockResolvedValue({
+      data: { ...CASE, status: "executed" },
+      message: "工单处置完成",
+    });
+  });
+
   afterEach(() => {
     cleanup();
+    vi.clearAllMocks();
   });
 
-  it("双栏骨架渲染：左栏队列空态 + 右栏工单详情占位卡（5/7 栅格）", () => {
+  it("加载本人课程范围工单并展示 5/7 双栏详情", async () => {
     render(<TeacherModerationView />);
 
-    expect(screen.getByText("教师端工单接口尚未开放")).toBeTruthy();
-    expect(screen.getByText("工单详情")).toBeTruthy();
-    expect(screen.getByText("处置动作与来源内容预览待教师端工单接口开放。")).toBeTruthy();
-
-    const queueSection = screen.getByLabelText("工单队列");
-    const detailSection = screen.getByLabelText("工单详情");
-    expect(queueSection.className).toContain("lg:col-span-5");
-    expect(detailSection.className).toContain("lg:col-span-7");
+    expect(await screen.findByText("工单 #42 · 数据结构")).toBeTruthy();
+    expect(await screen.findByText(/question #9/)).toBeTruthy();
+    expect(mocks.fetchTeacherModerationCases).toHaveBeenCalledWith({
+      page: 1,
+      page_size: 12,
+      status: "pending",
+      course_id: undefined,
+    });
+    expect(screen.getByLabelText("工单队列").className).toContain("lg:col-span-5");
+    expect(screen.getByLabelText("工单详情").className).toContain("lg:col-span-7");
   });
 
-  it("工单队列 Tab 切换：默认待处理，点击已处理后高亮", () => {
+  it("课程与已处理 Tab 均参与服务端筛选", async () => {
     render(<TeacherModerationView />);
-
-    const pendingTab = screen.getByRole("tab", { name: "待处理" });
-    const resolvedTab = screen.getByRole("tab", { name: "已处理" });
-    expect(pendingTab.getAttribute("aria-selected")).toBe("true");
-
-    fireEvent.click(resolvedTab);
-    expect(resolvedTab.getAttribute("aria-selected")).toBe("true");
-    expect(pendingTab.getAttribute("aria-selected")).toBe("false");
+    await screen.findByText("工单 #42 · 数据结构");
+    await waitFor(() => {
+      expect((screen.getByLabelText("课程") as HTMLSelectElement).disabled).toBe(false);
+    });
+    fireEvent.change(screen.getByLabelText("课程"), { target: { value: "1" } });
+    await waitFor(() => expect(mocks.fetchTeacherModerationCases).toHaveBeenLastCalledWith(
+      expect.objectContaining({ course_id: 1, status: "pending" }),
+    ));
+    fireEvent.click(screen.getByRole("tab", { name: "已处理" }));
+    await waitFor(() => expect(mocks.fetchTeacherModerationCases).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "resolved" }),
+    ));
   });
 
-  it("课程筛选为空选项占位且不可用（不放假数据）", () => {
-    render(<TeacherModerationView />);
+  it("case_id 深链自动选中对应工单", async () => {
+    render(<TeacherModerationView initialCaseId="42" />);
 
-    const select = screen.getByLabelText("课程") as HTMLSelectElement;
-    expect(select.disabled).toBe(true);
-    expect(select.options.length).toBe(1);
-    expect(select.options[0]?.text).toBe("全部课程");
+    await waitFor(() => expect(mocks.fetchTeacherModerationCase).toHaveBeenCalledWith(42));
+    expect(await screen.findByText("课程内不当内容")).toBeTruthy();
   });
 
-  it("case_id 透传预留：落在容器 data 属性，自动选中随工单接口开放", () => {
-    const { container } = render(<TeacherModerationView initialCaseId="42" />);
+  it("提交处置需要说明与二次确认，成功后提示并刷新", async () => {
+    render(<TeacherModerationView initialCaseId="42" />);
+    await screen.findByText("课程内不当内容");
 
-    const host = container.querySelector("[data-case-id]");
-    expect(host).not.toBeNull();
-    expect(host?.getAttribute("data-case-id")).toBe("42");
-  });
+    const submit = screen.getByRole("button", { name: "提交处置" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("处置说明"), {
+      target: { value: "课程负责人确认隐藏" },
+    });
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    expect(screen.getByRole("dialog", { name: "确认提交工单处置" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "确认处置" }));
 
-  it("未带 case_id 时不渲染 data 属性", () => {
-    const { container } = render(<TeacherModerationView />);
-
-    expect(container.querySelector("[data-case-id]")).toBeNull();
+    await waitFor(() => expect(mocks.resolveTeacherModerationCase).toHaveBeenCalledWith(42, {
+      decision: "hide",
+      manager_feedback: "课程负责人确认隐藏",
+    }));
+    expect(await screen.findByText("工单处置完成")).toBeTruthy();
   });
 });

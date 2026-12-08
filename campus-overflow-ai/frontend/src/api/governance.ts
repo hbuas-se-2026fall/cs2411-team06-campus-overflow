@@ -7,21 +7,87 @@ import type {
   AdminOverview,
   AppealItem,
   AppealList,
+  ClassChangeList,
   ModerationCaseItem,
   ModerationCaseList,
+  RecentGovernanceEventList,
+  TeacherModerationCaseList,
 } from "@/shared/types/governance";
 
 export type {
   AdminOverview,
   AppealItem,
   AppealList,
+  ClassChangeList,
+  ClassChangeListItem,
   ModerationCaseItem,
   ModerationCaseList,
+  RecentGovernanceEvent,
+  RecentGovernanceEventList,
+  RecentGovernanceEventType,
+  TeacherModerationCaseItem,
+  TeacherModerationCaseList,
 } from "@/shared/types/governance";
 
 /** 管理端总览：一次请求取回 5 个计数（后端 30s 短 TTL 缓存） */
 export function fetchAdminOverview() {
   return apiFetch<AdminOverview>("/governance/overview");
+}
+
+/** 管理端最近治理事件：跨封禁、工单与申诉聚合的脱敏时间线。 */
+export function fetchRecentGovernanceEvents(limit = 8) {
+  return apiFetch<RecentGovernanceEventList>(
+    `/governance/recent-events?limit=${encodeURIComponent(String(limit))}`,
+  );
+}
+
+/** 教师课程名单变更申请；管理员可查看全部。 */
+export function fetchClassChanges(status?: string) {
+  return apiFetch<ClassChangeList>(
+    `/class-changes${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+  );
+}
+
+export function fetchTeacherModerationCases(
+  params: {
+    page?: number;
+    page_size?: number;
+    status?: string;
+    course_id?: number;
+    source?: string;
+  } = {},
+) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return apiFetch<TeacherModerationCaseList>(`/governance/teacher/cases${suffix}`);
+}
+
+export function createTeacherModerationCase(input: {
+  target_type: "question" | "answer" | "comment";
+  target_id: number;
+  reason?: string;
+}) {
+  return apiFetchWithMessage<ModerationCaseItem>("/governance/teacher/cases", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchTeacherModerationCase(caseId: number) {
+  return apiFetch<ModerationCaseItem>(`/governance/teacher/cases/${caseId}`);
+}
+
+export function resolveTeacherModerationCase(
+  caseId: number,
+  input: { decision: "hide" | "edit" | "warn" | "skip"; manager_feedback: string },
+) {
+  return apiFetchWithMessage<ModerationCaseItem>(
+    `/governance/teacher/cases/${caseId}/resolve`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
 }
 
 export function fetchModerationCases(

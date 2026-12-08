@@ -25,6 +25,8 @@ function buildCourse(overrides: Partial<Course>): Course {
     teacher_name: "王老师",
     member_count: 32,
     question_count: 18,
+    semester: "2026秋",
+    status: "active",
     created_at: "2026-09-01T10:00:00+08:00",
     ...overrides,
   };
@@ -63,7 +65,7 @@ describe("AdminCoursesView", () => {
     vi.clearAllMocks();
   });
 
-  it("课程表渲染：名称链接指向公开课程页，学期/状态列为“—”占位", async () => {
+  it("课程表渲染：名称链接、真实学期与进行中状态", async () => {
     render(<AdminCoursesView />);
 
     expect(await screen.findByText("数据库系统")).toBeTruthy();
@@ -75,8 +77,8 @@ describe("AdminCoursesView", () => {
     expect(within(table).getByText("CS201")).toBeTruthy();
     expect(within(table).getByText("王老师")).toBeTruthy();
     expect(table.textContent).toContain("18");
-    // 契约差异：列表条目无 semester/status 字段 → 每行各一个“—”占位
-    expect(within(table).getAllByText("—").length).toBe(4);
+    expect(within(table).getAllByText("2026秋").length).toBe(2);
+    expect(within(table).getAllByText("进行中").length).toBe(2);
     expect(within(table).getAllByRole("button", { name: "编辑" }).length).toBe(2);
   });
 

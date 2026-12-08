@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   fetchAdminOverview: vi.fn(),
+  fetchRecentGovernanceEvents: vi.fn(),
 }));
 
 vi.mock("@/api/governance", () => ({
   fetchAdminOverview: mocks.fetchAdminOverview,
+  fetchRecentGovernanceEvents: mocks.fetchRecentGovernanceEvents,
 }));
 
 import { AdminOverviewView } from "./AdminOverviewView";
@@ -19,6 +21,7 @@ beforeEach(() => {
     agent_proposed_cases: 2,
     pending_appeals: 1,
   });
+  mocks.fetchRecentGovernanceEvents.mockReset().mockResolvedValue({ items: [] });
 });
 
 // 治理总览：5 个指标由一次聚合请求返回
@@ -90,9 +93,50 @@ describe("AdminOverviewView", () => {
     );
   });
 
-  it("右侧最近事件流：后端无审计事件读接口，渲染空态占位", () => {
+  it("右侧最近事件流：按接口结果显示脱敏动作、时间与 trace", async () => {
+    mocks.fetchRecentGovernanceEvents.mockResolvedValue({
+      items: [
+        {
+          id: "case-12",
+          event_type: "case_resolved",
+          title: "工单已处置",
+          summary: "工单 #12 · question #3 · hide",
+          target_type: "question",
+          target_id: 3,
+          actor_id: 1,
+          trace_id: "trace-123",
+          created_at: "2026-12-07T12:00:00",
+        },
+      ],
+    });
     render(<AdminOverviewView />);
 
-    expect(screen.getByText("暂无治理事件")).toBeTruthy();
+    expect(await screen.findByText("工单已处置")).toBeTruthy();
+    expect(screen.getByText("工单 #12 · question #3 · hide")).toBeTruthy();
+    expect(screen.getByText(/trace-123/)).toBeTruthy();
+    expect(mocks.fetchRecentGovernanceEvents).toHaveBeenCalledWith(8);
+  });
+
+  it("最近事件为空时说明事件产生条件", async () => {
+    render(<AdminOverviewView />);
+
+    expect(await screen.findByText("暂无治理事件")).toBeTruthy();
+  });
+
+  it("最近事件加载中显示骨架，不提前展示空态", () => {
+    mocks.fetchRecentGovernanceEvents.mockImplementationOnce(() => new Promise(() => {}));
+    render(<AdminOverviewView />);
+
+    expect(screen.getByText("正在加载内容")).toBeTruthy();
+    expect(screen.queryByText("暂无治理事件")).toBeNull();
+  });
+
+  it("最近事件加载失败时展示错误与重试，不伪装为空列表", async () => {
+    mocks.fetchRecentGovernanceEvents.mockRejectedValueOnce(new Error("最近事件加载失败"));
+    render(<AdminOverviewView />);
+
+    expect(await screen.findByText("最近事件加载失败")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "重新加载" })).toBeTruthy();
+    expect(screen.queryByText("暂无治理事件")).toBeNull();
   });
 });

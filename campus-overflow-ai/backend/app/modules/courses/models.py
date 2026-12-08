@@ -30,6 +30,9 @@ class Course(Base):
     description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # 学期标识：自由字符串（T-03 决策：plan 未定格式，精确匹配筛选）
     semester: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active", server_default="active"
+    )
     teacher_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id"), nullable=False, index=True
     )

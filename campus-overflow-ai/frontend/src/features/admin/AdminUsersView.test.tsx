@@ -184,15 +184,14 @@ describe("AdminUsersView", () => {
     // 填写原因/说明/时长后提交
     fireEvent.change(screen.getByLabelText("封禁原因"), { target: { value: "违规发帖" } });
     fireEvent.change(screen.getByLabelText("补充说明"), { target: { value: "刷屏灌水" } });
-    expect(screen.queryByLabelText("封禁时长")).toBeNull();
-    expect(screen.getByText(/当前为无限期封禁/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("封禁时长"), { target: { value: "7" } });
+    expect(screen.getByText(/限时 7 天/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "确认封禁" }));
 
-    // TODO(接口差异) 载荷拼接：`${原因}（${说明}；时长：${时长}）`
     await waitFor(() => {
-      expect(mocks.banUser).toHaveBeenCalledWith(7, "违规发帖（刷屏灌水）");
+      expect(mocks.banUser).toHaveBeenCalledWith(7, "违规发帖（刷屏灌水）", 7);
     });
-    expect(await screen.findByText("已封禁该用户")).toBeTruthy();
+    expect(await screen.findByText("已限时封禁 7 天")).toBeTruthy();
     // Drawer 关闭 + 列表刷新（reloadToken 递增触发第二次 listUsers）
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => {

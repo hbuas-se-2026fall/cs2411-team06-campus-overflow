@@ -12,6 +12,8 @@ export interface CourseListItem {
   member_count: number;
   question_count: number;
   joined?: boolean;
+  semester?: string | null;
+  status?: string;
   created_at: string;
 }
 
@@ -44,6 +46,7 @@ export interface ManagedCourse {
   code: string;
   description: string | null;
   semester: string | null;
+  status?: string;
   teacher_id: number;
   created_at: string;
   updated_at: string;
@@ -103,6 +106,7 @@ export interface CourseDetail {
   code: string;
   description: string | null;
   semester: string | null;
+  status?: string;
   teacher_name: string;
   joined: boolean;
   is_owner?: boolean;

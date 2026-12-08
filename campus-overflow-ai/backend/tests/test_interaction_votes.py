@@ -612,7 +612,7 @@ def test_qa_deleted_target_and_answer_parent_policy(
         assert counts.question_count == 0 and counts.answer_count == 1
         assert service.get_public_content_counts(db_session, asker_id).question_count == 0
         assert service.get_public_content_counts(db_session, 99999).model_dump() == {
-            "question_count": 0, "answer_count": 0,
+                "question_count": 0, "answer_count": 0, "accepted_answer_count": 0,
         }
     resp = _vote(client, ctx["asker_token"], "answer", answer.id, 1)
     assert resp.status_code == 200
@@ -796,6 +796,9 @@ def test_public_reputation_without_logs(client: TestClient, db_session: Session)
     data = resp.json()["data"]
     assert data["reputation_score"] == 10
     assert data["question_count"] == 0 and data["answer_count"] == 1
+    assert data["accepted_answer_count"] == 0
+    assert data["acceptance_rate"] == 0.0
+    assert data["week_delta"] == 10
     assert "logs" not in data
 
 
@@ -806,6 +809,35 @@ def test_public_reputation_missing_user_404(
     ctx = _setup(client, db_session, "M3")
     resp = client.get("/api/users/99999/reputation", headers=_auth(ctx["other_token"]))
     assert resp.status_code == 404
+
+
+def test_public_reputation_and_rank_expose_acceptance_rate(
+    client: TestClient, db_session: Session,
+) -> None:
+    from app.modules.interaction import service
+
+    ctx = _setup(client, db_session, "M2A")
+    accepted = client.post(
+        f"/api/answers/{ctx['answer_id']}/accept", headers=_auth(ctx["asker_token"])
+    )
+    assert accepted.status_code == 200
+    answerer_id = db_session.query(User.id).filter(User.username == "u_M2A").scalar()
+
+    reputation = client.get(
+        f"/api/users/{answerer_id}/reputation", headers=_auth(ctx["other_token"])
+    ).json()["data"]
+    assert reputation["answer_count"] == 1
+    assert reputation["accepted_answer_count"] == 1
+    assert reputation["acceptance_rate"] == 100.0
+
+    service.rank_cache.clear()
+    rank = client.get(
+        "/api/reputation/rank", params={"period": "all"}, headers=_auth(ctx["other_token"])
+    ).json()["data"]["items"]
+    entry = next(item for item in rank if item["user_id"] == answerer_id)
+    assert entry["answer_count"] == 1
+    assert entry["accepted_answer_count"] == 1
+    assert entry["acceptance_rate"] == 100.0
 
 
 def test_rank_all_and_week(client: TestClient, db_session: Session) -> None:

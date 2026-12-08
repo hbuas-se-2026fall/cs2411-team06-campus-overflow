@@ -21,6 +21,9 @@ class CourseUpdateRequest(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=50, description="课程名")
     description: str | None = Field(None, max_length=500, description="课程简介")
     semester: str | None = Field(None, max_length=20, description="学期标识")
+    status: str | None = Field(
+        None, pattern="^(active|closed)$", description="课程状态：active/closed"
+    )
 
 
 # ---------- 响应 Schema ----------
@@ -34,6 +37,7 @@ class CourseResponse(BaseModel):
     code: str
     description: str | None = None
     semester: str | None = None
+    status: str
     teacher_id: int
     created_at: datetime
     updated_at: datetime
@@ -53,6 +57,9 @@ class CourseListItemResponse(BaseModel):
     question_count: int = 0
     # 当前用户是否已加入（列表页前端可直接判加入状态，前端缺口第 4 条）
     joined: bool = False
+    semester: str | None = None
+    # 当前课程模型没有归档状态；存在即进行中，保留稳定枚举供管理端展示。
+    status: str = "active"
     created_at: datetime
 
 
@@ -81,6 +88,7 @@ class CourseDetailResponse(BaseModel):
     code: str
     description: str | None = None
     semester: str | None = None
+    status: str
     teacher_name: str
     joined: bool
     is_owner: bool = False

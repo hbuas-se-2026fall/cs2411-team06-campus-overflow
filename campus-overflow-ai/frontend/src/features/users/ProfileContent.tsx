@@ -35,12 +35,18 @@ function AnswerSummary({ answer }: { answer: UserAnswer }) {
   );
 }
 
-export function ProfileContent({ userId, tab }: { userId: number; tab: "questions" | "answers" }) {
+export function ProfileContent({
+  userId,
+  tab,
+}: {
+  userId: number;
+  tab: "questions" | "answers" | "hot";
+}) {
   const [page, setPage] = useState(1);
   const state = useAsyncData<Paged<QuestionListItem | UserAnswer>>(
-    () => tab === "questions"
-      ? fetchUserQuestions(userId, page)
-      : fetchUserAnswers(userId, page),
+    () => tab === "answers"
+      ? fetchUserAnswers(userId, page)
+      : fetchUserQuestions(userId, page, tab === "hot" ? "hot" : "latest"),
     [userId, tab, page],
   );
   if (state.isLoading) return <LoadingSkeleton variant="list" count={5} />;
@@ -51,8 +57,10 @@ export function ProfileContent({ userId, tab }: { userId: number; tab: "question
     <div className="flex flex-col gap-4">
       {items.length === 0 ? (
         <EmptyState
-          title={tab === "questions" ? "还没有提问" : "还没有回答"}
-          description="该用户暂无可见内容。"
+          title={
+            tab === "questions" ? "还没有提问" : tab === "answers" ? "还没有回答" : "暂无热门内容"
+          }
+          description={tab === "hot" ? "该用户暂无按热度排序的可见提问。" : "该用户暂无可见内容。"}
         />
       ) : null}
       {items.map((item) => "question_title" in item

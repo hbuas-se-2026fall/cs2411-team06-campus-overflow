@@ -52,7 +52,7 @@ def create_course(
 
 def update_course(
     db: Session, course_id: int, name: str | None,
-    description: str | None, semester: str | None,
+    description: str | None, semester: str | None, status: str | None,
 ) -> CourseResponse:
     """编辑课程字段（None 表示不修改，与 identity.update_profile 同约定）。"""
     course = db.get(Course, course_id)
@@ -64,6 +64,8 @@ def update_course(
         course.description = description
     if semester is not None:
         course.semester = semester
+    if status is not None:
+        course.status = status
     db.flush()
     return CourseResponse.model_validate(course)
 
@@ -140,6 +142,17 @@ def member_course_ids(db: Session, user_id: int | None, course_ids: list[int]) -
         .all()
     )
     return {course_id for (course_id,) in rows}
+
+
+def list_owned_course_ids(db: Session, teacher_id: int) -> list[int]:
+    """某教师负责的全部课程 id（教师治理范围过滤）。"""
+    return [
+        course_id
+        for (course_id,) in db.query(Course.id)
+        .filter(Course.teacher_id == teacher_id)
+        .order_by(Course.id.asc())
+        .all()
+    ]
 
 
 def is_member(db: Session, course_id: int, user_id: int) -> bool:

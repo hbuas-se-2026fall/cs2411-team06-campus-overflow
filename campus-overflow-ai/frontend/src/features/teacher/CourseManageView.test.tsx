@@ -5,8 +5,12 @@ const mocks = vi.hoisted(() => ({
   fetchCourseDetail: vi.fn(),
   updateCourse: vi.fn(),
   listCourseMembers: vi.fn(),
+  removeCourseMember: vi.fn(),
+  createCourseOfficialTag: vi.fn(),
+  createTeacherModerationCase: vi.fn(),
   listCourseQuestions: vi.fn(),
   listAssistantCertifications: vi.fn(),
+  push: vi.fn(),
   role: "teacher",
 }));
 
@@ -14,11 +18,21 @@ vi.mock("@/api/courses", () => ({
   fetchCourseDetail: mocks.fetchCourseDetail,
   updateCourse: mocks.updateCourse,
   listCourseMembers: mocks.listCourseMembers,
+  removeCourseMember: mocks.removeCourseMember,
   listCourseQuestions: mocks.listCourseQuestions,
 }));
 vi.mock("@/api/users", () => ({
   listAssistantCertifications: mocks.listAssistantCertifications,
   reviewAssistantCertification: vi.fn(),
+}));
+vi.mock("@/api/tags", () => ({
+  createCourseOfficialTag: mocks.createCourseOfficialTag,
+}));
+vi.mock("@/api/governance", () => ({
+  createTeacherModerationCase: mocks.createTeacherModerationCase,
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mocks.push, replace: vi.fn(), prefetch: vi.fn() }),
 }));
 vi.mock("@/shared/stores/session-store", () => ({
   useSessionStore: (selector: (state: unknown) => unknown) =>
@@ -37,6 +51,7 @@ const DETAIL = {
   code: "CS101",
   description: "线性表、树与图",
   semester: "2026秋",
+  status: "active",
   teacher_name: "teacher01",
   joined: false,
   is_owner: true,
@@ -66,6 +81,20 @@ beforeEach(() => {
     page: 1,
     page_size: 10,
   });
+  mocks.removeCourseMember.mockReset().mockResolvedValue({
+    data: { removed: true },
+    message: "成员已移出课程",
+  });
+  mocks.createCourseOfficialTag.mockReset().mockResolvedValue({
+    id: 9,
+    name: "动态规划",
+    type: "course",
+    question_count: 0,
+  });
+  mocks.createTeacherModerationCase.mockReset().mockResolvedValue({
+    data: { id: 42 },
+    message: "工单已创建",
+  });
   mocks.listAssistantCertifications.mockReset().mockResolvedValue({
     items: [],
     total: 0,
@@ -77,7 +106,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("CourseManageView", () => {
-  it("后端未开放的操作全部禁用并说明原因", async () => {
+  it("隐藏内容先创建教师范围工单并跳转详情", async () => {
     mocks.listCourseQuestions.mockResolvedValue({
       items: [{
         id: 9,
@@ -99,21 +128,14 @@ describe("CourseManageView", () => {
     });
     render(<CourseManageView courseId={1} />);
 
-    const hide = (await screen.findByRole("button", { name: "隐藏内容" })) as HTMLButtonElement;
-    expect(hide.disabled).toBe(true);
-    expect(hide.title).toContain("教师课程范围工单接口尚未开放");
+    fireEvent.click(await screen.findByRole("button", { name: "隐藏内容" }));
+    await waitFor(() => expect(mocks.createTeacherModerationCase).toHaveBeenCalledWith({
+      target_type: "question",
+      target_id: 9,
+      reason: "教师课程范围内容处置",
+    }));
+    expect(mocks.push).toHaveBeenCalledWith("/teacher/moderation?case_id=42");
 
-    fireEvent.click(screen.getByRole("tab", { name: "成员" }));
-    const remove = (await screen.findByRole("button", { name: /移出/ })) as HTMLButtonElement;
-    expect(remove.disabled).toBe(true);
-    expect(remove.title).toContain("教师移出成员接口尚未开放");
-
-    fireEvent.click(screen.getByRole("tab", { name: "标签" }));
-    const tagName = screen.getByLabelText("标签名称") as HTMLInputElement;
-    const create = screen.getByRole("button", { name: "确认" }) as HTMLButtonElement;
-    expect(tagName.disabled).toBe(true);
-    expect(create.disabled).toBe(true);
-    expect(create.title).toContain("新建官方标签接口尚未开放");
   });
 
   it("负责教师：四个 Tab + 跨端查看 + 编辑/删除入口（§3.3）", async () => {
@@ -125,10 +147,7 @@ describe("CourseManageView", () => {
     }
     expect(screen.getByRole("link", { name: /跨端查看/ }).getAttribute("href")).toBe("/courses/1");
     expect(screen.getByRole("button", { name: "编辑课程" })).toBeTruthy();
-    // 后端无 DELETE /api/courses/{id} → 删除入口禁用并说明，不做假成功
-    expect((screen.getByRole("button", { name: "删除课程" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect(screen.queryByRole("button", { name: "删除课程" })).toBeNull();
   });
 
   // 评审要求：助教认证审核不再绑在单门课程详情里（全局流程不该依赖某门课程的管理权限）
@@ -161,6 +180,20 @@ describe("CourseManageView", () => {
     expect(screen.getByRole("button", { name: /移出/ })).toBeTruthy();
   });
 
+  it("移出成员需二次确认，成功后提示并刷新列表", async () => {
+    render(<CourseManageView courseId={1} />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "数据结构" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("tab", { name: "成员" }));
+    fireEvent.click(await screen.findByRole("button", { name: "移出" }));
+
+    expect(screen.getByRole("dialog", { name: "移出成员 · student01" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "确认" }));
+
+    await waitFor(() => expect(mocks.removeCourseMember).toHaveBeenCalledWith(1, 11));
+    expect(await screen.findByText("已将 student01 移出课程")).toBeTruthy();
+    expect(mocks.listCourseMembers.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
   it("标签 Tab 展示聚合标签并给新建标签入口", async () => {
     render(<CourseManageView courseId={1} />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "数据结构" })).toBeTruthy());
@@ -172,15 +205,34 @@ describe("CourseManageView", () => {
     expect(screen.getByRole("button", { name: "确认" })).toBeTruthy();
   });
 
-  it("设置 Tab 为课程状态开关（后端无 status 字段 → 禁用占位）", async () => {
+  it("课程负责人可创建官方标签并刷新详情", async () => {
+    const { rerender } = render(<CourseManageView courseId={1} />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "数据结构" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("tab", { name: "标签" }));
+    fireEvent.change(screen.getByLabelText("标签名称"), { target: { value: "动态规划" } });
+    fireEvent.click(screen.getByRole("button", { name: "确认" }));
+
+    await waitFor(() => {
+      expect(mocks.createCourseOfficialTag).toHaveBeenCalledWith(1, "动态规划");
+    });
+    expect(await screen.findByText("官方标签已创建")).toBeTruthy();
+    expect(mocks.fetchCourseDetail.mock.calls.length).toBeGreaterThanOrEqual(2);
+    rerender(<CourseManageView courseId={1} />);
+  });
+
+  it("设置 Tab 可切换课程状态并更新后端", async () => {
     render(<CourseManageView courseId={1} />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "数据结构" })).toBeTruthy());
 
     fireEvent.click(screen.getByRole("tab", { name: "设置" }));
 
     expect(screen.getByText("课程状态")).toBeTruthy();
-    expect((screen.getByLabelText("进行中") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText("已结课") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("进行中") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("已结课"));
+    await waitFor(() => {
+      expect(mocks.updateCourse).toHaveBeenCalledWith(1, { status: "closed" });
+    });
+    expect(await screen.findByText("课程已结课")).toBeTruthy();
   });
 
   it("编辑课程：弹窗预填并提交 PATCH（不含编码）", async () => {

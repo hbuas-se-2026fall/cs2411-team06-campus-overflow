@@ -32,6 +32,18 @@ export interface ModerationCaseList {
   page_size: number;
 }
 
+export interface TeacherModerationCaseItem extends ModerationCaseListItem {
+  course_id: number;
+  course_name: string;
+}
+
+export interface TeacherModerationCaseList {
+  items: TeacherModerationCaseItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
 // 管理端总览：5 个计数一次聚合返回，短 TTL 缓存
 export interface AdminOverview {
   users: number;
@@ -39,6 +51,44 @@ export interface AdminOverview {
   pending_cases: number;
   agent_proposed_cases: number;
   pending_appeals: number;
+}
+
+export type RecentGovernanceEventType =
+  | "ban"
+  | "unban"
+  | "case_resolved"
+  | "appeal_submitted"
+  | "appeal_accepted"
+  | "appeal_rejected";
+
+export interface RecentGovernanceEvent {
+  id: string;
+  event_type: RecentGovernanceEventType;
+  title: string;
+  summary: string;
+  target_type: string;
+  target_id: number;
+  actor_id: number | null;
+  trace_id: string | null;
+  created_at: string;
+}
+
+export interface RecentGovernanceEventList {
+  items: RecentGovernanceEvent[];
+}
+
+export interface ClassChangeListItem {
+  request_id: string;
+  course_id: number;
+  course_name: string;
+  action: "add" | "remove";
+  status: string;
+  student_count: number;
+  expires_at: string;
+}
+
+export interface ClassChangeList {
+  items: ClassChangeListItem[];
 }
 
 export interface AppealItem {

@@ -1,6 +1,14 @@
+"use client";
+
 import Link from "next/link";
 
-import { EmptyState } from "@/shared/components";
+import { fetchRecentGovernanceEvents } from "@/api/governance";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+} from "@/shared/components";
+import { useAsyncData } from "@/shared/hooks/useAsyncData";
 
 import { AdminOverviewMetrics } from "./AdminOverviewMetrics";
 
@@ -21,6 +29,9 @@ const QUICK_ENTRIES = [
 // 治理总览（页面控件级设计说明 §4.1）：指标卡一行×5 + 左快捷入口 + 右最近事件流
 // 登录与管理员守卫由 src/proxy.ts 服务端完成
 export function AdminOverviewView() {
+  const eventsState = useAsyncData(() => fetchRecentGovernanceEvents(8), []);
+  const events = eventsState.data?.items ?? [];
+
   return (
     <div className="flex flex-col gap-5">
       <h2 className="text-[22px] font-semibold text-ink">治理总览</h2>
@@ -52,11 +63,57 @@ export function AdminOverviewView() {
 
         <section className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4">
           <h3 className="text-[16px] font-semibold text-ink">最近事件</h3>
-          {/* TODO(接口差异)：后端无审计事件读接口，接入后渲染封禁/解禁/处置/申诉时间线（含操作者与 trace id 摘要） */}
-          <EmptyState
-            title="暂无治理事件"
-            description="接入审计日志后，这里将展示封禁、解禁、处置与申诉动作的时间线。"
-          />
+
+          {eventsState.isLoading ? <LoadingSkeleton variant="detail" count={3} /> : null}
+          {eventsState.error !== null ? (
+            <ErrorState message={eventsState.error} onRetry={eventsState.reload} />
+          ) : null}
+
+          {!eventsState.isLoading && eventsState.error === null ? (
+            events.length === 0 ? (
+              <EmptyState
+                title="暂无治理事件"
+                description="封禁、解禁、工单处置或申诉发生后，脱敏时间线会显示在这里。"
+              />
+            ) : (
+              <ol aria-label="最近治理事件" className="flex flex-col">
+                {events.map((event, index) => (
+                  <li
+                    key={event.id}
+                    className="flex min-w-0 gap-3 border-b border-line-subtle py-3 last:border-b-0"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-brand"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <p className="text-[14px] font-medium text-ink">{event.title}</p>
+                        <time
+                          dateTime={event.created_at}
+                          className="text-[12px] text-ink-subtle"
+                        >
+                          {new Date(event.created_at).toLocaleString("zh-CN")}
+                        </time>
+                      </div>
+                      <p className="mt-1 break-words text-[13px] text-ink-muted">
+                        {event.summary}
+                      </p>
+                      {event.trace_id ? (
+                        <p
+                          className="mt-1 break-all font-mono text-[11px] text-ink-subtle"
+                          title={event.trace_id}
+                        >
+                          trace: {event.trace_id}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span className="sr-only">第 {index + 1} 条事件</span>
+                  </li>
+                ))}
+              </ol>
+            )
+          ) : null}
         </section>
       </div>
     </div>

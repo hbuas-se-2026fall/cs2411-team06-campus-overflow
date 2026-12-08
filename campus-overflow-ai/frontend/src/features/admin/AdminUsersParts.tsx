@@ -39,6 +39,14 @@ const REASON_OPTIONS: SelectOption[] = [
   { value: "其他", label: "其他" },
 ];
 
+const DURATION_OPTIONS: SelectOption[] = [
+  { value: "", label: "永久封禁" },
+  { value: "1", label: "1 天" },
+  { value: "3", label: "3 天" },
+  { value: "7", label: "7 天" },
+  { value: "30", label: "30 天" },
+];
+
 
 // ISO 串直接截取日期部分展示，避免时区换算导致日期偏移
 export function formatRegisteredDate(iso: string): string {
@@ -131,11 +139,12 @@ export function BanDrawer({
 }: {
   user: AdminUserRow;
   submitting: boolean;
-  onSubmit: (reason: string, note: string) => void;
+  onSubmit: (reason: string, note: string, durationDays?: number) => void;
   onClose: () => void;
 }) {
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [duration, setDuration] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
 
   function handleSubmit() {
@@ -149,7 +158,7 @@ export function BanDrawer({
       return;
     }
     setReasonError(null);
-    onSubmit(reason, note.trim());
+    onSubmit(reason, note.trim(), duration === "" ? undefined : Number(duration));
   }
 
   return (
@@ -189,7 +198,17 @@ export function BanDrawer({
           maxLength={200}
           onChange={(event) => setNote(event.target.value)}
         />
-        <p className="text-[13px] text-ink-muted">当前为无限期封禁，直至管理员手动解禁；限时封禁尚未开放。</p>
+        <Select
+          label="封禁时长"
+          value={duration}
+          options={DURATION_OPTIONS}
+          onChange={(event) => setDuration(event.target.value)}
+        />
+        <p className="text-[13px] text-ink-muted">
+          {duration === ""
+            ? "永久封禁需管理员手动解禁。"
+            : `限时 ${duration} 天，到期后身份解析会自动恢复账号。`}
+        </p>
       </div>
     </Drawer>
   );

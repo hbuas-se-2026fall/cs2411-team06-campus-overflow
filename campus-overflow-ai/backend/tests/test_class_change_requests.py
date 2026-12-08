@@ -62,6 +62,29 @@ def test_student_cannot_request_roster_changes(client, data):
     assert result.status_code in {400, 403}
 
 
+def test_teacher_lists_only_own_course_class_changes(client, data):
+    change = propose(client, data).json()["data"]
+
+    own = client.get(
+        "/api/class-changes", params={"status": "pending"},
+        headers=requests.auth(data["admin"], service=False),
+    )
+    assert own.status_code == 200
+    items = own.json()["data"]["items"]
+    assert len(items) == 1
+    assert items[0]["request_id"] == change["request_id"]
+    assert items[0]["course_name"]
+    assert items[0]["student_count"] == 1
+
+    other = client.get(
+        "/api/class-changes", headers=requests.auth(data["other"], service=False)
+    )
+    assert other.status_code == 200 and other.json()["data"]["items"] == []
+    assert client.get(
+        "/api/class-changes", headers=requests.auth(data["student"], service=False)
+    ).status_code == 403
+
+
 def test_student_role_cannot_propose_even_for_own_membership(client, data):
     from uuid import uuid4
     response = client.post(

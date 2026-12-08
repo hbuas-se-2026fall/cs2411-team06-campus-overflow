@@ -4,10 +4,18 @@
 // 问题/成员为独立分页请求（page_size=10）；标签直接消费头卡详情的 aggregates.tags，不另发请求
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import { listCourseMembers, listCourseQuestions } from "@/api/courses";
+import {
+  listCourseMembers,
+  listCourseQuestions,
+  removeCourseMember,
+} from "@/api/courses";
+import { createCourseOfficialTag } from "@/api/tags";
+import { createTeacherModerationCase } from "@/api/governance";
 import {
   Button,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Input,
@@ -29,8 +37,14 @@ const PAGE_SIZE = 10;
 
 type ListStatus = "loading" | "ready" | "error";
 
-// 问题 Tab：课程内问题分页列表，行内展示问题卡要点 + 隐藏内容处置入口（只跳工单处理页）
-export function QuestionsTab({ courseId }: { courseId: number }) {
+// 问题 Tab：课程内问题分页列表，行内展示问题卡要点 + 隐藏内容处置入口
+export function QuestionsTab({
+  courseId,
+  showToast,
+}: {
+  courseId: number;
+  showToast: ShowToast;
+}) {
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<QuestionListItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -81,7 +95,11 @@ export function QuestionsTab({ courseId }: { courseId: number }) {
         <>
           <ul className="flex flex-col gap-3">
             {items.map((question) => (
-              <QuestionManageRow key={question.id} question={question} />
+              <QuestionManageRow
+                key={question.id}
+                question={question}
+                showToast={showToast}
+              />
             ))}
           </ul>
           {total > PAGE_SIZE ? (
@@ -100,8 +118,33 @@ export function QuestionsTab({ courseId }: { courseId: number }) {
   );
 }
 
-// 问题管理行：教师课程范围工单接口未开放，处置入口禁用并说明。
-function QuestionManageRow({ question }: { question: QuestionListItem }) {
+function QuestionManageRow({
+  question,
+  showToast,
+}: {
+  question: QuestionListItem;
+  showToast: ShowToast;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function handleHide(): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { data } = await createTeacherModerationCase({
+        target_type: "question",
+        target_id: question.id,
+        reason: "教师课程范围内容处置",
+      });
+      router.push(`/teacher/moderation?case_id=${data.id}`);
+    } catch (caught) {
+      showToast("error", toErrorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <li className="flex min-h-[64px] items-center justify-between gap-4 rounded-lg border border-line bg-canvas px-5 py-3">
       <div className="min-w-0">
@@ -118,8 +161,9 @@ function QuestionManageRow({ question }: { question: QuestionListItem }) {
       </div>
       <Button
         variant="ghost"
-        disabled
-        title="教师课程范围工单接口尚未开放"
+        disabled={busy}
+        isLoading={busy}
+        onClick={() => void handleHide()}
       >
         隐藏内容
       </Button>
@@ -128,13 +172,21 @@ function QuestionManageRow({ question }: { question: QuestionListItem }) {
 }
 
 // 成员 Tab：成员分页表格（用户/角色/加入时间/移出）
-export function MembersTab({ courseId }: { courseId: number }) {
+export function MembersTab({
+  courseId,
+  showToast,
+}: {
+  courseId: number;
+  showToast: ShowToast;
+}) {
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<CourseMember[]>([]);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<ListStatus>("loading");
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [removeTarget, setRemoveTarget] = useState<CourseMember | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -159,6 +211,26 @@ export function MembersTab({ courseId }: { courseId: number }) {
     };
   }, [courseId, page, reloadToken]);
 
+  async function handleRemove(): Promise<void> {
+    if (removeTarget === null || isRemoving) return;
+    const target = removeTarget;
+    setIsRemoving(true);
+    try {
+      await removeCourseMember(courseId, target.user_id);
+      setRemoveTarget(null);
+      showToast("success", `已将 ${target.username} 移出课程`);
+      if (items.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+      } else {
+        setReloadToken((token) => token + 1);
+      }
+    } catch (caught) {
+      showToast("error", toErrorMessage(caught));
+    } finally {
+      setIsRemoving(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {status === "loading" ? <LoadingSkeleton variant="list" count={4} /> : null}
@@ -176,9 +248,6 @@ export function MembersTab({ courseId }: { courseId: number }) {
 
       {status === "ready" && items.length > 0 ? (
         <>
-          <p className="text-[12px] text-ink-subtle">
-            教师移出成员接口尚未开放，当前仅可查看成员。
-          </p>
           <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
             <table className="w-full border-collapse text-left">
               <thead>
@@ -202,16 +271,14 @@ export function MembersTab({ courseId }: { courseId: number }) {
                         size="sm"
                       />
                     </td>
-                    {/* TODO(接口差异)：CourseMember 仅含 user_id/username/joined_at → 角色列占位"成员" */}
-                    <td className="py-3 pr-4 text-[13px] text-ink-muted">成员</td>
+                    <td className="py-3 pr-4 text-[13px] text-ink-muted">学生</td>
                     <td className="py-3 pr-4 text-[13px] text-ink-muted">
                       {formatJoinedDate(member.joined_at)}
                     </td>
                     <td className="py-3 pr-4">
                       <Button
                         variant="ghost"
-                        disabled
-                        title="教师移出成员接口尚未开放"
+                        onClick={() => setRemoveTarget(member)}
                       >
                         移出
                       </Button>
@@ -233,6 +300,16 @@ export function MembersTab({ courseId }: { courseId: number }) {
           ) : null}
         </>
       ) : null}
+
+      <ConfirmDialog
+        open={removeTarget !== null}
+        busy={isRemoving}
+        danger
+        title={`移出成员 · ${removeTarget?.username ?? ""}`}
+        description="移出后该学生将失去课程成员权限；对方可再次自行加入课程。"
+        onConfirm={() => void handleRemove()}
+        onCancel={() => setRemoveTarget(null)}
+      />
     </div>
   );
 }
@@ -242,8 +319,36 @@ function formatJoinedDate(iso: string): string {
   return /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : iso;
 }
 
-// 标签 Tab：本课程标签（来自详情聚合）+ 新建标签占位
-export function TagsTab({ tags }: { tags: TagListItem[] }) {
+// 标签 Tab：本课程标签（来自详情聚合）+ 负责教师创建官方标签
+export function TagsTab({
+  courseId,
+  tags,
+  showToast,
+  onCreated,
+}: {
+  courseId: number;
+  tags: TagListItem[];
+  showToast: ShowToast;
+  onCreated: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function handleCreate(): Promise<void> {
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    try {
+      await createCourseOfficialTag(courseId, name.trim());
+      setName("");
+      showToast("success", "官方标签已创建");
+      onCreated();
+    } catch (caught) {
+      showToast("error", toErrorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {tags.length === 0 ? (
@@ -264,44 +369,73 @@ export function TagsTab({ tags }: { tags: TagListItem[] }) {
         <div className="flex items-end gap-2">
           <Input
             label="标签名称"
-            value=""
-            maxLength={30}
+            value={name}
+            maxLength={50}
             placeholder="如：动态规划"
-            disabled
-            readOnly
+            disabled={busy}
+            onChange={(event) => setName(event.target.value)}
           />
           <Button
             variant="ghost"
-            disabled
-            title="新建官方标签接口尚未开放"
+            disabled={!name.trim() || busy}
+            isLoading={busy}
+            onClick={() => void handleCreate()}
           >
             确认
           </Button>
         </div>
-        <p className="text-[12px] text-ink-subtle">新建官方标签接口尚未开放。</p>
+        <p className="text-[12px] text-ink-subtle">
+          官方标签由课程负责教师维护，同名标签重复创建不会产生重复记录。
+        </p>
       </div>
     </div>
   );
 }
 
-// 设置 Tab：课程状态开关（禁用占位）+ 课程说明文案
-export function SettingsTab({ detail }: { detail: CourseDetail }) {
+// 设置 Tab：课程状态 + 课程说明文案
+export function SettingsTab({
+  detail,
+  busy,
+  onStatusChange,
+}: {
+  detail: CourseDetail;
+  busy: boolean;
+  onStatusChange: (status: "active" | "closed") => void;
+}) {
+  const status = detail.status ?? "active";
   return (
     <section aria-label="课程设置" className="flex flex-col gap-5 rounded-lg border border-line bg-canvas p-5">
       <fieldset className="flex flex-col gap-2 border-none p-0">
         <legend className="text-[13px] font-medium text-ink-muted">课程状态</legend>
         <div className="flex items-center gap-5">
           <label className="flex items-center gap-2 text-[14px] text-ink">
-            <input type="radio" name="course-status" value="active" disabled className="accent-brand" />
+            <input
+              type="radio"
+              name="course-status"
+              value="active"
+              checked={status === "active"}
+              disabled={busy}
+              onChange={() => onStatusChange("active")}
+              className="accent-brand"
+            />
             进行中
           </label>
           <label className="flex items-center gap-2 text-[14px] text-ink">
-            <input type="radio" name="course-status" value="closed" disabled className="accent-brand" />
+            <input
+              type="radio"
+              name="course-status"
+              value="closed"
+              checked={status === "closed"}
+              disabled={busy}
+              onChange={() => onStatusChange("closed")}
+              className="accent-brand"
+            />
             已结课
           </label>
         </div>
-        {/* TODO(接口差异)：CourseDetailResponse 无 status 字段 → 开关禁用占位，后端补字段后联动 */}
-        <p className="text-[12px] text-ink-subtle">后端暂未提供课程状态字段</p>
+        <p className="text-[12px] text-ink-subtle">
+          结课后保留历史内容，但不再作为进行中课程展示。
+        </p>
       </fieldset>
       <div className="flex flex-col gap-1 border-t border-line pt-4">
         <span className="text-[13px] font-medium text-ink-muted">课程说明</span>

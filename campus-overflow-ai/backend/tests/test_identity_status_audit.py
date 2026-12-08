@@ -141,3 +141,33 @@ def test_locked_read_refreshes_stale_identity_map(db_session: Session) -> None:
     audit = db_session.query(UserStatusAudit).one()
     assert audit.previous_status == "banned"
     assert audit.previous_reason == "数据库中的原因"
+
+
+def test_admin_ban_accepts_bounded_duration_and_rejects_invalid_range(
+    client: TestClient, db_session: Session,
+) -> None:
+    actor, target = seed_users(db_session)
+    headers = {"Authorization": f"Bearer {create_access_token(actor.id, actor.role)}"}
+
+    response = client.post(
+        f"/api/users/{target.id}/ban",
+        json={"reason": "限时封禁", "duration_days": 7},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    db_session.refresh(target)
+    assert target.status == "banned" and target.banned_until is not None
+    remaining = target.banned_until - datetime.now()
+    assert 6.9 < remaining.total_seconds() / 86400 <= 7
+
+    target.status = "active"
+    target.banned_until = None
+    db_session.commit()
+    invalid = client.post(
+        f"/api/users/{target.id}/ban",
+        json={"reason": "越界", "duration_days": 31},
+        headers=headers,
+    )
+    assert invalid.status_code == 400
+    db_session.refresh(target)
+    assert target.status == "active"
