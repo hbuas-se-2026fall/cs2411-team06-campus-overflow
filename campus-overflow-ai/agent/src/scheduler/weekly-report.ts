@@ -8,7 +8,7 @@ import type { LanguageModel } from "ai";
 import { z } from "zod";
 
 import { createLanguageModel } from "../config.js";
-import { InternalApiError, type RecentQuestionItem, type UserInternalClient } from "../internal-client.js";
+import { InternalApiError, type RecentQuestionItem, type SlotLeaseRef, type UserInternalClient } from "../internal-client.js";
 import { generateStructured } from "../loop/self-check.js";
 import { asTraceId } from "../types/index.js";
 import { collectRepeatedTags, renderTagFocus, TagFocusSchema } from "./tag-focus.js";
@@ -126,6 +126,8 @@ export const aggregateReport = (
 export interface WeeklyReportDeps {
   createClient: () => UserInternalClient;
   getModel?: () => LanguageModel;
+  /** 审查 P0-2 复审：租约强制模式下后台写请求必须携带槽位租约。 */
+  acquireLease?: () => Promise<{ lease?: SlotLeaseRef; release: () => Promise<void> } | null>;
   now?: () => Date;
 }
 
@@ -246,20 +248,39 @@ export const runWeeklyReports = async (
       reason: error instanceof Error ? error.name : "unknown" }));
     return [];
   }
-  const client = deps.createClient();
   const now = deps.now ?? (() => new Date());
   const weekStart = options.weekStart ?? (() => {
     const date = new Date(now());
     date.setDate(date.getDate() - LOOKBACK_DAYS);
     return date;
   })();
-  const trace = asTraceId(randomUUID());
-  const courses = await client.fetchKnowledgeTreeCourses(trace);
-  const outcomes: CourseReportOutcome[] = [];
-  for (const course of courses) {
-    outcomes.push(await generateForCourse(client, model, course, weekStart));
+  let held: { lease?: SlotLeaseRef; release: () => Promise<void> } | null = null;
+  if (deps.acquireLease) {
+    try {
+      held = await deps.acquireLease();
+    } catch {
+      held = null;
+    }
+    if (!held) {
+      console.log(JSON.stringify({ event: "weekly_report_skipped", reason: "lease_unavailable" }));
+      return [];
+    }
   }
-  return outcomes;
+  const rawClient = deps.createClient();
+  const client = held?.lease ? rawClient.withLease(held.lease) : rawClient;
+  try {
+    const trace = asTraceId(randomUUID());
+    const courses = await client.fetchKnowledgeTreeCourses(trace);
+    const outcomes: CourseReportOutcome[] = [];
+    for (const course of courses) {
+      outcomes.push(await generateForCourse(client, model, course, weekStart));
+    }
+    return outcomes;
+  } finally {
+    await held?.release().catch(() => {
+      console.error(JSON.stringify({ event: "weekly_report_lease_release_failed" }));
+    });
+  }
 };
 
 /** 启动调度器，返回停止函数；未启用时为空操作 */

@@ -773,6 +773,8 @@ def resolve_slot_capacity(kind: str) -> int:
         return settings.agent_lease_capacity_governance
     if kind == "qa":
         return settings.agent_lease_capacity_qa
+    if kind == "maintenance":
+        return settings.agent_lease_capacity_maintenance
     return 0
 
 

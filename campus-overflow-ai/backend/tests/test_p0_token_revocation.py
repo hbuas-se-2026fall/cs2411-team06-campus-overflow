@@ -131,3 +131,31 @@ def test_forged_version_is_rejected(client: TestClient) -> None:
     }
     forged = jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
     assert client.get("/api/users/me", headers=_auth(forged)).status_code == 401
+
+
+def test_revocation_is_immediate_across_workers(
+    client: TestClient, db_session: Session
+) -> None:
+    """审查 P0-3 复审：另一 worker 直接改库后，本进程下一次请求立即读到新版本。
+
+    多 worker 各自有进程内缓存；若鉴权读缓存，强制下线要等 TTL 才生效。
+    这里先把旧主体写入 principal_cache，再从独立 Session 递增版本，
+    请求仍必须 401，证明鉴权不依赖缓存。
+    """
+    from app.core.permissions import UserPrincipal
+    from app.core.principal_cache import principal_cache
+
+    user_id = _register(client, "cross-worker")
+    token = _login(client, "cross-worker")
+    stale = UserPrincipal(id=user_id, role="student", status="active", token_version=0)
+    assert principal_cache.get_or_set(user_id, lambda: stale) is stale
+
+    # 模拟另一个 worker 的写事务：不经过本进程缓存失效钩子
+    db_session.execute(
+        update(User).where(User.id == user_id).values(token_version=User.token_version + 1)
+    )
+    db_session.commit()
+
+    resp = client.get("/api/users/me", headers=_auth(token))
+    assert resp.status_code == 401
+    assert resp.json()["message"] == "登录凭证已失效，请重新登录"

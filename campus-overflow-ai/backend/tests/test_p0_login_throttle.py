@@ -6,7 +6,8 @@ from datetime import datetime
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.modules.identity import throttle
+from app.core.config import settings
+from app.modules.identity import repository, throttle
 from app.modules.identity.models import LoginThrottle
 
 TEST_PASSWORD = secrets.token_urlsafe(12)
@@ -97,3 +98,56 @@ def test_throttle_can_be_disabled(client: TestClient, monkeypatch) -> None:
     for _ in range(8):
         assert _login(client, "free", "wrong").status_code == 401
     assert _login(client, "free", TEST_PASSWORD).status_code == 200
+
+
+def test_atomic_bump_keeps_every_failure(
+    db_session: Session,
+) -> None:
+    """审查 P0-4 复审：计数在 SQL 内递增，连续写入不会只保留最后一次的值。"""
+    key = throttle._key("account", "atomic")
+    for _ in range(3):
+        repository.bump_login_throttle_atomic(
+            db_session, key, "account", 5, 900, 900, GOOD,
+        )
+    db_session.commit()
+    row = db_session.get(LoginThrottle, key)
+    assert row is not None
+    assert row.failures == 3
+    assert row.locked_until is None
+
+
+def test_ip_throttle_ignores_spoofed_forwarded_for(
+    client: TestClient, db_session: Session, monkeypatch,
+) -> None:
+    """审查 P0-4 复审：未配置可信反代时，客户端伪造的 X-Forwarded-For 不参与计数。"""
+    monkeypatch.setattr(settings, "login_ip_throttle_enabled", True)
+    monkeypatch.setattr(settings, "trusted_proxy_ips", "")
+    _register(client, "spoof")
+    for _ in range(2):
+        assert client.post(
+            "/api/auth/login",
+            json={"account": "spoof", "password": "wrong"},
+            headers={"X-Forwarded-For": "203.0.113.9"},
+        ).status_code == 401
+
+    keys = {row.key_hash for row in db_session.query(LoginThrottle).all()}
+    # TestClient 的直连对端固定为 testclient，伪造头不能生成 203.0.113.9 的计数桶
+    assert throttle._key("ip", "testclient") in keys
+    assert throttle._key("ip", "203.0.113.9") not in keys
+
+
+def test_ip_throttle_trusts_forwarded_for_from_trusted_proxy(
+    client: TestClient, db_session: Session, monkeypatch,
+) -> None:
+    """只信任可信反代透传的地址，取最右侧非可信地址作为真实客户端。"""
+    monkeypatch.setattr(settings, "login_ip_throttle_enabled", True)
+    monkeypatch.setattr(settings, "trusted_proxy_ips", "testclient")
+    _register(client, "proxied")
+    assert client.post(
+        "/api/auth/login",
+        json={"account": "proxied", "password": "wrong"},
+        headers={"X-Forwarded-For": "203.0.113.9, testclient"},
+    ).status_code == 401
+
+    keys = {row.key_hash for row in db_session.query(LoginThrottle).all()}
+    assert throttle._key("ip", "203.0.113.9") in keys

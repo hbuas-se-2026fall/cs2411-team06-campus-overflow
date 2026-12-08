@@ -11,6 +11,7 @@ import { createLanguageModel } from "../config.js";
 import {
   InternalApiError,
   type PatrolContentItem,
+  type SlotLeaseRef,
   type UserInternalClient,
 } from "../internal-client.js";
 import { generateStructured } from "../loop/self-check.js";
@@ -55,6 +56,8 @@ export interface PatrolDeps {
   createClient: () => UserInternalClient;
   getModel?: () => LanguageModel;
   hooks?: SecurityHooks;
+  /** 审查 P0-2 复审：租约强制模式下巡检建单/打标必须携带槽位租约。 */
+  acquireLease?: () => Promise<{ lease?: SlotLeaseRef; release: () => Promise<void> } | null>;
 }
 
 export interface PatrolOutcome {
@@ -179,7 +182,20 @@ export const runModerationPatrol = async (deps: PatrolDeps): Promise<PatrolOutco
       reason: error instanceof Error ? error.name : "unknown" }));
     return { scanned: 0, escalated: 0, skipped: 0, failed: 0 };
   }
-  const client = deps.createClient();
+  let held: { lease?: SlotLeaseRef; release: () => Promise<void> } | null = null;
+  if (deps.acquireLease) {
+    try {
+      held = await deps.acquireLease();
+    } catch {
+      held = null;
+    }
+    if (!held) {
+      console.log(JSON.stringify({ event: "patrol_skipped", reason: "lease_unavailable" }));
+      return { scanned: 0, escalated: 0, skipped: 0, failed: 0 };
+    }
+  }
+  const rawClient = deps.createClient();
+  const client = held?.lease ? rawClient.withLease(held.lease) : rawClient;
   const runId = randomUUID();
   const trace = randomUUID();
   try {
@@ -211,6 +227,10 @@ export const runModerationPatrol = async (deps: PatrolDeps): Promise<PatrolOutco
     console.error(JSON.stringify({ event: "patrol_cycle_failed",
       reason: error instanceof Error ? error.name : "unknown" }));
     return { scanned: 0, escalated: 0, skipped: 0, failed: 0 };
+  } finally {
+    await held?.release().catch(() => {
+      console.error(JSON.stringify({ event: "patrol_lease_release_failed" }));
+    });
   }
 };
 

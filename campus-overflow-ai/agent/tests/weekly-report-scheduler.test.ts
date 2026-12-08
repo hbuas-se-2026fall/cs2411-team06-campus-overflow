@@ -258,4 +258,36 @@ describe("runWeeklyReports 逐课程生成", () => {
     expect(outcomes).toEqual([]);
     expect(client.fetchKnowledgeTreeCourses).not.toHaveBeenCalled();
   });
+
+  it("租约强制：申请后台租约并用带租约客户端读取课程", async () => {
+    const base = fixtureClient({ fetchKnowledgeTreeCourses: vi.fn().mockResolvedValue([]) });
+    const bound = fixtureClient({ fetchKnowledgeTreeCourses: vi.fn().mockResolvedValue([]) });
+    const lease = { kind: "maintenance" as const, slotNo: 1, fencingToken: "f" };
+    (base as unknown as { withLease: unknown }).withLease = vi.fn(() => bound);
+    const release = vi.fn().mockResolvedValue(undefined);
+    const acquireLease = vi.fn().mockResolvedValue({ lease, release });
+
+    const outcomes = await runWeeklyReports({
+      createClient: () => base,
+      getModel: () => new MockLanguageModelV4({ doGenerate: vi.fn() }),
+      acquireLease,
+    });
+
+    expect(outcomes).toEqual([]);
+    expect((base as unknown as { withLease: ReturnType<typeof vi.fn> }).withLease)
+      .toHaveBeenCalledWith(lease);
+    expect(bound.fetchKnowledgeTreeCourses).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("租约不可用时跳过本轮，不读取后端", async () => {
+    const createClient = vi.fn();
+    const outcomes = await runWeeklyReports({
+      createClient,
+      getModel: () => new MockLanguageModelV4({ doGenerate: vi.fn() }),
+      acquireLease: vi.fn().mockResolvedValue(null),
+    });
+    expect(outcomes).toEqual([]);
+    expect(createClient).not.toHaveBeenCalled();
+  });
 });

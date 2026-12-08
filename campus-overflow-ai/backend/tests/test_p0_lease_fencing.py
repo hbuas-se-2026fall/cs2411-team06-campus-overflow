@@ -17,6 +17,7 @@ def _lease_config(monkeypatch):
     """默认启用治理/问答容量；强制模式默认关闭（与生产默认一致）。"""
     monkeypatch.setattr(settings, "agent_lease_capacity_governance", 1)
     monkeypatch.setattr(settings, "agent_lease_capacity_qa", 1)
+    monkeypatch.setattr(settings, "agent_lease_capacity_maintenance", 1)
     monkeypatch.setattr(settings, "agent_lease_required", False)
 
 
@@ -59,6 +60,29 @@ def test_claim_rejected_when_server_capacity_missing(
     })
     assert resp.status_code == 409
     assert resp.json()["message"].startswith("governance 槽位跨实例容量未配置")
+
+
+def test_maintenance_capacity_is_server_configured(
+    client: TestClient, monkeypatch,
+) -> None:
+    """审查 P0-2 复审：maintenance 不再固定解析为 0，夜间整理可正常取得租约。"""
+    lease = _claim(client, kind="maintenance", capacity=1, job_id="nightly-a")
+    assert lease["kind"] == "maintenance"
+
+    full = client.post("/internal/agent/slot-leases/claim", headers=SERVICE, json={
+        "kind": "maintenance", "capacity": 1, "job_id": "nightly-b",
+        "instance_id": "agent-b", "ttl_seconds": 60,
+    })
+    assert full.status_code == 409
+    assert full.json()["message"] == "全局槽位已满"
+
+    monkeypatch.setattr(settings, "agent_lease_capacity_maintenance", 0)
+    disabled = client.post("/internal/agent/slot-leases/claim", headers=SERVICE, json={
+        "kind": "maintenance", "capacity": 1, "job_id": "nightly-c",
+        "instance_id": "agent-c", "ttl_seconds": 60,
+    })
+    assert disabled.status_code == 409
+    assert disabled.json()["message"].startswith("maintenance 槽位跨实例容量未配置")
 
 
 def test_request_capacity_is_ignored(client: TestClient) -> None:

@@ -1,9 +1,10 @@
 # identity 数据访问：查询与写入函数，仅被本模块 service 调用（架构规则 2.3-3）
 # 分层基线 D-2：本文件是模块内唯一允许 import models 的地方；出参一律 schemas。
 # 事务约定 D-8：本层只 flush 不 commit，事务边界（commit）在 service 用例层。
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, insert, or_, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.identity import domain
@@ -235,21 +236,64 @@ def get_login_throttle(db: Session, key_hash: str) -> LoginThrottle | None:
     return db.get(LoginThrottle, key_hash)
 
 
-def save_login_throttle(
-    db: Session, key_hash: str, scope: str, failures: int,
-    window_started_at: datetime, locked_until: datetime | None,
+def bump_login_throttle_atomic(
+    db: Session, key_hash: str, scope: str, max_failures: int,
+    window_seconds: int, lock_seconds: int, now: datetime,
 ) -> None:
-    """写入或覆盖计数行（只 flush，提交由调用方用例层决定）。"""
-    row = db.get(LoginThrottle, key_hash)
-    if row is None:
-        db.add(LoginThrottle(
-            key_hash=key_hash, scope=scope, failures=failures,
-            window_started_at=window_started_at, locked_until=locked_until,
-        ))
-    else:
-        row.failures = failures
-        row.window_started_at = window_started_at
-        row.locked_until = locked_until
+    """原子递增失败计数（审查 P0-4 复审）：单条 UPDATE 内完成窗口重置与阈值锁定。
+
+    并发安全：先条件 UPDATE；行不存在再 INSERT。两个并发首次失败同时 INSERT 时，
+    主键冲突由 SAVEPOINT 回滚后重试 UPDATE，失败计数不会丢失，也不会冒泡成 500。
+    表达式只引用更新前的行值，MySQL 与 SQLite 语义一致。
+    """
+    window = timedelta(seconds=window_seconds)
+    cutoff = now - window
+    new_failures = case(
+        (LoginThrottle.window_started_at <= cutoff, 1),
+        else_=LoginThrottle.failures + 1,
+    )
+    values = {
+        "failures": new_failures,
+        "window_started_at": case(
+            (LoginThrottle.window_started_at <= cutoff, now),
+            else_=LoginThrottle.window_started_at,
+        ),
+        "locked_until": case(
+            (new_failures >= max_failures, now + timedelta(seconds=lock_seconds)),
+            else_=LoginThrottle.locked_until,
+        ),
+        "updated_at": now,
+    }
+    updated = db.execute(
+        update(LoginThrottle)
+        .where(LoginThrottle.key_hash == key_hash)
+        .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    if updated.rowcount:
+        db.flush()
+        return
+    try:
+        with db.begin_nested():
+            db.execute(
+                insert(LoginThrottle).values(
+                    key_hash=key_hash,
+                    scope=scope,
+                    failures=1,
+                    window_started_at=now,
+                    locked_until=now + timedelta(seconds=lock_seconds)
+                    if max_failures <= 1 else None,
+                    updated_at=now,
+                )
+            )
+    except IntegrityError:
+        # 另一个并发请求刚刚插入同一主体：回滚保存点后按已存在行递增。
+        db.execute(
+            update(LoginThrottle)
+            .where(LoginThrottle.key_hash == key_hash)
+            .values(**values)
+            .execution_options(synchronize_session=False)
+        )
     db.flush()
 
 

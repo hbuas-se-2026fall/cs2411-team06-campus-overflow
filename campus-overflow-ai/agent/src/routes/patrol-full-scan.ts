@@ -10,6 +10,7 @@ import {
   type PatrolScanClaim, type PatrolScanTargetType,
 } from "../internal-client.js";
 import { runFullScanJob } from "../scheduler/full-scan.js";
+import { acquireBackgroundLease } from "../runtime/background-lease.js";
 import { toErrorResponse, type AgentApp } from "./support.js";
 
 const CreateSchema = z.object({
@@ -58,10 +59,30 @@ export const isFullScanRunning = (jobId: number): boolean => activeJobs.has(jobI
 const defaultStart = (jobId: number, claim: PatrolScanClaim): void => {
   if (activeJobs.has(jobId)) return;
   activeJobs.add(jobId);
-  const client = createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch });
-  void runFullScanJob({
-    jobId, client, workerToken: claim.worker_token, leaseSeconds: CLAIM_LEASE_SECONDS,
-  })
+  void (async () => {
+    // 审查 P0-2 复审：扫描执行器写巡检工单/打标必须携带槽位租约
+    const held = await acquireBackgroundLease("governance", `full-scan:${jobId}`);
+    if (!held) {
+      console.error(JSON.stringify({
+        event: "full_scan_skipped", job_id: jobId, reason: "lease_unavailable",
+      }));
+      return;
+    }
+    try {
+      const client = createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch })
+        .withLease(held.lease);
+      await runFullScanJob({
+        jobId, client, workerToken: claim.worker_token, leaseSeconds: CLAIM_LEASE_SECONDS,
+      });
+    } catch (error) {
+      console.error(JSON.stringify({
+        event: "full_scan_failed", job_id: jobId,
+        reason: error instanceof Error ? error.name : "unknown",
+      }));
+    } finally {
+      await held.release().catch(() => undefined);
+    }
+  })()
     .catch((error: unknown) => {
       console.error(JSON.stringify({
         event: "full_scan_failed", job_id: jobId,

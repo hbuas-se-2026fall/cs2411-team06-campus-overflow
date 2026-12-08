@@ -1,8 +1,12 @@
 # identity 路由层：入参出参校验、权限依赖注入、调 service、返回统一响应
 # 分层基线 D-2：本层不 import models、不触碰 ORM 对象。
+import ipaddress
+from functools import lru_cache
+
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.permissions import get_current_user, require_roles
 from app.core.response import ok
 from app.db.session import get_db
@@ -25,17 +29,58 @@ def register(req: UserRegisterRequest, db: Session = Depends(get_db)) -> dict:
     return ok(user.model_dump(), "注册成功")
 
 
-def _client_ip(request: Request) -> str | None:
-    """登录限流的 IP 维度输入：只认反代透传的 X-Forwarded-For 首段。
+@lru_cache(maxsize=8)
+def _trusted_proxies(raw: str) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    """解析可信反代配置；非法项忽略，只有显式配置的地址才被信任。"""
+    networks = []
+    for entry in (item.strip() for item in raw.split(",")):
+        if not entry:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(entry, strict=False))
+        except ValueError:
+            continue
+    return tuple(networks)
 
-    未透传时返回 None（不启用 IP 维度），避免把 BFF/反代自身地址当成所有用户的
-    同一个 IP，从而让单个计数桶变成全局锁定开关。
+
+def _is_trusted_proxy(host: str) -> bool:
+    """对端是否为可信反代：优先按精确主机名（容器名等），再按 IP/CIDR。"""
+    raw = settings.trusted_proxy_ips
+    entries = {item.strip() for item in raw.split(",") if item.strip()}
+    if host in entries:
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return any(address in network for network in _trusted_proxies(raw))
+
+
+def _client_ip(request: Request) -> str | None:
+    """登录限流的 IP 维度输入：只采信可信反代透传的 X-Forwarded-For。
+
+    审查 P0-4 复审：X-Forwarded-For 可被客户端随意伪造，不能直接信任。
+    只有直连对端命中 BACKEND_TRUSTED_PROXY_IPS 时，才从右向左取第一个
+    非可信地址；否则一律使用直连对端地址。
     """
+    peer = request.client.host if request.client else None
+    if not peer:
+        return None
+    if not _is_trusted_proxy(peer):
+        return peer
     forwarded = request.headers.get("x-forwarded-for")
     if not forwarded:
-        return None
-    first = forwarded.split(",")[0].strip()
-    return first or None
+        return peer
+    hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+    for hop in reversed(hops):
+        # 非法地址不采信，避免把畸形头写进计数键
+        if not _is_trusted_proxy(hop):
+            try:
+                ipaddress.ip_address(hop)
+            except ValueError:
+                return peer
+            return hop
+    return hops[0] if hops else peer
 
 
 @auth_router.post("/login")

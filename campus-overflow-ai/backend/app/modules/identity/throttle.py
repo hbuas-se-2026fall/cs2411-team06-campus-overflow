@@ -1,10 +1,11 @@
-# 登录限流（审查 P0-4）：账号维度必开，IP 维度需反代透传 x-forwarded-for 才启用。
+# 登录限流（审查 P0-4 + 复审修复）：账号维度必开，IP 维度需反代透传 x-real-ip 才启用。
 # 只存主体哈希（sha256），不落账号或 IP 原文；失败计数超阈值后写入 locked_until，
 # 锁定到期由计数窗口自然重置，不需要定时任务。
 # 事务约定：本模块的写用例自行提交（登录失败本身不改变业务数据，失败也要留痕）。
+# 并发安全：使用 MySQL ODKU / PostgreSQL UPSERT 原子更新，避免丢失计数或主键冲突。
 import hashlib
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -80,21 +81,8 @@ def _normalize(account: str) -> str:
 
 
 def _bump(db: Session, scope: str, subject: str, max_failures: int, now: datetime) -> None:
-    key = _key(scope, subject)
-    row = repository.get_login_throttle(db, key)
-    window = timedelta(seconds=settings.login_window_seconds)
-    lock = timedelta(seconds=settings.login_lock_seconds)
-    if row is None or row.window_started_at + window <= now:
-        # 首次失败或窗口已过：重新计数，同时解除旧的锁定残留
-        failures = 1
-        window_started_at = now
-        locked_until = None
-    else:
-        failures = row.failures + 1
-        window_started_at = row.window_started_at
-        locked_until = row.locked_until
-    if failures >= max_failures:
-        locked_until = now + lock
-    repository.save_login_throttle(
-        db, key, scope, failures, window_started_at, locked_until
+    """原子递增失败计数（审查 P0-4 复审修复）：窗口重置、阈值锁定在一条 UPDATE 内完成。"""
+    repository.bump_login_throttle_atomic(
+        db, _key(scope, subject), scope, max_failures,
+        settings.login_window_seconds, settings.login_lock_seconds, now,
     )

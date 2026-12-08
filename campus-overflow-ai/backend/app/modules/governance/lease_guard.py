@@ -21,6 +21,23 @@ INTERNAL_PREFIX = "/internal/agent"
 # 租约自身的申请/续租/释放/排队接口不能要求先有租约（否则是循环依赖）：
 # 它们已各自用 fencing_token 或排队票据自证身份。
 EXEMPT_PREFIXES = ("/internal/agent/slot-leases",)
+# 用户直接发起、非槽位运行产生的管理写请求，或已有独立 fencing 机制的写路径：
+# 它们不持有槽位租约，强制模式下按路径豁免；其余内部写仍必须携带租约。
+REQUIRED_EXEMPT_PREFIXES = (
+    # 审批提交/经验提案：用户 Bearer + 幂等键
+    "/internal/agent/user/governance-requests",
+    "/internal/agent/user/experience-proposals",
+    # 全量扫描管理：独立 worker_token/fencing 认领
+    "/internal/agent/patrol/scans",
+    # 管理员手动离线整理：笔记路径由 scheduled client 带租约，但手动入口不占槽
+    "/internal/agent/patrol/notes",
+    # 服务器私人上下文：仅管理员/任务内 MCP 使用，任务内已带租约
+    "/internal/agent/user/private-context",
+    # 工作流与 skill 管理：WF 分期中，管理端写请求不占槽
+    "/internal/agent/workflow",
+    "/internal/agent/skills",
+    "/internal/agent/user/skills",
+)
 LEASE_KINDS = ("qa", "governance", "maintenance")
 READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -47,7 +64,11 @@ def lease_guard(
         return None
     if x_lease_kind is None and x_lease_no is None and x_lease_token is None:
         # 未携带租约：仅在强制模式下拒绝写请求（读请求保持可用，便于排障与巡检读取）
-        if settings.agent_lease_required and request.method not in READ_METHODS:
+        if (
+            settings.agent_lease_required
+            and request.method not in READ_METHODS
+            and not request.url.path.startswith(REQUIRED_EXEMPT_PREFIXES)
+        ):
             raise _deny("缺少租约标识：写操作必须来自有效槽位")
         return None
     if (

@@ -1,6 +1,5 @@
 import { createInternalClient, resolveInternalConfig } from "../internal-client.js";
 import { randomUUID } from "node:crypto";
-import { createSlotLeaseClient } from "../backend-lease.js";
 import { createGovernanceWorkerClient } from "../governance-worker-client.js";
 import { getKnowledgeCatalog } from "../knowledge/runtime.js";
 import { startGovernanceExecutor } from "../scheduler/governance-executor.js";
@@ -9,6 +8,7 @@ import { startNightlyConsolidationScheduler } from "../scheduler/nightly-schedul
 import { buildQaSnapshot, qaSnapshotSlots } from "../knowledge/qa-snapshot.js";
 import { asTraceId } from "../types/index.js";
 import { startWeeklyReportScheduler } from "../scheduler/weekly-report.js";
+import { acquireBackgroundLease } from "./background-lease.js";
 import { createBackgroundServices } from "./background-services.js";
 import { startMcpService } from "./mcp-service.js";
 
@@ -22,25 +22,18 @@ export const startKnowledgeService = (catalog: { start: (intervalMs: number) => 
 
 export const createAgentBackgroundServices = () => createBackgroundServices([
   () => startKnowledgeService(getKnowledgeCatalog()),
-  () => startWeeklyReportScheduler({ createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }) }),
-  () => startModerationPatrolScheduler({ createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }) }),
+  () => startWeeklyReportScheduler({
+    createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }),
+    acquireLease: () => acquireBackgroundLease("maintenance", "weekly-report"),
+  }),
+  () => startModerationPatrolScheduler({
+    createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }),
+    acquireLease: () => acquireBackgroundLease("governance", "moderation-patrol"),
+  }),
   () => startNightlyConsolidationScheduler({
     createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }),
-    // P0-1：夜间整理跨实例互斥，默认容量 1；后端不可用时本次跳过，避免重复执行
-    acquireLease: async () => {
-      const leases = createSlotLeaseClient(resolveInternalConfig(), fetch);
-      const configured = Number(process.env.AGENT_GLOBAL_MAINTENANCE_LIMIT ?? "1");
-      const capacity = Number.isInteger(configured) && configured > 0 ? configured : 1;
-      const lease = await leases.claim({
-        kind: "maintenance",
-        capacity,
-        jobId: `nightly:${new Date().toISOString().slice(0, 10)}`,
-        instanceId: process.env.AGENT_INSTANCE_ID?.trim() || "agent-nightly",
-        ttlSeconds: 900,
-      });
-      if (!lease) return null;
-      return { release: () => leases.release(lease) };
-    },
+    // P0-1：夜间整理跨实例互斥；后端不可用或租约已满时跳过本轮
+    acquireLease: () => acquireBackgroundLease("maintenance", "nightly-consolidation"),
     getCatalog: getKnowledgeCatalog,
     syncQaSnapshot: async () => {
       const client = createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch });
@@ -50,8 +43,26 @@ export const createAgentBackgroundServices = () => createBackgroundServices([
       return { version: snapshot.version, items: snapshot.items.length };
     },
   }),
-  () => startGovernanceExecutor(signal => createGovernanceWorkerClient({
-    ...resolveInternalConfig(), executorToken: process.env.GOVERNANCE_EXECUTOR_TOKEN ?? "", signal,
-  })),
+  () => startGovernanceExecutor(async signal => {
+    const held = await acquireBackgroundLease("governance", "governance-executor");
+    if (!held) {
+      // 容量已满/租约不可用：本轮不认领，避免无租约写入直接 409
+      return {
+        client: {
+          claim: async () => null,
+          read: async () => ({ executed: false }),
+          execute: async () => undefined,
+          report: async () => undefined,
+        },
+      };
+    }
+    return {
+      client: createGovernanceWorkerClient({
+        ...resolveInternalConfig(), executorToken: process.env.GOVERNANCE_EXECUTOR_TOKEN ?? "",
+        signal, lease: held.lease,
+      }),
+      release: held.release,
+    };
+  }),
   startMcpService,
 ]);

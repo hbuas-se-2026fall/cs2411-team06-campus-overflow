@@ -88,6 +88,31 @@ def test_production_requires_read_write_tokens():
         _prod(agent_write_token="")
     with pytest.raises(ValidationError, match="BACKEND_AGENT_READ_TOKEN"):
         _prod(agent_read_token="short")
+    # 两把都不配也必须失败，不能因"都为空"静默回退到单 token
+    with pytest.raises(ValidationError, match="BACKEND_AGENT_READ_TOKEN"):
+        _prod(agent_read_token="", agent_write_token="")
+
+
+def test_production_requires_lease_capacities_when_enforced():
+    """审查 P0-2 复审：开启租约强制却没有后台容量，会让周报/整理永久 409。"""
+    with pytest.raises(ValidationError, match="CAPACITY_QA"):
+        _prod(
+            agent_lease_required=True,
+            agent_lease_capacity_qa=0,
+            agent_lease_capacity_maintenance=1,
+        )
+    with pytest.raises(ValidationError, match="CAPACITY_MAINTENANCE"):
+        _prod(
+            agent_lease_required=True,
+            agent_lease_capacity_qa=1,
+            agent_lease_capacity_maintenance=0,
+        )
+    settings = _prod(
+        agent_lease_required=True,
+        agent_lease_capacity_qa=1,
+        agent_lease_capacity_maintenance=1,
+    )
+    assert settings.agent_lease_required is True
 
 
 def test_production_read_write_tokens_must_differ():

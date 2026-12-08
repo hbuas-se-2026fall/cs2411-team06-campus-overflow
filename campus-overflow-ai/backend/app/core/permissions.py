@@ -9,7 +9,6 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from app.core.principal_cache import principal_cache
 from app.core.security import decode_access_token, token_version_of
 from app.db.session import get_db
 from app.modules.identity.domain import has_role
@@ -87,9 +86,12 @@ def get_current_user(
     token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> UserPrincipal:
-    """从 Authorization Bearer Token 解析当前登录用户；未登录或 token 无效返回 401。"""
+    """从 Authorization Bearer Token 解析当前登录用户；未登录或 token 无效返回 401。
+
+    审查 P0-3：token_version 从数据库查询，不走缓存；多 worker 下强制下线立即生效。
+    """
     user_id, version = _token_claims(token)
-    principal = principal_cache.get_or_set(user_id, lambda: _load_principal(db, user_id))
+    principal = _load_principal(db, user_id)
     return _ensure_token_version(principal, version)
 
 
@@ -97,10 +99,11 @@ def get_current_user_fresh(
     token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> UserPrincipal:
-    """敏感内部接口专用：跳过 principal 缓存，按数据库当前角色/状态复核。
+    """敏感内部接口专用：每次从数据库查询，立即反映封禁或角色撤销。
 
     Agent 内部接口（运行记录、审批等待、用户检索）需要在身份解析后再次确认
-    当前账号仍有效；封禁或角色撤销必须立刻生效，不能等 10s TTL。
+    当前账号仍有效；封禁或角色撤销必须立刻生效，不能等缓存 TTL。
+    审查 P0-3 后与 get_current_user 行为一致（都不再走缓存），保留此入口供语义明确。
     """
     user_id, version = _token_claims(token)
     return _ensure_token_version(_load_principal(db, user_id), version)
