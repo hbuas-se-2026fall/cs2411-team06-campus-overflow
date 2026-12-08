@@ -128,29 +128,22 @@ def list_teacher_moderation_cases(
         raise domain.CaseDecisionError(f"非法工单状态筛选 {status}")
     if source is not None and source not in ("agent", "admin", "teacher"):
         raise domain.CaseDecisionError(f"非法来源筛选 {source}")
-    rows = repository.list_all_moderation_cases(
-        db, None if status == "resolved" else status, source
+    statuses = ("executed", "rejected") if status == "resolved" else (
+        (status,) if status is not None else None
     )
-    if status == "resolved":
-        rows = [
-            row for row in rows
-            if row.status in ("executed", "rejected")
-        ]
-    refs = {(row.target_type, row.target_id) for row in rows}
+    if role == "admin":
+        scoped_courses = [course_id] if course_id is not None else None
+    else:
+        owned_courses = courses_service.list_owned_course_ids(db, actor_id)
+        if course_id is not None and course_id not in owned_courses:
+            return [], 0
+        scoped_courses = [course_id] if course_id is not None else owned_courses
+    target_refs = qa_service.moderation_target_refs_by_courses(db, scoped_courses)
+    page_rows, total = repository.list_moderation_cases_for_targets(
+        db, target_refs, statuses, source, page, page_size,
+    )
+    refs = {(row.target_type, row.target_id) for row in page_rows}
     course_map = qa_service.moderation_target_course_ids(db, refs)
-    owned = set(courses_service.list_owned_course_ids(db, actor_id))
-    allowed_ids = {
-        target for target, target_course in course_map.items()
-        if role == "admin" or target_course in owned
-    }
-    filtered = [
-        row for row in rows
-        if (row.target_type, row.target_id) in allowed_ids
-        and (course_id is None or course_map[(row.target_type, row.target_id)] == course_id)
-    ]
-    total = len(filtered)
-    start = (page - 1) * page_size
-    page_rows = filtered[start:start + page_size]
     course_names = courses_service.get_course_names_by_ids(
         db,
         sorted({course_map[(row.target_type, row.target_id)] for row in page_rows}),

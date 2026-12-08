@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
+from app.modules.governance.models import ModerationCase
 from app.modules.identity.models import User
 
 PASSWORD = secrets.token_urlsafe(12)
@@ -106,3 +107,67 @@ def test_teacher_case_scope_lifecycle_and_resolution(
     ).json()["data"]
     assert resolved_list["total"] == 1
     assert resolved_list["items"][0]["id"] == case["id"]
+
+
+def test_teacher_cases_page_after_unrelated_history_and_deny_foreign_course(
+    client: TestClient, db_session: Session,
+) -> None:
+    teacher = _user(db_session, "tm_page_teacher", "teacher")
+    other_teacher = _user(db_session, "tm_page_other", "teacher")
+    student = _user(db_session, "tm_page_student", "student")
+    teacher_token = _login(client, teacher.username)
+    other_teacher_token = _login(client, other_teacher.username)
+    student_token = _login(client, student.username)
+
+    course = client.post(
+        "/api/courses",
+        json={"name": "教师分页课", "code": "TM102"},
+        headers=_auth(teacher_token),
+    ).json()["data"]
+    other_course = client.post(
+        "/api/courses",
+        json={"name": "其他教师课", "code": "TM103"},
+        headers=_auth(other_teacher_token),
+    ).json()["data"]
+    client.post(f"/api/courses/{course['id']}/join", headers=_auth(student_token))
+    client.post(f"/api/courses/{other_course['id']}/join", headers=_auth(student_token))
+    question = client.post(
+        "/api/questions",
+        json={"title": "本课目标", "body": "正文", "course_id": course["id"]},
+        headers=_auth(student_token),
+    ).json()["data"]
+    other_question = client.post(
+        "/api/questions",
+        json={"title": "其他课程噪声", "body": "正文", "course_id": other_course["id"]},
+        headers=_auth(student_token),
+    ).json()["data"]
+    case = client.post(
+        "/api/governance/teacher/cases",
+        json={"target_type": "question", "target_id": question["id"], "reason": "目标工单"},
+        headers=_auth(teacher_token),
+    ).json()["data"]
+    db_session.bulk_insert_mappings(ModerationCase, [
+        {
+            "target_type": "question", "target_id": other_question["id"],
+            "risk_level": "low", "source": "agent", "reason": "范围外噪声",
+            "status": "pending",
+        }
+        for _ in range(1001)
+    ])
+    db_session.commit()
+
+    listed = client.get(
+        "/api/governance/teacher/cases",
+        params={"status": "pending", "page": 1, "page_size": 20},
+        headers=_auth(teacher_token),
+    ).json()["data"]
+    assert listed["total"] == 1
+    assert [item["id"] for item in listed["items"]] == [case["id"]]
+
+    foreign = client.get(
+        "/api/governance/teacher/cases",
+        params={"course_id": other_course["id"]},
+        headers=_auth(teacher_token),
+    ).json()["data"]
+    assert foreign["total"] == 0
+    assert foreign["items"] == []

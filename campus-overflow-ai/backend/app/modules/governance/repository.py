@@ -657,6 +657,35 @@ def list_all_moderation_cases(
     return [ModerationCaseListItem.model_validate(row) for row in rows]
 
 
+def list_moderation_cases_for_targets(
+    db: Session, target_refs: dict[str, list[int]], statuses: tuple[str, ...] | None,
+    source: str | None, page: int, page_size: int,
+) -> tuple[list[ModerationCaseListItem], int]:
+    """按目标集合分页查询工单，避免教师范围先截断再过滤。"""
+    target_refs = {
+        target_type: ids for target_type, ids in target_refs.items() if ids
+    }
+    if not target_refs:
+        return [], 0
+    target_filter = or_(*[
+        and_(ModerationCase.target_type == target_type, ModerationCase.target_id.in_(ids))
+        for target_type, ids in target_refs.items()
+    ])
+    query = db.query(ModerationCase).filter(target_filter)
+    if statuses is not None:
+        query = query.filter(ModerationCase.status.in_(statuses))
+    if source is not None:
+        query = query.filter(ModerationCase.source == source)
+    total = query.count()
+    rows = (
+        query.order_by(ModerationCase.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    return [ModerationCaseListItem.model_validate(row) for row in rows], total
+
+
 def count_moderation_cases(db: Session, status: str) -> int:
     """指定状态的工单数（管理端总览）。"""
     return int(

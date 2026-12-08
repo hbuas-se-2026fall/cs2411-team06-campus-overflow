@@ -989,6 +989,42 @@ def moderation_target_course_ids(
     return result
 
 
+def moderation_target_refs_by_courses(
+    db: Session, course_ids: list[int] | None,
+) -> dict[str, list[int]]:
+    """批量列出课程范围内可作为治理目标的问题/回答/评论 id。"""
+    question_query = db.query(Question.id)
+    answer_query = db.query(Answer.id).join(Question, Answer.question_id == Question.id)
+    comment_query = (
+        db.query(Comment.id)
+        .outerjoin(Answer, Comment.answer_id == Answer.id)
+        .join(
+            Question,
+            or_(Comment.question_id == Question.id, Answer.question_id == Question.id),
+        )
+    )
+    if course_ids is not None:
+        if not course_ids:
+            return {}
+        question_query = question_query.filter(Question.course_id.in_(course_ids))
+        answer_query = answer_query.filter(Question.course_id.in_(course_ids))
+        comment_query = comment_query.filter(Question.course_id.in_(course_ids))
+    question_ids = [row[0] for row in question_query.all()]
+    answer_ids = [
+        row[0]
+        for row in answer_query.all()
+    ]
+    comment_ids = [
+        row[0]
+        for row in comment_query.all()
+    ]
+    return {
+        "question": question_ids,
+        "answer": answer_ids,
+        "comment": comment_ids,
+    }
+
+
 # 正文与可见性在同一查询中读取，避免只检查目标自身而泄漏不可见父级的下属内容。
 def moderation_get_content(
     db: Session, target_type: str, target_id: int

@@ -85,9 +85,9 @@ def main() -> None:
 
     add("PUBAPI-003", "student", "GET", "/api/users/me", {200})
     add("PUBAPI-004", "student", "PATCH", "/api/users/me", {200}, {"bio": "[ACCEPTANCE-SEED] browser api acceptance"})
-    add("PUBAPI-005", "student", "POST", "/api/users/me/assistant-certification/apply", {200, 400, 409})
-    add("PUBAPI-006", "teacher", "GET", "/api/users/assistant-certifications?page=1&page_size=20", {200})
-    add("PUBAPI-007", "teacher", "POST", "/api/users/14/assistant-certification/review", {200, 400, 404, 409}, {"decision": "approve"})
+    add("PUBAPI-005", "student", "POST", f"/api/courses/{ids['course']}/assistant-applications", {200, 400, 409})
+    add("PUBAPI-006", "teacher", "GET", "/api/courses/assistant-applications/inbox?page=1&page_size=20", {200})
+    add("PUBAPI-007", "teacher", "POST", f"/api/courses/{ids['course']}/assistant-applications/12/review", {200, 400, 404, 409}, {"action": "approve"})
     add("PUBAPI-008", "student", "GET", "/api/users/6", {200, 404})
     add("PUBAPI-009", "admin", "GET", "/api/users?page=1&page_size=20", {200})
     add("PUBAPI-010", "admin", "POST", "/api/users/16/ban", {200, 400, 404}, {"reason": "[ACCEPTANCE-SEED] test ban"})

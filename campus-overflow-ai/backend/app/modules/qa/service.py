@@ -762,6 +762,13 @@ def moderation_target_course_ids(
     return repository.moderation_target_course_ids(db, target_refs)
 
 
+def moderation_target_refs_by_courses(
+    db: Session, course_ids: list[int] | None,
+) -> dict[str, list[int]]:
+    """跨模块公开函数：课程范围内的治理目标 id；None 表示全部课程。"""
+    return repository.moderation_target_refs_by_courses(db, course_ids)
+
+
 def get_governance_impact(
     db: Session, target_type: str, target_id: int
 ) -> dict[str, int]:

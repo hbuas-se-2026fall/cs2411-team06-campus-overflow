@@ -46,10 +46,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     if not sa.inspect(op.get_bind()).has_table("course_official_tags"):
         return
-    op.drop_index(
-        "ix_course_official_tags_tag_id", table_name="course_official_tags",
-    )
-    op.drop_index(
-        "ix_course_official_tags_course_id", table_name="course_official_tags",
-    )
+    # MySQL 外键会拒绝先删索引；删除表时会一并清理其索引和外键。
     op.drop_table("course_official_tags")

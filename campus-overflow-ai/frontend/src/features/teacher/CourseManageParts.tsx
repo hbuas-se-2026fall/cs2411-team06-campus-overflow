@@ -373,12 +373,14 @@ export function TagsTab({
             maxLength={50}
             placeholder="如：动态规划"
             disabled={busy}
+            className="min-w-0 flex-1"
             onChange={(event) => setName(event.target.value)}
           />
           <Button
             variant="ghost"
             disabled={!name.trim() || busy}
             isLoading={busy}
+            className="shrink-0 whitespace-nowrap"
             onClick={() => void handleCreate()}
           >
             确认

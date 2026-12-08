@@ -51,7 +51,7 @@ CASES = [
     ("student", "GET", "/api/reputation/me", {200}),
     ("student", "GET", "/api/reputation/rank?page=1&page_size=5", {200}),
     ("student", "GET", "/api/courses/1/members?page=1&page_size=5", {200, 403, 404}),
-    ("teacher", "GET", "/api/users/assistant-certifications?page=1&page_size=5", {200, 403}),
+    ("teacher", "GET", "/api/courses/assistant-applications/inbox?page=1&page_size=5", {200, 403}),
     ("teacher", "GET", "/api/courses/1/members?page=1&page_size=5", {200, 403, 404}),
     ("teacher", "GET", "/api/courses/1/knowledge-tree", {200, 403, 404}),
     ("teacher", "GET", "/api/courses/1/teaching-plan", {200, 403, 404}),

@@ -11,14 +11,18 @@ import uuid
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 import httpx
-import psutil
+try:
+    import psutil
+except ImportError:  # 轻量环境可显式传 BACKEND_PID，并跳过资源采样
+    psutil = None
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parent
-BASE = "http://127.0.0.1:8002"
+BASE = os.environ.get("ACCEPTANCE_BACKEND", "http://127.0.0.1:8002").rstrip("/")
 PASSWORD = os.environ["ACCEPTANCE_TEST_PASSWORD"]
 ACCOUNTS = [f"acceptance_student_{letter}" for letter in "abcdefgh"]
 STOP = asyncio.Event()
@@ -32,30 +36,43 @@ def percentile(values: list[float], percent: int) -> float:
 
 
 def check_isolation() -> tuple[int, str]:
-    import psutil
-
+    expected = make_url(os.environ["TEST_DATABASE_URL"])
+    explicit_pid = os.environ.get("BACKEND_PID", "").strip()
+    if explicit_pid:
+        return int(explicit_pid), f"{expected.database}@{expected.host}:{expected.port}"
+    if psutil is None:
+        raise RuntimeError("缺少 psutil 时必须显式设置 BACKEND_PID")
+    backend_port = urlparse(BASE).port
+    if backend_port is None:
+        raise RuntimeError("ACCEPTANCE_BACKEND 必须包含显式端口")
     candidates = []
     for process in psutil.process_iter(["pid", "cmdline"]):
         try:
             command = " ".join(process.info["cmdline"] or [])
-            if "uvicorn" in command and "8002" in command:
+            if "uvicorn" in command and str(backend_port) in command:
                 env = process.environ()
                 raw = env.get("BACKEND_DATABASE_URL", "")
                 if raw:
                     db = make_url(raw)
                     if (db.host, db.port, db.database) != (
-                        "127.0.0.1", 3307, "campus_overflow_test"
+                        expected.host, expected.port, expected.database
                     ):
                         continue
                     candidates.append(process.pid)
         except (psutil.AccessDenied, psutil.NoSuchProcess, ValueError):
             continue
     if not candidates:
-        raise RuntimeError("未能确认 8002 后端连接到 127.0.0.1:3307/campus_overflow_test")
-    return candidates[0], "campus_overflow_test@127.0.0.1:3307"
+        raise RuntimeError(
+            f"未能确认端口 {backend_port} 的后端连接到 "
+            f"{expected.host}:{expected.port}/{expected.database}"
+        )
+    return candidates[0], f"{expected.database}@{expected.host}:{expected.port}"
 
 
 async def sample_resources(pid: int, samples: list[dict]) -> None:
+    if psutil is None:
+        samples.append({"monitor_unavailable": "psutil-not-installed"})
+        return
     process = psutil.Process(pid)
     process.cpu_percent(None)
     while not STOP.is_set():
@@ -63,12 +80,16 @@ async def sample_resources(pid: int, samples: list[dict]) -> None:
             cpu = process.cpu_percent(None)
             memory = process.memory_info().rss
             threads = process.num_threads()
-            docker = (await asyncio.to_thread(
-                subprocess.run,
-                ["docker", "stats", "--no-stream", "--format", "{{.CPUPerc}}|{{.MemUsage}}",
-                 "campus-overflow-test-sandbox-mysql-1"],
-                check=True, capture_output=True, text=True, timeout=10,
-            )).stdout.strip()
+            container = os.environ.get("MYSQL_CONTAINER_NAME", "").strip()
+            if container:
+                docker = (await asyncio.to_thread(
+                    subprocess.run,
+                    ["docker", "stats", "--no-stream", "--format",
+                     "{{.CPUPerc}}|{{.MemUsage}}", container],
+                    check=True, capture_output=True, text=True, timeout=10,
+                )).stdout.strip()
+            else:
+                docker = "not-applicable: direct-mysql"
             samples.append({
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "backend_cpu_percent": cpu,
