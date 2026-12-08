@@ -281,6 +281,29 @@ def test_owner_teacher_update_course(client: TestClient, db_session: Session) ->
     assert closed.json()["data"]["status"] == "closed"
 
 
+def test_course_status_update_invalidates_list_cache(
+    client: TestClient, db_session: Session,
+) -> None:
+    """状态修改后课程列表立即返回新值，不等待缓存 TTL。"""
+    _create_user(db_session, "cache_owner", role="teacher")
+    token = _login(client, "cache_owner")
+    course = _create_course(client, token, "CS502")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    first = client.get("/api/courses", headers=headers)
+    assert first.status_code == 200
+    assert first.json()["data"]["items"][0]["status"] == "active"
+
+    assert client.patch(
+        f"/api/courses/{course['id']}",
+        json={"status": "closed"},
+        headers=headers,
+    ).status_code == 200
+    second = client.get("/api/courses", headers=headers)
+    assert second.status_code == 200
+    assert second.json()["data"]["items"][0]["status"] == "closed"
+
+
 def test_other_teacher_update_course_forbidden(
     client: TestClient, db_session: Session
 ) -> None:

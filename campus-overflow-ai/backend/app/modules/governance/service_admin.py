@@ -177,7 +177,10 @@ def create_teacher_case(
     reason: str,
 ) -> ModerationCaseOut:
     _teacher_scope(db, actor_id, role, target_type, target_id)
-    state = qa_service.probe_moderation_target(db, target_type, target_id)
+    # 同一目标行锁串行化“查开放工单 + 建单”，避免并发教师请求产生重复工单。
+    state = qa_service.probe_moderation_target(
+        db, target_type, target_id, for_update=True,
+    )
     if state != "ready":
         raise domain.CaseTargetNotReadyError(f"目标当前状态为 {state}")
     existing = repository.get_open_case_for_target(db, target_type, target_id)

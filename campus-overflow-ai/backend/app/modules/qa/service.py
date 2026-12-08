@@ -715,10 +715,12 @@ def list_course_activity_batch(
 
 
 def probe_moderation_target(
-    db: Session, target_type: str, target_id: int
+    db: Session, target_type: str, target_id: int, *, for_update: bool = False,
 ) -> str:
     """处置前探针：返回 ready / missing / deleted / hidden。"""
-    row = repository.moderation_get_target(db, target_type, target_id)
+    row = repository.moderation_get_target(
+        db, target_type, target_id, for_update=for_update,
+    )
     if row is None:
         return domain.MOD_TARGET_MISSING
     if row.deleted_at is not None:

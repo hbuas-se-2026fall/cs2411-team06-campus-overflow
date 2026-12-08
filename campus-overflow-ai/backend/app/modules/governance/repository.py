@@ -561,6 +561,8 @@ def get_open_case_for_target(
                 domain.CASE_STATUS_MANAGER_DIRECTED,
             )),
         )
+        .with_for_update()
+        .populate_existing()
         .order_by(ModerationCase.id.desc())
         .first()
     )

@@ -119,6 +119,7 @@ def update_course(
         db, course_id, name, description, semester, status
     )
     db.commit()
+    course_list_cache.clear()
     return updated
 
 
