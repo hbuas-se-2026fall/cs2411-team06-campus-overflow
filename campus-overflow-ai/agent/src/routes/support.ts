@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { AgentEnvironment, UserClientFactory } from "../auth/request-context.js";
 import { createLanguageModel, ModelNotConfiguredError } from "../config.js";
 import { InternalApiError } from "../internal-client.js";
+import { ChatStreamPersistenceError } from "../chat/event-store.js";
 import { SelfCheckError } from "../loop/self-check.js";
 import { ReviewFailure } from "../loop/source-check.js";
 import { ModelCompletionError } from "../loop/model-completion.js";
@@ -43,11 +44,16 @@ export const toErrorResponse = (error: unknown): { status: 400 | 401 | 403 | 408
     return { status: 503, message: "站内数据服务暂不可用，请稍后重试" };
   }
   if (error instanceof z.ZodError) return { status: 400, message: error.issues[0]?.message ?? "参数校验失败" };
+  // 流式事件写不进事件库时不能再宣称可续接，直接让用户重问
+  if (error instanceof ChatStreamPersistenceError) {
+    console.error(JSON.stringify({ event: "chat_stream_append_failed", request_id: error.requestId }));
+    return { status: 500, message: "回复写入失败，请重新提问" };
+  }
   if (error instanceof TaskRouterError) return { status: 400, message: error.message };
   if (error instanceof ModelNotConfiguredError) return { status: 500, message: error.message };
   if (error instanceof ModelCompletionError) return { status: 500, message: error.message };
+  // 自检不通过只回笼统文案给用户，但要留下是哪类问题，否则无法区分「引用越界」和「模型乱答」
   if (error instanceof ReviewFailure) {
-    // 自检不通过只回笼统文案给用户，但要留下是哪类问题，否则无法区分「引用越界」和「模型乱答」
     console.error(JSON.stringify({ event: "agent_review_rejected", issues: error.issues.join(",") }));
     return { status: 500, message: "生成结果未通过自检，请重试" };
   }

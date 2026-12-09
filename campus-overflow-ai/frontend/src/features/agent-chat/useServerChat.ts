@@ -4,6 +4,7 @@ import { sendAgentChat } from "@/api/agent-chat";
 import { MEMORY_CHANGED_EVENT } from "@/shared/lib/browser-memory";
 import { uid } from "@/shared/utils/uid";
 import { createServerContextStore, type ServerSession } from "./server-sessions";
+import { revealText } from "./typewriter";
 import type { SessionMessage } from "./browser-sessions";
 
 interface LoadState {
@@ -76,12 +77,18 @@ export function useServerChat(ownerId: number) {
         messages: [...active.messages, { role: "user" as const, text: message }].slice(-99) });
       if (!current()) return;
       replace({ ...saved, messages: [...saved.messages, { role: "assistant", text: "" }] });
-      const result = await sendAgentChat(message, { onDelta: delta => {
+      const result = await sendAgentChat(message, { onDelta: (delta, replaceDraft) => {
         if (!current()) return;
-        text = (text + delta).slice(0, 20_000);
+        // 返工重写：服务端会先发一次 replace 事件，本地草稿随之清空，避免两次草稿粘在一起
+        text = (replaceDraft ? delta : text + delta).slice(0, 20_000);
         replace({ ...saved, messages: [...saved.messages, { role: "assistant", text }] });
       } }, { signal: abort.signal, sessionId: saved.id, history: active.messages, learningContext });
       if (!result.finishReason || !current()) return;
+      // 逐字呈现：整段回答按帧切片刷新，避免长文一次性糊在屏幕上
+      await revealText(text, shown => {
+        if (current()) replace({ ...saved, messages: [...saved.messages, { role: "assistant", text: shown }] });
+      }, current);
+      if (!current()) return;
       const messages: SessionMessage[] = [...saved.messages, { role: "assistant", text }];
       const completed = await store.saveSession({ ...saved, messages });
       if (current()) replace(completed);

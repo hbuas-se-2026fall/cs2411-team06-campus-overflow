@@ -11,6 +11,7 @@ import {
 } from "@/shared/lib/browser-memory";
 import { uid } from "@/shared/utils/uid";
 import { createBrowserSession, readBrowserSessions, saveBrowserSessions, type BrowserSession, type SessionMessage } from "./browser-sessions";
+import { revealText } from "./typewriter";
 
 function useChatCancellation(userId: number, setSending: Dispatch<SetStateAction<boolean>>) {
   const controllerRef = useRef<AbortController | null>(null);
@@ -102,19 +103,31 @@ export function useBrowserChat(userId: number) {
     } : item));
     let answerText = "";
     try {
-      const result = await sendAgentChat(message, { onDelta: text => {
-        answerText += text;
+      const result = await sendAgentChat(message, { onDelta: (text, replaceDraft) => {
+        answerText = replaceDraft ? text : answerText + text;
         if (!isCurrent()) return;
         updateMessages(active.id, previous => {
           const next = [...previous];
           const last = next[next.length - 1];
-          if (last?.role === "assistant") next[next.length - 1] = { ...last, text: (last.text + text).slice(0, 20_000) };
+          if (last?.role === "assistant") {
+            next[next.length - 1] = { ...last, text: (replaceDraft ? text : last.text + text).slice(0, 20_000) };
+          }
           return next;
         });
       } }, { signal: abort.signal, sessionId: active.id, history: active.messages,
         learningContext: learningContext ? { ...learningContext,
           ...(learningContext.trusted_tag_ids?.length ? { learning_event_id: uid() } : {}) } : undefined });
       if (!result.finishReason) throw new AgentChatError("回复异常结束，请重试");
+      // 逐字呈现：整段回答按帧切片刷新，避免长文一次性糊在屏幕上
+      await revealText(answerText, shown => {
+        if (!isCurrent()) return;
+        updateMessages(active.id, previous => {
+          const next = [...previous];
+          const last = next[next.length - 1];
+          if (last?.role === "assistant") next[next.length - 1] = { ...last, text: shown };
+          return next;
+        });
+      }, isCurrent);
       // M-03：回答完成后按账号开关请求 AI 记忆候选并写入浏览器；
       // 失败静默忽略，不影响已完成的回答。
       if (answerText && isMemoryAutoUpdateEnabled(userId)) {

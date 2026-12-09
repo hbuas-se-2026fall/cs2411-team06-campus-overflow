@@ -15,8 +15,8 @@ export interface AgentChatMeta {
 
 export interface AgentChatHandlers {
   onMeta?: (meta: AgentChatMeta) => void;
-  /** 流式增量文本（每 delta 一次） */
-  onDelta?: (text: string) => void;
+  /** 流式增量文本（每 delta 一次）；replace=true 表示返工重写，需先清空已显示内容 */
+  onDelta?: (text: string, replace?: boolean) => void;
 }
 
 export interface AgentChatOptions {
@@ -103,7 +103,8 @@ const consumeSse = async (
     if (parsed.event === "meta") {
       handlers.onMeta?.(JSON.parse(parsed.data) as AgentChatMeta);
     } else if (parsed.event === "delta") {
-      handlers.onDelta?.((JSON.parse(parsed.data) as { text: string }).text);
+      const payload = JSON.parse(parsed.data) as { text: string; replace?: boolean };
+      handlers.onDelta?.(payload.text, payload.replace);
     } else if (parsed.event === "done") {
       state.finishReason = (JSON.parse(parsed.data) as { finishReason?: string }).finishReason ?? "stop";
       state.sawDone = true;

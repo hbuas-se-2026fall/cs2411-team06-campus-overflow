@@ -56,7 +56,11 @@ const writeTerminal = async (
   }
 };
 
-const collectAnswer = (model: LanguageModel, prompt: string, parent: AbortSignal) =>
+const collectAnswer = (
+  model: LanguageModel,
+  prompt: string,
+  parent: AbortSignal,
+) =>
   withUpstreamDeadline(parent, async (signal) => {
     let text = "";
     const result = streamText({ model, system: CHAT_SYSTEM, prompt, abortSignal: signal, maxRetries: 0,
@@ -174,6 +178,8 @@ const startChatRun = async (inputs: ChatRunInputs): Promise<void> => {
         const sharedContext = await loadSharedContext(runClient, request.course_id, context.traceId);
         // 规划输入剥离 browser_memory：记忆仅注入最终生成提示，不进计划提示与范围校验
         const planningInput = { message: request.message, ...(request.course_id ? { courseId: request.course_id } : {}), sharedContext };
+        // 逐字下发：正文必须过来源检查与自检后才能推给前端，所以这里是「审完再吐」。
+        // 前端的打字机呈现负责逐字观感（见 useServerChat），不在此处预推未审文本。
         const answer = ChatCandidateSchema.parse(await runReviewed({ kind: "chat", input: request, model, run: context,
           produce: async (feedback) => {
             const { execution } = await runPlannedTools("chat", planningInput, {
@@ -198,7 +204,8 @@ const startChatRun = async (inputs: ChatRunInputs): Promise<void> => {
               failedSteps: Array.from(execution.failures.keys()), feedback,
             }), runSignal);
           } }));
-        await store.append("delta", { text: answer.text });
+        // 自检通过后整段下发；前端按打字机节奏逐字呈现
+        if (answer.text) await store.append("delta", { text: answer.text });
         await audit.finish("succeeded");
         if (request.course_id && request.trusted_tag_ids?.length && request.learning_event_id
           && principal.role === "student") {
