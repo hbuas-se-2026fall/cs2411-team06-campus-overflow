@@ -49,7 +49,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4"
+      className="co-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4"
       onClick={(event) => {
         // 只响应遮罩自身的点击；面板内的点击不关闭
         if (dismissible && event.target === event.currentTarget) onClose();
@@ -61,7 +61,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`w-full max-w-[520px] rounded-lg border border-line bg-canvas p-6 shadow-[0_1px_2px_rgba(15,15,15,0.06)] outline-none ${className}`}
+        className={`co-dialog-in w-full max-w-[520px] rounded-lg border border-line bg-canvas p-6 shadow-[0_1px_2px_rgba(15,15,15,0.06)] outline-none ${className}`}
       >
         <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
         <div className="mt-3 text-[14px] leading-relaxed text-ink-muted">{children}</div>
