@@ -6,7 +6,8 @@ import type { RagIndex } from "../knowledge/rag/index.js";
 import type { AgentTool, ToolExecutionContext } from "./registry.js";
 
 const SearchKnowledgeInputSchema = z.object({
-  query: z.string().min(1).max(200).describe("要检索的课程问题或关键词"),
+  // 计划步骤偶尔漏填 query：留可选并在执行时软失败，避免一次漏参就让整轮问答报错
+  query: z.string().min(1).max(200).optional().describe("要检索的课程问题或关键词（必填）"),
   limit: z.number().int().min(1).max(5).default(3).describe("返回卡片数上限，每张卡片最多含摘要与正文两条"),
 }).strict();
 
@@ -36,6 +37,12 @@ export const createSearchKnowledgeTool = (
     const parsed = SearchKnowledgeInputSchema.parse(input);
     // 课程 ID 来自请求边界；先用用户凭证确认课程资料权限，再构建/读取索引。
     if (verifyAccess) await verifyAccess(context);
+    const query = parsed.query?.trim();
+    if (!query) {
+      // 缺参数不抛错：让模型看到「没有证据」而不是整轮 500，再由它自行重试或换答法
+      console.error(JSON.stringify({ event: "rag_tool_missing_query", course_id: courseId }));
+      return { configured: true, hits: [], degraded: true };
+    }
     let index: RagIndex | undefined;
     try {
       index = await getIndex(courseId);
@@ -49,7 +56,7 @@ export const createSearchKnowledgeTool = (
     }
     if (!index) return { configured: false, hits: [] };
     try {
-      const result = await index.searchMany([parsed.query], {
+      const result = await index.searchMany([query], {
         topK: parsed.limit,
         topN: 20,
         courseId,
