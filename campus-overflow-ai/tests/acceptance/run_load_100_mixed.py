@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
+
 try:
     import psutil
 except ImportError:  # 轻量环境可显式传 BACKEND_PID，并跳过资源采样
@@ -118,7 +119,7 @@ async def run_phase(
     clients: list[httpx.AsyncClient] = []
     tokens: list[str] = []
     stopped_by_threshold = False
-    async with httpx.AsyncClient(timeout=20, limits=httpx.Limits(
+    async with httpx.AsyncClient(timeout=20, trust_env=False, limits=httpx.Limits(
         max_connections=100, max_keepalive_connections=100,
     )) as login_client:
         for account in ACCOUNTS:
@@ -133,6 +134,7 @@ async def run_phase(
         base_url=BASE,
         headers={"Authorization": f"Bearer {tokens[i % len(tokens)]}"},
         timeout=20,
+        trust_env=False,
         limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
     ) for i in range(100)]
     deadline = time.monotonic() + seconds
@@ -152,7 +154,10 @@ async def run_phase(
             ]
             method, path, body = requests[cycle % len(requests)]
             if cycle > 0 and cycle % 250 == 0:
-                marker = f"[ACCEPTANCE-SEED] LOAD-100-{phase}-{index}-{cycle}-{uuid.uuid4().hex[:8]}"
+                marker = (
+                    f"[ACCEPTANCE-SEED] LOAD-100-{phase}-{index}-{cycle}-"
+                    f"{uuid.uuid4().hex[:8]}"
+                )
                 method, path, body = "POST", "/api/questions", {
                     "title": marker[:100],
                     "body": f"{marker} synthetic mixed-load write",
@@ -268,6 +273,7 @@ async def main() -> None:
     )).stdout.strip()
     result["database"] = database
     result["backend_pid"] = pid
+    result["http_client"] = {"trust_env": False}
     result["endpoint_mix"] = ["GET /api/courses", "GET /api/questions", "GET /api/search",
                               "GET /api/questions/{id}", "GET /api/users/me",
                               "POST /api/questions (one in every 250 requests per VU)"]
