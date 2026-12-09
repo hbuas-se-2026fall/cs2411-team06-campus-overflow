@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { MAX_PLAN_STEPS, PlanListSchema, type PlanList } from "../types/plan.js";
 import { validatePlan, type PlanValidationOptions } from "./plan-executor.js";
-import { generateStructured } from "./self-check.js";
+import { describeStructuredFailure, generateStructured, SelfCheckError } from "./self-check.js";
 import type { RepairBudget } from "./repair-budget.js";
 
 // 模型偶尔把驼峰字段写成下划线（step_id / tool_name），直接用严格契约接会整轮自检失败。
@@ -13,10 +13,17 @@ import type { RepairBudget } from "./repair-budget.js";
 const PlanStepWireSchema = z.object({
   stepId: z.string().optional(),
   step_id: z.string().optional(),
-  objective: z.string(),
+  id: z.string().optional(),
+  objective: z.string().optional(),
+  description: z.string().optional(),
+  goal: z.string().optional(),
   toolName: z.string().optional(),
   tool_name: z.string().optional(),
-  args: z.record(z.string(), z.unknown()).default({}),
+  tool: z.string().optional(),
+  name: z.string().optional(),
+  args: z.record(z.string(), z.unknown()).optional(),
+  arguments: z.record(z.string(), z.unknown()).optional(),
+  parameters: z.record(z.string(), z.unknown()).optional(),
 });
 const PlanWireSchema = z.object({ steps: z.array(PlanStepWireSchema).max(MAX_PLAN_STEPS) });
 type PlanWire = z.infer<typeof PlanWireSchema>;
@@ -24,10 +31,10 @@ type PlanWire = z.infer<typeof PlanWireSchema>;
 /** 字段别名归一化；缺失的必填字段仍由 PlanListSchema 给出精确的字段路径错误。 */
 export const normalizePlanWire = (wire: PlanWire): unknown => ({
   steps: wire.steps.map((step) => ({
-    stepId: step.stepId ?? step.step_id,
-    objective: step.objective,
-    toolName: step.toolName ?? step.tool_name,
-    args: step.args,
+    stepId: step.stepId ?? step.step_id ?? step.id,
+    objective: step.objective ?? step.description ?? step.goal,
+    toolName: step.toolName ?? step.tool_name ?? step.tool ?? step.name,
+    args: step.args ?? step.arguments ?? step.parameters ?? {},
   })),
 });
 
@@ -50,7 +57,13 @@ export const generatePlan = async (options: GeneratePlanOptions): Promise<PlanLi
     system: options.system,
     prompt: options.prompt,
   });
-  const plan = PlanListSchema.parse(normalizePlanWire(wire));
+  let plan: PlanList;
+  try {
+    plan = PlanListSchema.parse(normalizePlanWire(wire));
+  } catch (error) {
+    // 归一后仍不合法时按自检失败处理，日志带字段路径，便于定位模型的字段名变体
+    throw new SelfCheckError(`plan ${describeStructuredFailure(error)}`);
+  }
   validatePlan(plan, { registry: options.registry, requiredTools: options.requiredTools });
   return plan;
 };

@@ -25,6 +25,13 @@ describe("计划字段别名归一", () => {
     expect(plan.steps[0]).toMatchObject({ stepId: "s2", toolName: "fetchTags", args: {} });
   });
 
+  it("其他常见字段别名也能归一", () => {
+    const plan = PlanListSchema.parse(normalizePlanWire({
+      steps: [{ id: "s3", description: "读取课程", tool: "listCourses", arguments: { limit: 5 } }],
+    }));
+    expect(plan.steps[0]).toMatchObject({ stepId: "s3", objective: "读取课程", toolName: "listCourses" });
+  });
+
   it("两种字段名都缺失时由契约给出字段路径错误", () => {
     expect(() => PlanListSchema.parse(normalizePlanWire({
       steps: [{ objective: "检索", tool_name: "searchQuestions" }],

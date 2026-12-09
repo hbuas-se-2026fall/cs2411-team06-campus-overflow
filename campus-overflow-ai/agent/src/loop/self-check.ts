@@ -35,7 +35,7 @@ const describeCause = (error: unknown): string => {
 };
 
 /** 自检失败的可观测描述：只带字段路径与错误码，不回显模型原文（可能含用户内容） */
-const describeFailure = (error: unknown): string => {
+export const describeStructuredFailure = (error: unknown): string => {
   if (NoObjectGeneratedError.isInstance(error)) return `no-object: ${describeCause(error)}`;
   if (error instanceof z.ZodError) {
     const issues = error.issues.slice(0, 3)
@@ -78,5 +78,5 @@ export const generateStructured = async <T>(options: StructuredCallOptions<T>): 
       if (attempt < maxRetries) options.repairBudget?.consume();
     }
   }
-  throw new SelfCheckError(describeFailure(lastError));
+  throw new SelfCheckError(describeStructuredFailure(lastError));
 };

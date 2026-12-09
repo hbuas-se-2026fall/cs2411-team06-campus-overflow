@@ -43,7 +43,12 @@ export const toErrorResponse = (error: unknown): { status: 400 | 401 | 403 | 408
     }
     return { status: 503, message: "站内数据服务暂不可用，请稍后重试" };
   }
-  if (error instanceof z.ZodError) return { status: 400, message: error.issues[0]?.message ?? "参数校验失败" };
+  if (error instanceof z.ZodError) {
+    const reason = error.issues.slice(0, 3)
+      .map((issue) => `${issue.path.join(".") || "(root)"}:${issue.code}`).join(";");
+    console.error(JSON.stringify({ event: "agent_zod_error", reason }));
+    return { status: 400, message: "生成结果结构不合法，请重试" };
+  }
   // 流式事件写不进事件库时不能再宣称可续接，直接让用户重问
   if (error instanceof ChatStreamPersistenceError) {
     console.error(JSON.stringify({ event: "chat_stream_append_failed", request_id: error.requestId }));
