@@ -260,4 +260,11 @@ describe("审查结果归一", () => {
     expect(normalizeReview({ passed: false, issues: [] })).toEqual(["incomplete"]);
     expect(normalizeReview({ passed: false, issues: ["off_topic", "off_topic"] })).toEqual(["off_topic"]);
   });
+
+  it("对象形态的问题码与自造问题码都能接住", () => {
+    expect(normalizeReview({ passed: true, issues: [{ code: "off_topic" }] })).toEqual(["off_topic"]);
+    expect(normalizeReview({ passed: true, issues: ["made_up_code"] })).toEqual(["incomplete"]);
+    expect(normalizeReview({ passed: "false", issues: [] })).toEqual(["incomplete"]);
+    expect(normalizeReview({ passed: "true", issues: [] })).toEqual([]);
+  });
 });
