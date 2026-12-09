@@ -240,11 +240,13 @@ def bump_login_throttle_atomic(
     db: Session, key_hash: str, scope: str, max_failures: int,
     window_seconds: int, lock_seconds: int, now: datetime,
 ) -> None:
-    """原子递增失败计数（审查 P0-4 复审）：单条 UPDATE 内完成窗口重置与阈值锁定。
+    """原子递增失败计数（审查 P0-4 复审）：单条 UPDATE 内完成窗口重置与计数递增。
 
     并发安全：先条件 UPDATE；行不存在再 INSERT。两个并发首次失败同时 INSERT 时，
     主键冲突由 SAVEPOINT 回滚后重试 UPDATE，失败计数不会丢失，也不会冒泡成 500。
-    表达式只引用更新前的行值，MySQL 与 SQLite 语义一致。
+    阈值判定单独一条 UPDATE（见下）：MySQL 的赋值从左到右生效，若在同一语句里
+    先写 failures 再按 failures+1 判锁，会把第 4 次误判成第 5 次；拆分后锁定判定
+    只读取已落库的新计数，MySQL/SQLite 语义一致。
     """
     window = timedelta(seconds=window_seconds)
     cutoff = now - window
@@ -252,25 +254,36 @@ def bump_login_throttle_atomic(
         (LoginThrottle.window_started_at <= cutoff, 1),
         else_=LoginThrottle.failures + 1,
     )
-    values = {
+    counter_values = {
         "failures": new_failures,
         "window_started_at": case(
             (LoginThrottle.window_started_at <= cutoff, now),
             else_=LoginThrottle.window_started_at,
         ),
-        "locked_until": case(
-            (new_failures >= max_failures, now + timedelta(seconds=lock_seconds)),
-            else_=LoginThrottle.locked_until,
-        ),
         "updated_at": now,
     }
+    lock_value = case(
+        (LoginThrottle.failures >= max_failures, now + timedelta(seconds=lock_seconds)),
+        else_=LoginThrottle.locked_until,
+    )
+
+    def apply_lock() -> None:
+        """按已写入的新计数判定是否锁定；不参与计数递增，避免求值顺序问题。"""
+        db.execute(
+            update(LoginThrottle)
+            .where(LoginThrottle.key_hash == key_hash)
+            .values(locked_until=lock_value)
+            .execution_options(synchronize_session=False)
+        )
+
     updated = db.execute(
         update(LoginThrottle)
         .where(LoginThrottle.key_hash == key_hash)
-        .values(**values)
+        .values(**counter_values)
         .execution_options(synchronize_session=False)
     )
     if updated.rowcount:
+        apply_lock()
         db.flush()
         return
     try:
@@ -291,9 +304,10 @@ def bump_login_throttle_atomic(
         db.execute(
             update(LoginThrottle)
             .where(LoginThrottle.key_hash == key_hash)
-            .values(**values)
+            .values(**counter_values)
             .execution_options(synchronize_session=False)
         )
+    apply_lock()
     db.flush()
 
 

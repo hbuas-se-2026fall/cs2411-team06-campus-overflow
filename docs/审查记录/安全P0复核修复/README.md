@@ -17,7 +17,8 @@
 | Agent 相关测试 | `npm test -- --run tests/{governance-executor,nightly-consolidation,weekly-report-scheduler,moderation-patrol,patrol-full-scan,approved-actions}.test.ts` | 6 文件 57 项通过 |
 | Agent lint/类型 | `npm run lint`；`npx tsc --noEmit` | 通过 |
 | 行尾空白 | `git add --renormalize .` 后 `git diff --cached --check` | 0 处；索引内 CRLF 文件 0 |
-| 真实 MySQL 并发 | `BACKEND_TEST_MYSQL_URL=... pytest tests/test_p0_login_throttle_mysql.py` | 需在真实 MySQL 上执行（默认跳过） |
+| 真实 MySQL 并发 | `BACKEND_TEST_MYSQL_URL=... pytest tests/test_p0_login_throttle_mysql.py` | 并发计数与第 4/5 次锁定边界（默认跳过） |
+| 后台租约续租 | `npm test -- --run tests/background-lease.test.ts` | 半 TTL 续租、失败中止、释放停止续租（跨 TTL 用例） |
 
 ## 决策说明
 
@@ -32,8 +33,12 @@
 - **后台租约**：周报（maintenance）、巡检（governance）、夜间整理（maintenance）、治理执行器
   （governance，每轮 tick 申请/释放）、全量扫描执行器（governance）均在写入前申请槽位租约；
   容量已满时跳过本轮，不发无租约写请求。`job_id` 带实例标识，避免不同实例互相顶替租约。
-- **登录计数**：改为单条条件 `UPDATE`，在 SQL 内完成窗口重置、递增与锁定；行不存在时
-  `INSERT`，并发主键冲突由 SAVEPOINT 回滚后重试 `UPDATE`，不丢计数、不返回 500。
+- **登录计数**：改为条件 `UPDATE` 完成窗口重置与递增；阈值锁定拆成第二条 `UPDATE`，
+  只读取已落库的新计数。原因：MySQL 同一语句内赋值从左到右生效，旧写法会按
+  `failures + 1` 再判一次，5 次阈值下第 4 次就锁定；拆分后 MySQL/SQLite 行为一致。
+- **后台租约续租**：后台租约按 TTL 的一半周期调用 `renew()`；续租返回 false 或抛错时
+  中止 `AbortSignal`、停止续租并记录 `background_lease_lost`。周报/巡检/夜间整理/执行器
+  将信号传入内部客户端，续租失败后停止后续写入；`release()` 同时停止续租。
 - **IP 头信任**：新增 `BACKEND_TRUSTED_PROXY_IPS`；只有直连对端命中可信代理时才解析
   `X-Forwarded-For`，并从右向左取第一个非可信地址；未配置时使用直连对端，伪造头不参与计数。
 - **行尾**：`.gitattributes` 增加 `* text=auto eol=lf`，对已提交的 CRLF 文件执行 renormalize，

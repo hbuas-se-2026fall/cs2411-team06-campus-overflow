@@ -55,3 +55,28 @@ def test_concurrent_failures_are_not_lost(mysql_session_factory) -> None:
         row = db.get(LoginThrottle, KEY)
     assert row is not None
     assert row.failures == 10
+
+
+def test_lock_boundary_at_threshold(mysql_session_factory) -> None:
+    """审查 P2：真实 MySQL 下 5 次阈值必须第 5 次才锁定，第 4 次不锁。"""
+    with mysql_session_factory() as db:
+        for _ in range(4):
+            repository.bump_login_throttle_atomic(
+                db, KEY, "account", 5, 900, 900, NOW,
+            )
+            db.commit()
+        db.expire_all()
+        row = db.get(LoginThrottle, KEY)
+        assert row is not None
+        assert row.failures == 4, "第 4 次失败不应因求值顺序被多算一次"
+        assert row.locked_until is None
+
+        repository.bump_login_throttle_atomic(
+            db, KEY, "account", 5, 900, 900, NOW,
+        )
+        db.commit()
+        db.expire_all()
+        row = db.get(LoginThrottle, KEY)
+        assert row is not None
+        assert row.failures == 5
+        assert row.locked_until is not None

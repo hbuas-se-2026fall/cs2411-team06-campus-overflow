@@ -49,6 +49,9 @@
   改为每次读库，多 worker 强制下线立即生效；maintenance 租约容量默认 1；周报/巡检/夜间整理/
   治理执行器/全量扫描执行前申请槽位租约；登录失败计数改为 SQL 原子递增，IP 限流只信任
   可信反代；`.gitattributes` 统一 LF 并 renormalize。证据见 `docs/审查记录/安全P0复核修复/README.md`。
+- 2026-12-09 安全 P0 复审 P2 收口：登录限流阈值判定拆为第二条 UPDATE，修复 MySQL 左到右
+  求值导致第 4 次提前锁定，并补第 4/5 次边界测试（SQLite + 真实 MySQL）；后台租约按半 TTL
+  周期 `renew()`，续租失败中止并停止写入，补跨 TTL 测试。
 - 2026-12-03 边缘守卫角色判定收口：`proxy`/`guard` 只判断是否携带登录 Cookie，不再解码 JWT；`/admin`、`/teacher` 改为服务端 layout 读 HttpOnly Cookie 调后端 `/api/users/me` 验签后决定准入，登录/注册页已登录跳转同样改用验签身份。伪造 Cookie 中的 role 不再影响路由可见性；服务端身份查询加 10s 短 TTL 缓存与并发合并，避免每次渲染重复请求后端，并收紧多端 Cookie 兜底、登出按 Token 失效缓存。证据见 `docs/审查记录/边缘守卫/README.md`。
 
 ## 未完成

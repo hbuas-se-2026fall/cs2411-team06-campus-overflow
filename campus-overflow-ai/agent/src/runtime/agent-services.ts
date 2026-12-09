@@ -23,15 +23,15 @@ export const startKnowledgeService = (catalog: { start: (intervalMs: number) => 
 export const createAgentBackgroundServices = () => createBackgroundServices([
   () => startKnowledgeService(getKnowledgeCatalog()),
   () => startWeeklyReportScheduler({
-    createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }),
+    createClient: signal => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch, signal }),
     acquireLease: () => acquireBackgroundLease("maintenance", "weekly-report"),
   }),
   () => startModerationPatrolScheduler({
-    createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }),
+    createClient: signal => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch, signal }),
     acquireLease: () => acquireBackgroundLease("governance", "moderation-patrol"),
   }),
   () => startNightlyConsolidationScheduler({
-    createClient: () => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch }),
+    createClient: signal => createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch, signal }),
     // P0-1：夜间整理跨实例互斥；后端不可用或租约已满时跳过本轮
     acquireLease: () => acquireBackgroundLease("maintenance", "nightly-consolidation"),
     getCatalog: getKnowledgeCatalog,
@@ -59,7 +59,8 @@ export const createAgentBackgroundServices = () => createBackgroundServices([
     return {
       client: createGovernanceWorkerClient({
         ...resolveInternalConfig(), executorToken: process.env.GOVERNANCE_EXECUTOR_TOKEN ?? "",
-        signal, lease: held.lease,
+        // 续租失败或 tick 超时任一发生都必须中止在途执行
+        signal: AbortSignal.any([signal, held.signal]), lease: held.lease,
       }),
       release: held.release,
     };

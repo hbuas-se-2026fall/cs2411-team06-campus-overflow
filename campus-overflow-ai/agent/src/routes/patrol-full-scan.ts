@@ -69,8 +69,9 @@ const defaultStart = (jobId: number, claim: PatrolScanClaim): void => {
       return;
     }
     try {
-      const client = createInternalClient({ ...resolveInternalConfig(), fetchImpl: fetch })
-        .withLease(held.lease);
+      const client = createInternalClient({
+        ...resolveInternalConfig(), fetchImpl: fetch, signal: held.signal,
+      }).withLease(held.lease);
       await runFullScanJob({
         jobId, client, workerToken: claim.worker_token, leaseSeconds: CLAIM_LEASE_SECONDS,
       });

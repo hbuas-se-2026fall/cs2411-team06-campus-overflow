@@ -116,6 +116,29 @@ def test_atomic_bump_keeps_every_failure(
     assert row.locked_until is None
 
 
+def test_lock_waits_until_threshold(db_session: Session) -> None:
+    """审查 P2：5 次阈值下第 4 次不得锁定，第 5 次才锁定。"""
+    key = throttle._key("account", "boundary")
+    for _ in range(4):
+        repository.bump_login_throttle_atomic(
+            db_session, key, "account", 5, 900, 900, GOOD,
+        )
+    db_session.expire_all()
+    row = db_session.get(LoginThrottle, key)
+    assert row is not None
+    assert row.failures == 4
+    assert row.locked_until is None
+
+    repository.bump_login_throttle_atomic(
+        db_session, key, "account", 5, 900, 900, GOOD,
+    )
+    db_session.expire_all()
+    row = db_session.get(LoginThrottle, key)
+    assert row is not None
+    assert row.failures == 5
+    assert row.locked_until is not None
+
+
 def test_ip_throttle_ignores_spoofed_forwarded_for(
     client: TestClient, db_session: Session, monkeypatch,
 ) -> None:

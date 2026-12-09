@@ -124,10 +124,12 @@ export const aggregateReport = (
 };
 
 export interface WeeklyReportDeps {
-  createClient: () => UserInternalClient;
+  createClient: (signal?: AbortSignal) => UserInternalClient;
   getModel?: () => LanguageModel;
   /** 审查 P0-2 复审：租约强制模式下后台写请求必须携带槽位租约。 */
-  acquireLease?: () => Promise<{ lease?: SlotLeaseRef; release: () => Promise<void> } | null>;
+  acquireLease?: () => Promise<{
+    lease?: SlotLeaseRef; signal?: AbortSignal; release: () => Promise<void>;
+  } | null>;
   now?: () => Date;
 }
 
@@ -254,7 +256,7 @@ export const runWeeklyReports = async (
     date.setDate(date.getDate() - LOOKBACK_DAYS);
     return date;
   })();
-  let held: { lease?: SlotLeaseRef; release: () => Promise<void> } | null = null;
+  let held: { lease?: SlotLeaseRef; signal?: AbortSignal; release: () => Promise<void> } | null = null;
   if (deps.acquireLease) {
     try {
       held = await deps.acquireLease();
@@ -266,13 +268,15 @@ export const runWeeklyReports = async (
       return [];
     }
   }
-  const rawClient = deps.createClient();
+  const rawClient = deps.createClient(held?.signal);
   const client = held?.lease ? rawClient.withLease(held.lease) : rawClient;
   try {
     const trace = asTraceId(randomUUID());
     const courses = await client.fetchKnowledgeTreeCourses(trace);
     const outcomes: CourseReportOutcome[] = [];
     for (const course of courses) {
+      // 续租失败：停止后续课程，已生成的报告保持已保存状态
+      if (held?.signal?.aborted) break;
       outcomes.push(await generateForCourse(client, model, course, weekStart));
     }
     return outcomes;
