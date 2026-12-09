@@ -8,11 +8,15 @@
 //   选定处置方式并二次确认后逐条调用 resolve 接口，逐条回报结果
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { fetchAgentRuns, type AgentRunItem } from "@/api/agent-runs";
+import { fetchAgentSandboxes, type AgentSandboxItem } from "@/api/agent-sandboxes";
 import { fetchModerationCases, resolveModerationCase } from "@/api/governance";
 import { MarkdownView } from "@/shared/components";
 import { ConfirmDialog } from "@/shared/components";
+import { TabNav } from "@/shared/components";
 import { useServerChat } from "@/features/agent-chat/useServerChat";
 import { useSessionStore } from "@/shared/stores/session-store";
+import { OPEN_DRAWER_EVENT } from "./drawerEvent";
 import type { ModerationCaseListItem } from "@/shared/types/governance";
 
 const MESSAGE_MAX = 2000;
@@ -25,6 +29,15 @@ export const BATCH_DECISIONS = [
   { value: "warn", label: "警告作者" },
   { value: "delete", label: "删除内容（不可恢复）" },
 ] as const;
+
+/** 抽屉三签：对话 / 运行 / 环境（沙箱是运行环境，不是配置表单） */
+export const DRAWER_TABS = [
+  { key: "chat", label: "对话" },
+  { key: "runs", label: "运行" },
+  { key: "env", label: "环境" },
+];
+
+/** 侧栏与页面按钮共用同一个打开事件；detail.tab 可指定落哪一签 */
 
 /** 命中即进入批量处置面板；纯文本判定，便于单测 */
 export function isBatchGovernanceCommand(text: string): boolean {
@@ -57,6 +70,11 @@ function DrawerBody({ userId }: { userId: number }) {
   const [batch, setBatch] = useState<BatchState | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [tab, setTab] = useState("chat");
+  const [runs, setRuns] = useState<AgentRunItem[] | null>(null);
+  const [runsError, setRunsError] = useState<string | null>(null);
+  const [sandboxes, setSandboxes] = useState<AgentSandboxItem[] | null>(null);
+  const [probeOnline, setProbeOnline] = useState(false);
   const droppingRef = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -84,8 +102,38 @@ function DrawerBody({ userId }: { userId: number }) {
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages, flow.sending]);
 
+  // 侧栏 / 页面按钮通过事件打开抽屉（可指定落哪一签）
+  useEffect(() => {
+    const handler = (event: Event) => {
+      setOpen(true);
+      const detail = (event as CustomEvent<{ tab?: string }>).detail;
+      if (detail?.tab) setTab(detail.tab);
+    };
+    window.addEventListener(OPEN_DRAWER_EVENT, handler);
+    return () => window.removeEventListener(OPEN_DRAWER_EVENT, handler);
+  }, []);
+
+  // 运行 / 环境两签按需拉取，避免每次打开抽屉都打接口
+  useEffect(() => {
+    if (!open || tab !== "runs" || runs !== null || runsError !== null) return;
+    void fetchAgentRuns({ page: 1, page_size: 10 })
+      .then((data) => setRuns(data.items))
+      .catch(() => setRunsError("运行记录加载失败"));
+  }, [open, tab, runs, runsError]);
+
+  useEffect(() => {
+    if (!open || tab !== "env" || sandboxes !== null) return;
+    void fetchAgentSandboxes()
+      .then((data) => {
+        setSandboxes(data.items);
+        setProbeOnline(data.online_probe);
+      })
+      .catch(() => setSandboxes([]));
+  }, [open, tab, sandboxes]);
+
   const startBatch = useCallback(async () => {
     setOpen(true);
+    setTab("chat");
     setBatch({ cases: [], decision: "skip", feedback: "批量治理：待审工单统一处置", running: false, result: null });
     try {
       const data = await fetchModerationCases({ status: "pending", page: 1, page_size: 50 });
@@ -213,10 +261,12 @@ function DrawerBody({ userId }: { userId: number }) {
           </div>
         </header>
 
+        <TabNav tabs={DRAWER_TABS} active={tab} onChange={setTab} className="shrink-0 px-3" />
+
         <ol
           ref={listRef}
           aria-label="对话记录"
-          className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 ${dragging ? "bg-brand/5 outline-2 outline-dashed outline-brand/40" : ""}`}
+          className={`${tab === "chat" ? "flex" : "hidden"} min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3 ${dragging ? "bg-brand/5 outline-2 outline-dashed outline-brand/40" : ""}`}
         >
           {messages.length === 0 ? (
             <li className="text-[12px] leading-relaxed text-ink-subtle">
@@ -239,7 +289,7 @@ function DrawerBody({ userId }: { userId: number }) {
         </ol>
 
         {batch ? (
-          <section aria-label="批量治理" className="shrink-0 border-t border-line bg-panel px-3 py-3">
+          <section aria-label="批量治理" className={`shrink-0 border-t border-line bg-panel px-3 py-3${tab === "chat" ? "" : " hidden"}`}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[13px] font-semibold text-ink">
                 批量治理 · {batch.cases.length} 条待审
@@ -293,7 +343,7 @@ function DrawerBody({ userId }: { userId: number }) {
           </section>
         ) : null}
 
-        <div className="shrink-0 border-t border-line px-3 py-3">
+        <div className={`shrink-0 border-t border-line px-3 py-3${tab === "chat" ? "" : " hidden"}`}>
           {flow.error !== null ? <p role="alert" className="mb-2 text-[12px] text-danger">{flow.error}</p> : null}
           <div className="flex gap-2">
             <textarea
@@ -322,6 +372,62 @@ function DrawerBody({ userId }: { userId: number }) {
             </button>
           </div>
         </div>
+
+        {tab === "runs" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+            {runsError !== null ? <p role="alert" className="text-[12px] text-danger">{runsError}</p> : null}
+            {runs === null && runsError === null ? <p className="text-[12px] text-ink-subtle">加载中…</p> : null}
+            {runs !== null && runs.length === 0 ? (
+              <p className="text-[12px] leading-relaxed text-ink-subtle">
+                暂无运行记录。用户使用智能功能或后台巡检触发后，这里会显示最近运行。
+              </p>
+            ) : null}
+            <ul className="divide-y divide-line">
+              {(runs ?? []).map((run) => (
+                <li key={run.agent_run_id} className="py-2">
+                  <p className="text-[12.5px] font-medium text-ink">
+                    {run.task_type}
+                    <span className="ml-2 font-normal text-ink-muted">{run.status}</span>
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-[11.5px] text-ink-subtle">{run.input_summary}</p>
+                  <a
+                    href={`/admin/agent/runs/${encodeURIComponent(run.agent_run_id)}`}
+                    className="co-focusable mt-1 inline-block text-[11.5px] text-brand hover:underline"
+                  >
+                    查看调用链
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {tab === "env" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+            <p className="text-[12px] leading-relaxed text-ink-subtle">
+              沙箱是治理助手与连接池的运行环境，不是一个配置页面；这里只读展示当前挂载的隔离边界。
+            </p>
+            <p className="mt-2 text-[11.5px] text-ink-subtle">
+              在线探测：{probeOnline ? "已接入" : "未接入（仅手动验证）"}
+            </p>
+            {sandboxes === null ? <p className="mt-3 text-[12px] text-ink-subtle">加载中…</p> : null}
+            {sandboxes !== null && sandboxes.length === 0 ? (
+              <p className="mt-3 text-[12px] text-ink-subtle">当前没有挂载的隔离环境。</p>
+            ) : null}
+            <ul className="mt-3 flex flex-col gap-2">
+              {(sandboxes ?? []).map((sandbox) => (
+                <li key={sandbox.key} className="rounded-md border border-line bg-panel p-3">
+                  <p className="text-[12.5px] font-medium text-ink">{sandbox.name}</p>
+                  <p className="mt-1 text-[11.5px] text-ink-muted">{sandbox.purpose}</p>
+                  <p className="mt-1 text-[11px] text-ink-subtle">隔离边界：{sandbox.boundary}</p>
+                </li>
+              ))}
+            </ul>
+            <a href="/admin/agent" className="co-focusable mt-3 inline-block text-[11.5px] text-brand hover:underline">
+              查看治理闭环与 dry-run
+            </a>
+          </div>
+        ) : null}
       </div>
 
       <ConfirmDialog

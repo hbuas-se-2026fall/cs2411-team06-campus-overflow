@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { OPEN_DRAWER_EVENT } from "@/features/admin/drawerEvent";
+
 // 管理端侧栏菜单（页面控件级设计说明 §1.3）：菜单项即路由入口
 export interface AdminMenuItem {
   key: string;
   label: string;
   href: string;
   disabled?: boolean;
-  panel?: "assistant" | "runs";
+  panel?: "assistant";
 }
 
 export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
@@ -21,12 +23,11 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { key: "moderation-approvals", label: "审批中心", href: "/admin/moderation/approvals" },
   { key: "moderation-appeals", label: "申诉处理", href: "/admin/moderation/appeals" },
   { key: "agent-loop", label: "Agent Loop 治理", href: "/admin/agent" },
-  { key: "agent-mcp-calls", label: "MCP 调用审计", href: "/admin/agent/mcp" },
-  { key: "agent-mcp-upstream", label: "外部 MCP 接入", href: "/admin/agent/mcp/upstream" },
+  { key: "agent-mcp-calls", label: "MCP 调用与接入", href: "/admin/agent/mcp" },
   { key: "agent-skills", label: "工作流 Skill", href: "/admin/agent/skills" },
   { key: "agent-settings", label: "运行设置", href: "/admin/agent/settings" },
+  // 治理助手不再是一个页面：点它展开右侧抽屉；运行记录与环境也在抽屉里
   { key: "agent-assistant", label: "治理助手", href: "/admin?panel=assistant", panel: "assistant" },
-  { key: "agent-runs", label: "Agent 运行", href: "/admin?panel=runs", panel: "runs" },
 ];
 
 // 嵌套路径命中多条时取最长前缀（如 /admin/moderation/cases 优先于 /admin）
@@ -39,9 +40,7 @@ export function activeAdminMenuItem(
       if (item.disabled) return false;
       if (item.panel) {
         if (pathname === "/admin") return panel === item.panel;
-        return item.panel === "assistant"
-          ? pathname.startsWith("/admin/agent/assistant")
-          : pathname.startsWith("/admin/agent/runs");
+        return pathname.startsWith("/admin/agent/assistant");
       }
       if (pathname === "/admin" && (panel || item.key !== "overview")) return false;
       return pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -72,6 +71,20 @@ export function AdminSidebar() {
                 二期
               </span>
             </span>
+          ) : item.key === "agent-assistant" ? (
+            // 治理助手是右侧常驻抽屉：点菜单即展开，不跳页（运行/环境在抽屉里的页签）
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent(OPEN_DRAWER_EVENT))}
+              className={`co-focusable cursor-pointer rounded-md px-3 py-2.5 text-left text-[14px] font-medium transition-colors duration-150 ease-standard ${
+                active?.key === item.key
+                  ? "bg-canvas text-brand"
+                  : "text-ink-muted hover:bg-canvas hover:text-ink"
+              }`}
+            >
+              {item.label}
+            </button>
           ) : (
             <Link
               key={item.key}
