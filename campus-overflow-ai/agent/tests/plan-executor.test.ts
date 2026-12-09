@@ -325,4 +325,20 @@ describe("受控计划执行（PlanList）", () => {
     await expect(executePlan(plan, { registry, toolContext, input: {} })).rejects.toBeInstanceOf(PlanExecutionError);
     expect(echo.execute).toHaveBeenCalledTimes(1);
   });
+
+  it("低风险工具漏写必填参数时只降级该步，不中断整轮计划", async () => {
+    const registry = createToolRegistry();
+    const echo = makeEchoTool();
+    registry.registerTool(echo);
+    const plan = planWith([
+      { stepId: "s1", objective: "忘了写 keyword", toolName: "echo", args: { limit: 3 } },
+      { stepId: "s2", objective: "参数完整", toolName: "echo", args: { keyword: "索引", limit: 2 } },
+    ]);
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(echo.execute).toHaveBeenCalledTimes(1);
+    expect(result.failures.get("s1")).toBeInstanceOf(PlanExecutionError);
+    expect(result.stepResults.get("s2")).toMatchObject({ items: expect.any(Array) });
+  });
 });

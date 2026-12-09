@@ -281,7 +281,18 @@ export const executePlan = async (
           : error instanceof Error
             ? error.message
             : String(error);
-      throw new PlanExecutionError(`步骤 ${step.stepId}（${step.toolName}）参数校验失败：${detail}`);
+      const message = `步骤 ${step.stepId}（${step.toolName}）参数校验失败：${detail}`;
+      // 只有「漏写必填参数」在低风险只读工具上降级该步：模型少写一个字段不该让整轮问答 500，
+      // 失败会进 failures 并随回答提示回喂。其他违规（超范围、非法类型、多余字段）仍然硬失败。
+      // zod v4 的漏参 issue 不带 received 字段，改为比对 args 里是否真的没有这个键
+      const missingOnly = error instanceof z.ZodError && error.issues.length > 0
+        && error.issues.every((issue) => issue.code === "invalid_type"
+          && !Object.prototype.hasOwnProperty.call(args, String(issue.path[0])));
+      if (missingOnly && tool.riskLevel === "low") {
+        failures.set(step.stepId, new PlanExecutionError(message));
+        return false;
+      }
+      throw new PlanExecutionError(message);
     }
     if (options.toolContext.toolBudget.used >= MAX_TOOL_CALLS) throw new PlanBudgetError("达到累计工具调用上限");
 

@@ -10,7 +10,8 @@ export const buildPlanningSystem = (taskHint: string): string =>
     `你是高校课程问答平台 Agent 的受控规划层，当前任务：${taskHint}。`,
     "你只负责输出本次任务需要的工具调用计划（PlanList），不要回答问题本身；工具仅限下方提供的白名单。",
     '每一步是 { stepId: "s1", objective, toolName, args }：stepId 用 s 加数字且全程唯一；'
-      + "args 只写该工具需要的参数。",
+      + "args 只写该工具需要的参数，且必须覆盖 argsSchema.required 中的全部字段——"
+      + "取值来自任务输入时写 $input.字段名，来自前序步骤时写 $stepId.路径。",
     "参数引用：任务输入用 $input.字段名（如 $input.questionTitle），前序步骤结果用 $stepId.路径"
       + "（如 $s1.items[0].title）；其他值一律写字符串或数字字面量，禁止构造表达式、模板拼接或函数调用。",
     "计划至多 8 步，每步必须使用一次真实工具调用；没有必需工具且不需站内数据时，输出空 steps 数组。",
@@ -50,6 +51,10 @@ export const buildToolListJson = (registry: ToolRegistry): string => {
       name: tool.name,
       description: tool.description,
       argsSchema: tool.inputSchema ? z.toJSONSchema(tool.inputSchema) : {},
+      // 显式列出必填字段：只给 JSON Schema 时模型常漏写 required 参数
+      required: tool.inputSchema
+        ? ((z.toJSONSchema(tool.inputSchema).required as string[] | undefined) ?? [])
+        : [],
     }));
   return JSON.stringify(tools);
 };
