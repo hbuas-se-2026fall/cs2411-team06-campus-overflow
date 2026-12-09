@@ -4,6 +4,7 @@ import { SSEStreamingApi } from "hono/streaming";
 
 import { createApp } from "../src/app";
 import { InternalApiError } from "../src/internal-client";
+import { normalizeReview } from "../src/loop/reviewed-run";
 import { auditStub } from "./helpers/audit-stub";
 import { chatStreamStub } from "./helpers/chat-stream-stub";
 
@@ -98,6 +99,20 @@ describe("来源检查与有限返工", () => {
     expect(JSON.stringify(f.model.doGenerateCalls[4].prompt)).toContain("off_topic");
     expect(f.reviews()).toHaveLength(2);
     expect(f.audit.finishRun.mock.calls[0][1].status).toBe("succeeded");
+  });
+
+  it("审查模型自相矛盾时按问题码返工，不把整轮判成结构化失败", async () => {
+    const f = fixture([plan(), draft, { passed: true, issues: ["off_topic"] }, plan(), draft, approved]);
+    const response = await f.request();
+    expect(response.status).toBe(200);
+    expect(f.reviews()).toHaveLength(2);
+    expect(JSON.stringify(f.model.doGenerateCalls[4].prompt)).toContain("off_topic");
+  });
+
+  it("审查模型未通过却没给问题码时按 incomplete 返工", async () => {
+    const f = fixture([plan(), draft, { passed: false, issues: [] }, plan(), draft, approved]);
+    expect((await f.request()).status).toBe(200);
+    expect(JSON.stringify(f.model.doGenerateCalls[4].prompt)).toContain("incomplete");
   });
 
   it.each([
@@ -235,5 +250,14 @@ describe("来源检查与有限返工", () => {
       expect(write.mock.calls.some(([event]) => event.event === "delta")).toBe(false);
     } finally { release?.(generated(approved)); }
     expect(await text).toContain("event: done");
+  });
+});
+
+describe("审查结果归一", () => {
+  it("有问题码就不通过并去重；无问题码时由 passed 决定", () => {
+    expect(normalizeReview({ passed: true, issues: ["incomplete", "incomplete"] })).toEqual(["incomplete"]);
+    expect(normalizeReview({ passed: true, issues: [] })).toEqual([]);
+    expect(normalizeReview({ passed: false, issues: [] })).toEqual(["incomplete"]);
+    expect(normalizeReview({ passed: false, issues: ["off_topic", "off_topic"] })).toEqual(["off_topic"]);
   });
 });

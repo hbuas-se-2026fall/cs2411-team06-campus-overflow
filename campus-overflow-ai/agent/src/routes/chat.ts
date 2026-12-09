@@ -248,7 +248,9 @@ const prepareRequest = async (
 ): Promise<z.infer<typeof CHAT_REQUEST_SCHEMA>> => {
   if (c.get("principal").role !== "admin") return data;
   const contexts = c.get("internalClient").privateContexts;
-  if (!contexts || !data.session_id) throw new Error("服务器会话未配置");
+  // 管理端私有时段上下文按需装配：该能力未配置或本次请求不带会话时按普通问答处理，
+  // 且不注入无法核对的浏览器记忆，避免把未校验记忆当成上下文。
+  if (!contexts || !data.session_id) return { ...data, browser_memory: [] };
   const memory = await contexts.memory(c.get("traceId"));
   const session = await contexts.session(data.session_id, c.get("traceId"));
   const filtered = (data.browser_memory ?? []).filter(text => memory.entries.some(item => item.content === text));
