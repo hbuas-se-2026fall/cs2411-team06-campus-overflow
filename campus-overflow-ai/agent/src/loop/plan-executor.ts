@@ -11,7 +11,7 @@ import { acquireInflight } from "./inflight-limiter.js";
 import type { PlanAudit } from "../observability/persistent-audit.js";
 import type { ToolExecutionContext, ToolRegistry } from "../tools/registry.js";
 import type { PlanList, PlanStep } from "../types/plan.js";
-import { INPUT_REF_ID, MAX_PLAN_STEPS, MAX_TOOL_CALLS } from "../types/plan.js";
+import { INPUT_REF_ID, MAX_PLAN_STEPS, MAX_TOOL_CALLS, sanitizeIdentifier } from "../types/plan.js";
 import { PlanBudgetError, type ToolCallBudget } from "./run-budget.js";
 
 export { PlanBudgetError } from "./run-budget.js";
@@ -133,6 +133,9 @@ export const validatePlan = (plan: PlanList, options: PlanValidationOptions): vo
   const seenStepIds = new Set<string>();
   const usedTools = new Set<string>();
   for (const step of plan.steps) {
+    // 防御性净化：计划也可能来自反序列化/返工通道，绕过 schema 的标识符净化时仍然能命中白名单。
+    step.stepId = sanitizeIdentifier(step.stepId);
+    step.toolName = sanitizeIdentifier(step.toolName);
     if (seenStepIds.has(step.stepId)) {
       throw new PlanValidationError(`步骤 ID 重复：${step.stepId}`);
     }

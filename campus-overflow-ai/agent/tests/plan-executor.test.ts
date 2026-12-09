@@ -14,6 +14,7 @@ import {
 } from "../src/loop/plan-executor";
 import { createToolRegistry, type AgentTool } from "../src/tools/registry";
 import type { PlanList } from "../src/types/plan";
+import { PlanListSchema } from "../src/types/plan";
 
 /** 测试工具：回显输入并构造可引用结果 */
 const makeEchoTool = (): AgentTool => ({
@@ -340,5 +341,31 @@ describe("受控计划执行（PlanList）", () => {
     expect(echo.execute).toHaveBeenCalledTimes(1);
     expect(result.failures.get("s1")).toBeInstanceOf(PlanExecutionError);
     expect(result.stepResults.get("s2")).toMatchObject({ items: expect.any(Array) });
+  });
+
+  it("工具名带零宽字符时按净化后的名字匹配白名单，不再判成未知工具", async () => {
+    const registry = createToolRegistry();
+    const echo = makeEchoTool();
+    registry.registerTool(echo);
+    // 真机复现：模型在工具名后附了 64 个零宽空格，白名单比对失败整轮报错
+    const dirtyName = `echo${"\u200B".repeat(64)}`;
+    const plan = planWith([
+      { stepId: "s1\u200B", objective: "带不可见字符的步骤", toolName: dirtyName, args: { keyword: "检索", limit: 1 } },
+    ]);
+
+    expect(() => validatePlan(plan, { registry })).not.toThrow();
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(echo.execute).toHaveBeenCalledTimes(1);
+    expect(result.stepResults.get("s1")).toMatchObject({ items: expect.any(Array) });
+  });
+
+  it("计划 schema 解析时即净化标识符中的不可见字符", () => {
+    const parsed = PlanListSchema.parse({
+      steps: [{ stepId: "s1\u200B", objective: "净化", toolName: "echo\u200B\uFEFF" }],
+    });
+    expect(parsed.steps[0]?.stepId).toBe("s1");
+    expect(parsed.steps[0]?.toolName).toBe("echo");
   });
 });

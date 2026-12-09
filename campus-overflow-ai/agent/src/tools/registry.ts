@@ -26,6 +26,12 @@ export interface AgentTool {
   riskLevel: RiskLevel;
   /** 入参 Zod schema：模型生成入参经 SDK 校验后进入 execute */
   inputSchema?: z.ZodType;
+  /**
+   * 对外声明给规划层的必填参数（可覆盖 schema 的 required）。
+   * 用于「运行时容忍缺参、但计划层必须写」的场景：schema 保持 optional 以免整轮失败，
+   * 规划提示仍按必填要求模型填写，避免模型因为看到 required 为空而漏写关键参数。
+   */
+  requiredArgs?: readonly string[];
   /** 工具实现；缺省表示仅登记元信息（如 T-15/T-17 预留位） */
   execute?: (input: unknown, context: ToolExecutionContext) => Promise<unknown>;
 }

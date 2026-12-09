@@ -47,14 +47,13 @@ export const buildToolListJson = (registry: ToolRegistry): string => {
   const tools = registry
     .listTools()
     .filter((tool) => tool.execute && tool.riskLevel === "low")
-    .map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      argsSchema: tool.inputSchema ? z.toJSONSchema(tool.inputSchema) : {},
-      // 显式列出必填字段：只给 JSON Schema 时模型常漏写 required 参数
-      required: tool.inputSchema
-        ? ((z.toJSONSchema(tool.inputSchema).required as string[] | undefined) ?? [])
-        : [],
-    }));
+    .map((tool) => {
+      const argsSchema = (tool.inputSchema ? z.toJSONSchema(tool.inputSchema) : {}) as Record<string, unknown>;
+      // 显式列出必填字段：只给 JSON Schema 时模型常漏写 required 参数。
+      // tool.requiredArgs 可覆盖 schema 的 required（运行时容忍缺参的工具仍要向计划层声明必填）。
+      const required = tool.requiredArgs
+        ?? ((argsSchema.required as string[] | undefined) ?? []);
+      return { name: tool.name, description: tool.description, argsSchema, required };
+    });
   return JSON.stringify(tools);
 };
