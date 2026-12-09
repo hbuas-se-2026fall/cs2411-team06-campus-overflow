@@ -74,13 +74,29 @@ async def sample_resources(pid: int, samples: list[dict]) -> None:
     if psutil is None:
         samples.append({"monitor_unavailable": "psutil-not-installed"})
         return
-    process = psutil.Process(pid)
-    process.cpu_percent(None)
+    root = psutil.Process(pid)
+    processes = {pid: root, **{
+        child.pid: child for child in root.children(recursive=True)
+    }}
+    for process in processes.values():
+        process.cpu_percent(None)
     while not STOP.is_set():
         try:
-            cpu = process.cpu_percent(None)
-            memory = process.memory_info().rss
-            threads = process.num_threads()
+            live = {}
+            for process in processes.values():
+                try:
+                    if process.is_running():
+                        live[process.pid] = process
+                except psutil.Error:
+                    pass
+            for child in root.children(recursive=True):
+                if child.pid not in processes:
+                    processes[child.pid] = child
+                    child.cpu_percent(None)
+                    live[child.pid] = child
+            cpu = sum(process.cpu_percent(None) for process in live.values())
+            memory = sum(process.memory_info().rss for process in live.values())
+            threads = sum(process.num_threads() for process in live.values())
             container = os.environ.get("MYSQL_CONTAINER_NAME", "").strip()
             if container:
                 docker = (await asyncio.to_thread(
@@ -96,6 +112,7 @@ async def sample_resources(pid: int, samples: list[dict]) -> None:
                 "backend_cpu_percent": cpu,
                 "backend_rss_bytes": memory,
                 "backend_threads": threads,
+                "backend_process_count": len(live),
                 "mysql_docker_stats": docker,
             })
         except (psutil.Error, subprocess.SubprocessError, OSError) as exc:
@@ -104,6 +121,25 @@ async def sample_resources(pid: int, samples: list[dict]) -> None:
             await asyncio.wait_for(STOP.wait(), timeout=15)
         except TimeoutError:
             pass
+
+
+def summarize_resources(samples: list[dict]) -> dict:
+    valid = [sample for sample in samples if "backend_cpu_percent" in sample]
+    if not valid:
+        return {"samples": 0, "monitor_available": False}
+    cpu = [sample["backend_cpu_percent"] for sample in valid]
+    rss = [sample["backend_rss_bytes"] for sample in valid]
+    return {
+        "samples": len(valid),
+        "monitor_available": True,
+        "process_count_max": max(sample["backend_process_count"] for sample in valid),
+        "cpu_percent_avg": round(sum(cpu) / len(cpu), 2),
+        "cpu_percent_max": round(max(cpu), 2),
+        "rss_bytes_start": rss[0],
+        "rss_bytes_end": rss[-1],
+        "rss_bytes_max": max(rss),
+        "rss_bytes_growth": rss[-1] - rss[0],
+    }
 
 
 async def run_phase(
@@ -236,6 +272,7 @@ async def run_phase(
             for endpoint, values in endpoint_latencies.items()
         },
         "resource_samples": resources,
+        "resource_summary": summarize_resources(resources),
         "stop_threshold_triggered": stopped_by_threshold,
     }
 
