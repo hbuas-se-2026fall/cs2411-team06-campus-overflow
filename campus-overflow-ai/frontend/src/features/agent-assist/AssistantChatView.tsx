@@ -18,6 +18,7 @@ import { ServerSessionImport } from "@/features/agent-chat/ServerSessionImport";
 import { LearningContextPicker, type LearningContext } from "@/features/agent-chat/LearningContextPicker";
 import { GovernanceReportPanel } from "@/features/admin/GovernanceReportPanel";
 import { RunStepList } from "./RunStepList";
+import { SandboxCards } from "./SandboxCards";
 
 const MESSAGE_MAX = 2000;
 
@@ -158,7 +159,6 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
     <RunStepList
       steps={steps}
       sending={sending}
-      sandbox={isAdmin ? sandboxes.data : null}
       idleHint={isAdmin
         ? "发出治理问题后，这里按本次任务的实际步骤逐条展开：拆解 → 检索 → 撰写 → 自检 → 下发。"
         : "发出问题后，这里按本次任务的实际步骤逐条展开。"}
@@ -216,6 +216,11 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           <h2 className="text-[15px] font-semibold text-ink">会话列表</h2>
           {sessionControls}
           <p className="text-[12px] text-ink-subtle">会话与个人记忆保存在服务器私人目录，和中台会话隔离。</p>
+          <RunStepList
+            steps={steps}
+            sending={sending}
+            idleHint="发出治理问题后，这次任务的实际步骤会在这里逐条展开。"
+          />
           <ServerSessionImport ownerId={userId} />
         </aside>
 
@@ -232,7 +237,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           </div>
           <h2 className="text-[13px] font-semibold text-ink">对话记录</h2>
           {messageList}
-          {stepPanel}
+          <SandboxCards sandbox={sandboxes.data} />
           {notices}
           {composer}
         </section>

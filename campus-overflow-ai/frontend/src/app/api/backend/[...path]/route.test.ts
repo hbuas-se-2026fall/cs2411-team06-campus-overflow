@@ -6,7 +6,7 @@ vi.mock("@/shared/utils/server-me-cache", () => ({
   invalidateServerMe: cacheMocks.invalidateServerMe,
 }));
 
-import { POST } from "./route";
+import { DELETE, POST } from "./route";
 
 // 测试密码：运行时生成（避免源码硬编码凭据）
 const TEST_PASSWORD = `Aa1!${crypto.randomUUID().slice(0, 8)}`;
@@ -19,6 +19,20 @@ afterEach(() => {
 });
 
 describe("BFF /api/backend/**", () => {
+  it("删除私人会话时白名单透传 If-Match，避免后端版本号校验失败", async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      Response.json({ code: 200, data: null, message: "ok" }));
+    vi.stubGlobal("fetch", fetchMock);
+    await DELETE(
+      new Request("http://localhost:3000/api/backend/api/governance/private-context/sessions/abc", {
+        method: "DELETE", headers: { "if-match": "7" },
+      }),
+      context(["api", "governance", "private-context", "sessions", "abc"]),
+    );
+    const forwarded = new Headers(fetchMock.mock.calls[0][1]?.headers);
+    expect(forwarded.get("if-match")).toBe("7");
+  });
+
   it("登录成功写入 HttpOnly Cookie，且响应体不回传 token", async () => {
     vi.stubGlobal(
       "fetch",

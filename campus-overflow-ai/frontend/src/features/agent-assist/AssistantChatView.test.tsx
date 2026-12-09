@@ -40,7 +40,11 @@ vi.mock("@/features/agent-chat/useServerChat", () => ({
 
 vi.mock("@/api/agent-sandboxes", () => ({
   fetchAgentSandboxes: vi.fn(async () => ({
-    items: [{ key: "database-test", name: "测试数据库沙箱", purpose: "验证并发与迁移", boundary: "本机回环", mode: "manual" }],
+    items: [
+      { key: "database-test", name: "测试数据库沙箱", purpose: "验证并发与迁移", boundary: "本机回环", mode: "manual" },
+      { key: "router-agent-1", name: "ROUTER AGENT1", purpose: "治理路由沙箱", boundary: "只读", mode: "manual" },
+      { key: "mul-agent-5", name: "MUL AGENT5", purpose: "多智能体协作沙箱", boundary: "请求级只读工具", mode: "manual" },
+    ],
     online_probe: false,
   })),
 }));
@@ -119,15 +123,16 @@ describe("AssistantChatView AI 课程助手", () => {
     expect(screen.queryByRole("button", { name: "展开治理工单报告" })).toBeNull();
   });
 
-  it("运行步骤与沙箱挂在对话区：管理端按任务逐步展开，教学助手不显示沙箱", async () => {
+  it("步骤清单在管理端左侧逐条展开，沙箱卡片留在对话区底部", async () => {
     mocks.me.role = "admin";
     mocks.serverFlow.steps = [
       { id: "plan", label: "拆解问题", detail: "1 个检索步骤", status: "done" },
       { id: "a1-s1", label: "检索课程教材", detail: "searchKnowledge", status: "running" },
     ];
     const admin = render(<AssistantChatView />);
-    // 沙箱是治理助手的隔离运行环境，只在管理端出现
-    expect(await screen.findByText("测试数据库沙箱")).toBeInTheDocument();
+    // 步骤清单挂在左侧会话栏，右侧对话区底部是沙箱实例卡片
+    expect(await screen.findByText("ROUTER AGENT1")).toBeInTheDocument();
+    expect(screen.getByText("MUL AGENT5")).toBeInTheDocument();
     expect(screen.getByText("拆解问题")).toBeInTheDocument();
     // 摘要行与步骤行都会出现同一个动作名
     expect(screen.getAllByText("检索课程教材").length).toBeGreaterThan(0);
@@ -139,7 +144,7 @@ describe("AssistantChatView AI 课程助手", () => {
     mocks.serverFlow.steps = [];
     render(<AssistantChatView mode="teacher" />);
     expect(await screen.findByLabelText("运行步骤")).toBeInTheDocument();
-    expect(screen.queryByText("测试数据库沙箱")).toBeNull();
+    expect(screen.queryByText("ROUTER AGENT1")).toBeNull();
   });
 
   it("点击加号创建独立会话，可以切回原会话且历史按账号保存", async () => {
