@@ -46,6 +46,12 @@ export const toErrorResponse = (error: unknown): { status: 400 | 401 | 403 | 408
   if (error instanceof ModelNotConfiguredError) return { status: 500, message: error.message };
   if (error instanceof ModelCompletionError) return { status: 500, message: error.message };
   if (error instanceof SelfCheckError) return { status: 500, message: "生成结果未通过自检，请重试" };
+  // 未归类异常只留脱敏诊断：没有这条日志时前端只能看到「Agent 处理失败」，无法定位
+  console.error(JSON.stringify({
+    event: "agent_error_unmapped",
+    reason: (error instanceof Error ? `${error.name}: ${error.message}` : String(error))
+      .replace(/\s+/g, " ").slice(0, 300),
+  }));
   return { status: 500, message: "Agent 处理失败，请稍后重试" };
 };
 
