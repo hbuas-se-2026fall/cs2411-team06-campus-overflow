@@ -6,6 +6,7 @@ import type { AgentEnvironment, UserClientFactory } from "../auth/request-contex
 import { createLanguageModel, ModelNotConfiguredError } from "../config.js";
 import { InternalApiError } from "../internal-client.js";
 import { SelfCheckError } from "../loop/self-check.js";
+import { ReviewFailure } from "../loop/source-check.js";
 import { ModelCompletionError } from "../loop/model-completion.js";
 import { RunStoppedError } from "../loop/abort.js";
 import { RepairBudgetError } from "../loop/repair-budget.js";
@@ -45,7 +46,18 @@ export const toErrorResponse = (error: unknown): { status: 400 | 401 | 403 | 408
   if (error instanceof TaskRouterError) return { status: 400, message: error.message };
   if (error instanceof ModelNotConfiguredError) return { status: 500, message: error.message };
   if (error instanceof ModelCompletionError) return { status: 500, message: error.message };
-  if (error instanceof SelfCheckError) return { status: 500, message: "生成结果未通过自检，请重试" };
+  if (error instanceof ReviewFailure) {
+    // 自检不通过只回笼统文案给用户，但要留下是哪类问题，否则无法区分「引用越界」和「模型乱答」
+    console.error(JSON.stringify({ event: "agent_review_rejected", issues: error.issues.join(",") }));
+    return { status: 500, message: "生成结果未通过自检，请重试" };
+  }
+  if (error instanceof SelfCheckError) {
+    console.error(JSON.stringify({
+      event: "agent_self_check_failed",
+      reason: error.message.replace(/\s+/g, " ").slice(0, 300),
+    }));
+    return { status: 500, message: "生成结果未通过自检，请重试" };
+  }
   // 未归类异常只留脱敏诊断：没有这条日志时前端只能看到「Agent 处理失败」，无法定位
   console.error(JSON.stringify({
     event: "agent_error_unmapped",

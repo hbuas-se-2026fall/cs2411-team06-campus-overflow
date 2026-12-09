@@ -20,7 +20,8 @@ export const runReviewed = async (options: {
     try {
       const output = validateOutput(options.kind, await options.produce(feedback), options.run.evidence.snapshot());
       checkSignal(options.run.signal);
-      const review = await generateStructured({ model: options.model, signal: options.run.signal, maxRetries: 0,
+      // 审查调用本身偶发结构不合规（模型漏字段/多字段），给一次重试比整轮 500 更划算
+      const review = await generateStructured({ model: options.model, signal: options.run.signal, maxRetries: 1,
         schema: ReviewSchema, system: REVIEW_SYSTEM,
         prompt: JSON.stringify({ task: options.kind, input: options.input, output, evidence: options.run.evidence.snapshot() }) });
       if (!review.passed) throw new ReviewFailure(review.issues);
