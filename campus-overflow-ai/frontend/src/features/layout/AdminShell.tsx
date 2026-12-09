@@ -1,7 +1,5 @@
 import { Suspense, type ReactNode } from "react";
 
-import { GovernanceAssistantDrawer } from "@/features/admin/GovernanceAssistantDrawer";
-
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
 
@@ -11,8 +9,8 @@ import { AdminTopbar } from "./AdminTopbar";
  * bareContent：公开 / 角色中性页面（(student) 路由组）自带 <main> 与内边距，
  * 那里只借管理端的侧栏与顶栏，内容区不再套一层 <main>，避免嵌套主地标与双重留白。
  *
- * 右侧挂治理助手抽屉：收起态是一条竖排导轨（入口常驻、带待审数），展开后占约 1/4 视宽，
- * 内容区随之被压缩而不是被浮层盖住——审核队列里的工单卡片可以直接拖进抽屉。
+ * 治理助手是独立模块（/admin/agent/assistant），它的右手工单面板挂在模块内部，
+ * 外壳不再常驻抽屉——否则每个管理页都会被压掉 1/4 宽度。
  */
 export function AdminShell({
   children,
@@ -39,7 +37,6 @@ export function AdminShell({
             <main className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-6">{children}</main>
           )}
         </div>
-        <GovernanceAssistantDrawer />
       </div>
     </div>
   );

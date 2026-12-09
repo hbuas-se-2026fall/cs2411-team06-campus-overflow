@@ -1,13 +1,12 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { AgentLoopGovernanceView } from "./AgentLoopGovernanceView";
-import { OPEN_DRAWER_EVENT } from "./drawerEvent";
 
 afterEach(cleanup);
 
-// 沙箱（运行环境）与运行记录都在右侧治理助手抽屉里，
-// 本页只保留治理闭环与 dry-run 语义，不再重复展示环境/运行列表。
+// 沙箱（运行环境）与运行记录都不再挂在本页：运行记录是独立页，
+// 治理工单在「治理助手」模块里，本页只保留治理闭环与 dry-run 语义。
 describe("AgentLoopGovernanceView", () => {
   it("渲染治理闭环各阶段", () => {
     render(<AgentLoopGovernanceView />);
@@ -29,14 +28,8 @@ describe("AgentLoopGovernanceView", () => {
     expect(screen.queryByText("最近 Agent 运行")).toBeNull();
   });
 
-  it("「查看运行记录」改为打开抽屉的运行页签", () => {
+  it("「查看运行记录」是独立页面入口，不再依赖已移除的抽屉事件", () => {
     render(<AgentLoopGovernanceView />);
-    const handle = vi.fn();
-    const listener = handle as unknown as EventListener;
-    window.addEventListener(OPEN_DRAWER_EVENT, listener);
-    fireEvent.click(screen.getByRole("button", { name: "查看运行记录" }));
-    window.removeEventListener(OPEN_DRAWER_EVENT, listener);
-    expect(handle).toHaveBeenCalledTimes(1);
-    expect((handle.mock.calls[0][0] as CustomEvent).detail).toEqual({ tab: "runs" });
+    expect(screen.getByRole("link", { name: "查看运行记录" }).getAttribute("href")).toBe("/admin/agent/runs");
   });
 });

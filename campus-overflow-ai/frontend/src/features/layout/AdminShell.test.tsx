@@ -95,9 +95,11 @@ describe("AdminSidebar 菜单渲染", () => {
     );
     // 运行记录挪进抽屉，不再占侧栏
     expect(screen.queryByRole("link", { name: "Agent 运行" })).toBeNull();
-    // 治理助手是按钮（点开右侧抽屉），不是页面链接
-    expect(screen.queryByRole("link", { name: "治理助手" })).toBeNull();
-    expect(screen.getByRole("button", { name: "治理助手" })).toBeTruthy();
+    // 治理助手是独立模块页面（模块内自带右侧工单报告面板），侧栏是普通链接
+    expect(screen.getByRole("link", { name: "治理助手" }).getAttribute("href")).toBe(
+      "/admin/agent/assistant",
+    );
+    expect(screen.queryByRole("button", { name: "治理助手" })).toBeNull();
   });
 
   it("当前路由对应菜单高亮（aria-current）", () => {
@@ -142,10 +144,10 @@ describe("activeAdminMenuItem（最长前缀优先）", () => {
     expect(activeAdminMenuItem("/admin/agent/runs/42")?.key).toBe("agent-loop");
   });
 
-  it("/admin 查询参数区分总览与助手面板", () => {
+  it("治理助手是独立路由，查询参数不再改变选中项", () => {
     expect(activeAdminMenuItem("/admin")?.key).toBe("overview");
-    expect(activeAdminMenuItem("/admin", "assistant")?.key).toBe("agent-assistant");
-    // runs 面板已并入抽屉，不再高亮任何菜单项
+    expect(activeAdminMenuItem("/admin/agent/assistant")?.key).toBe("agent-assistant");
+    expect(activeAdminMenuItem("/admin", "assistant")).toBeNull();
     expect(activeAdminMenuItem("/admin", "runs")).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import { useServerChat } from "@/features/agent-chat/useServerChat";
 import type { SessionMessage } from "@/features/agent-chat/browser-sessions";
 import { ServerSessionImport } from "@/features/agent-chat/ServerSessionImport";
 import { LearningContextPicker, type LearningContext } from "@/features/agent-chat/LearningContextPicker";
-import { AdminReviewPanel } from "./AdminReviewPanel";
+import { GovernanceReportPanel } from "@/features/admin/GovernanceReportPanel";
 
 const MESSAGE_MAX = 2000;
 
@@ -119,10 +119,10 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
 
   return (
     <div className={isAdmin
-      ? "grid w-full gap-4 xl:grid-cols-[220px_minmax(0,1fr)_280px]"
+      ? "flex w-full items-start gap-4"
       : "mx-auto flex w-full max-w-[860px] flex-col gap-4 px-4 py-6 sm:px-8"}>
       {isAdmin ? (
-        <aside aria-label="会话列表" className="order-2 rounded-lg border border-line bg-canvas p-3 xl:order-1">
+        <aside aria-label="会话列表" className="w-[220px] shrink-0 rounded-lg border border-line bg-canvas p-3">
           <h2 className="mb-3 text-[15px] font-semibold text-ink">会话列表</h2>
           {sessionControls}
           <p className="mt-3 text-[12px] text-ink-subtle">会话与个人记忆保存在服务器私人目录，和中台会话隔离。</p>
@@ -130,7 +130,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         </aside>
       ) : null}
 
-      <section className={`${isAdmin ? "order-1 xl:order-2 " : ""}flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-canvas p-4`}>
+      <section className={`${isAdmin ? "min-w-0 flex-1 " : ""}flex flex-col gap-4 rounded-lg border border-line bg-canvas p-4`}>
         <div>
           <h1 className="text-[22px] font-semibold text-ink">
             {isAdmin ? "治理助手" : role === "teacher" ? "教学助手" : "AI 课程助手"}
@@ -215,11 +215,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         </div>
       </section>
 
-      {isAdmin ? (
-        <aside aria-label="待审核工单" className="order-3 rounded-lg border border-line bg-canvas p-3">
-          <AdminReviewPanel onUseCase={prefillPrompt} />
-        </aside>
-      ) : null}
+      {isAdmin ? <GovernanceReportPanel onUseCase={prefillPrompt} /> : null}
     </div>
   );
 }

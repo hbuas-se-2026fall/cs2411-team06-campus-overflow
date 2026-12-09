@@ -1,11 +1,11 @@
 "use client";
 
 // Agent Loop 治理：只讲治理闭环与 dry-run 语义。
-// 沙箱（治理助手 / 连接池的运行环境）与 Agent 运行记录都在右侧治理助手抽屉里，
+// 运行记录在「Agent 运行」页，沙箱环境在治理助手模块的工单报告面板里，
 // 这里不再重复做成说明表单或状态列表。
-import { Card } from "@/shared/components";
+import Link from "next/link";
 
-import { OPEN_DRAWER_EVENT } from "./drawerEvent";
+import { Card } from "@/shared/components";
 
 const LOOP_STAGES = [
   ["观察与发现", "读取内容与当前版本"],
@@ -25,16 +25,15 @@ export function AgentLoopGovernanceView() {
           <h2 className="text-[22px] font-semibold text-ink">Agent Loop 治理</h2>
           <p className="mt-2 max-w-[72ch] text-[13px] leading-relaxed text-ink-muted">
             模型只负责观察、规划和提出建议；高风险动作必须经过人工审批，并由业务后端复核后执行。
-            运行记录与沙箱环境在右侧「治理助手」抽屉的「运行」「环境」页签。
+            运行记录见「Agent 运行」，治理工单与批量处置在「治理助手」页面右侧面板。
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent(OPEN_DRAWER_EVENT, { detail: { tab: "runs" } }))}
+        <Link
+          href="/admin/agent/runs"
           className="co-focusable rounded-md border border-line bg-canvas px-3 py-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
         >
           查看运行记录
-        </button>
+        </Link>
       </div>
 
       <Card className="p-5">

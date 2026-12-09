@@ -39,6 +39,10 @@ vi.mock("@/features/agent-chat/useServerChat", () => ({
 
 vi.mock("@/api/governance", () => ({
   fetchModerationCases: mocks.fetchModerationCases,
+  fetchAdminOverview: vi.fn(async () => ({
+    users: 47, today_questions: 50, pending_cases: 1, agent_proposed_cases: 0, pending_appeals: 0,
+  })),
+  resolveModerationCase: vi.fn(),
 }));
 
 // 课程条常驻渲染：课程列表与知识库概况都要隔离，否则失败态会插入额外 role="alert"
@@ -89,27 +93,22 @@ const flush = async (times = 20) => {
 };
 
 describe("AssistantChatView AI 课程助手", () => {
-  it("管理员显示会话、对话和待审核工单三栏；学生不显示审核栏", async () => {
+  it("管理员显示会话、对话与右侧治理工单面板；学生不显示面板", async () => {
     mocks.me.role = "admin";
 
     const admin = render(<AssistantChatView />);
     expect(await screen.findByText("会话列表")).toBeInTheDocument();
     expect(screen.getByText("对话记录")).toBeInTheDocument();
-    expect(screen.getByText("待审核工单")).toBeInTheDocument();
-    const conversation = screen.getByText("对话记录").closest("section");
-    const sessionsPanel = screen.getByRole("complementary", { name: "会话列表" });
-    const reviewPanel = screen.getByRole("complementary", { name: "待审核工单" });
-    expect(conversation).toHaveClass("order-1", "xl:order-2");
-    expect(sessionsPanel).toHaveClass("order-2", "xl:order-1");
-    expect(reviewPanel).toHaveClass("order-3");
-    fireEvent.click(await screen.findByRole("button", { name: "交给 AI 分析" }));
+    // 面板默认收起为导轨（入口常驻），展开后才渲染工单卡片
+    fireEvent.click(screen.getByRole("button", { name: "展开治理工单报告" }));
+    fireEvent.click(await screen.findByRole("button", { name: "带入对话" }));
     expect((screen.getByLabelText("消息输入") as HTMLTextAreaElement).value).toContain("工单 #9");
     expect(mocks.send).not.toHaveBeenCalled();
     admin.unmount();
 
     mocks.me.role = "student";
     render(<AssistantChatView />);
-    expect(screen.queryByText("待审核工单")).toBeNull();
+    expect(screen.queryByRole("button", { name: "展开治理工单报告" })).toBeNull();
   });
 
   it("点击加号创建独立会话，可以切回原会话且历史按账号保存", async () => {
