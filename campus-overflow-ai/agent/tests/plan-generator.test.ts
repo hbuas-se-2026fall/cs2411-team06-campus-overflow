@@ -32,6 +32,15 @@ describe("计划字段别名归一", () => {
     expect(plan.steps[0]).toMatchObject({ stepId: "s3", objective: "读取课程", toolName: "listCourses" });
   });
 
+  it("objective 的近义别名与纯数字步骤号同样归一", () => {
+    const plan = PlanListSchema.parse(normalizePlanWire({
+      steps: [{ id: 2, task: "检索教材", name: "searchKnowledge", params: { query: "线程" } }],
+    }));
+    expect(plan.steps[0]).toMatchObject({
+      stepId: "s2", objective: "检索教材", toolName: "searchKnowledge", args: { query: "线程" },
+    });
+  });
+
   it("两种字段名都缺失时由契约给出字段路径错误", () => {
     expect(() => PlanListSchema.parse(normalizePlanWire({
       steps: [{ objective: "检索", tool_name: "searchQuestions" }],
