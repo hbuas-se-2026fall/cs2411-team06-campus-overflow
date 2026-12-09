@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -393,12 +394,24 @@ class ApiError(RuntimeError):
         self.payload = payload
 
 
+# 直连目标站点：脚本跑在本机时系统代理常把请求带偏（并给出误导性的上游错误），
+# 这里固定不走代理；需要代理时用环境变量把目标主机加入 NO_PROXY。
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+MAX_ATTEMPTS = 4
+# BFF 的登录态 Cookie 名按端口区分（co_token_3000 等），这里只按前缀识别
+TOKEN_COOKIE_HINT = "co_token"
+COOKIE_PREFIX = "ck:"
+
+
 class Api:
     """极简 JSON 客户端；只依赖标准库，便于在服务器上直接运行。"""
 
-    def __init__(self, base_url: str) -> None:
+    def __init__(self, base_url: str, api_prefix: str = "", pace_ms: int = 150) -> None:
         self.base_url = base_url.rstrip("/")
+        self.api_prefix = api_prefix.rstrip("/")
+        self.pace = max(0, pace_ms) / 1000
         self._tokens: dict[str, str] = {}
+        self._last_cookies: list[str] = []
 
     def call(
         self,
@@ -409,18 +422,52 @@ class Api:
         token: str | None = None,
         allow: tuple[int, ...] = (200,),
     ) -> dict:
+        """带退避重试的调用：连续提交上百个请求时，链路偶发掐连接不该中断整个播种。"""
+        last: Exception | None = None
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            try:
+                return self._call_once(method, path, body=body, token=token, allow=allow)
+            except (urllib.error.URLError, ConnectionResetError, TimeoutError) as error:
+                last = error
+                if attempt == MAX_ATTEMPTS:
+                    break
+                time.sleep(0.5 * attempt)
+        raise RuntimeError(
+            f"请求失败（已重试 {MAX_ATTEMPTS} 次）：{method} "
+            f"{self.base_url}{self.api_prefix}{path}：{last}"
+        )
+
+    def _call_once(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: dict | None,
+        token: str | None,
+        allow: tuple[int, ...],
+    ) -> dict:
         data = None if body is None else json.dumps(body).encode("utf-8")
-        request = urllib.request.Request(f"{self.base_url}{path}", data=data, method=method)
+        if self.pace:
+            # 连续不带间隔地灌上百个请求会被链路直接掐掉（表现为 DNS/连接重置）
+            time.sleep(self.pace)
+        url = f"{self.base_url}{self.api_prefix}{path}"
+        request = urllib.request.Request(url, data=data, method=method)
         if data is not None:
             request.add_header("content-type", "application/json")
         if token:
-            request.add_header("authorization", f"Bearer {token}")
+            # 「ck:」前缀表示走前端 BFF 时拿到的 HttpOnly Cookie（BFF 不回传 access_token）
+            if token.startswith(COOKIE_PREFIX):
+                request.add_header("cookie", token[len(COOKIE_PREFIX):])
+            else:
+                request.add_header("authorization", f"Bearer {token}")
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with _OPENER.open(request, timeout=30) as response:
                 status = response.status
+                self._last_cookies = response.headers.get_all("Set-Cookie") or []
                 raw = response.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as error:
             status = error.code
+            self._last_cookies = error.headers.get_all("Set-Cookie") or [] if error.headers else []
             raw = error.read().decode("utf-8", "replace")
         payload: dict = {}
         if raw.strip():
@@ -453,18 +500,43 @@ class Api:
         )
         token = str((payload.get("data") or {}).get("access_token") or "")
         if not token:
-            raise RuntimeError(f"登录未返回 token：{account}")
+            # 走 BFF 时 token 只在 Set-Cookie 里（HttpOnly），后续请求用 Cookie 认证
+            cookie = self._token_cookie()
+            if cookie:
+                token = f"{COOKIE_PREFIX}{cookie}"
+        if not token:
+            raise RuntimeError(f"登录未返回凭据：{account}（{payload.get('message')}）")
         self._tokens[account] = token
         return token
 
+    def _token_cookie(self) -> str | None:
+        for raw in self._last_cookies:
+            pair = raw.split(";", 1)[0].strip()
+            name = pair.split("=", 1)[0]
+            if name.startswith(TOKEN_COOKIE_HINT) and "=" in pair:
+                return pair
+        return None
 
-def username_set(engine: Engine) -> set[str]:
+
+def username_set(engine: Engine | None) -> set[str] | None:
+    """能连库时返回已存在用户名；只在 HTTP 上操作时返回 None（改为逐次尝试注册）。"""
+    if engine is None:
+        return None
     with engine.connect() as conn:
         return {row[0] for row in conn.execute(text("select username from users"))}
 
 
-def promote_teachers(engine: Engine, dry_run: bool) -> None:
+PROMOTE_SQL = (
+    "update users set role = 'teacher' where username in ('" + "','".join(TEACHERS) + "');"
+)
+
+
+def promote_teachers(engine: Engine | None, dry_run: bool) -> None:
     """注册接口固定产出学生，教师角色在这里一次性修正。"""
+    if engine is None:
+        print("未连接数据库，跳过角色修正。若教师账号是本次新建的，请在库上执行：")
+        print(f"  {PROMOTE_SQL}")
+        return
     if dry_run:
         print(f"[dry-run] 将把 {len(TEACHERS)} 个账号角色改为 teacher：{', '.join(TEACHERS)}")
         return
@@ -488,8 +560,24 @@ def course_ids(engine: Engine) -> dict[str, int]:
         return {row[1]: int(row[0]) for row in conn.execute(text("select id, code from courses"))}
 
 
-def ensure_courses(api: Api, engine: Engine, password: str, dry_run: bool) -> dict[str, int]:
-    existing = course_ids(engine)
+def all_course_ids(api: Api, password: str) -> dict[str, int]:
+    """无库时的现状读取：课程列表接口返回全站课程（含编码），任一登录用户可读。"""
+    token = api.login(STUDENTS[0], password)
+    payload = api.call("GET", "/api/courses?page_size=100", token=token)
+    items = (payload.get("data") or {}).get("items") or []
+    return {str(item["code"]): int(item["id"]) for item in items}
+
+
+def ensure_courses(
+    api: Api, engine: Engine | None, password: str, dry_run: bool
+) -> dict[str, int]:
+    if engine is not None:
+        existing: dict[str, int] = course_ids(engine)
+    elif dry_run:
+        existing = {}
+    else:
+        # 编码全局唯一，先按全站课程去重，避免重复创建触发 400
+        existing = all_course_ids(api, password)
     created: list[str] = []
     for spec in COURSES:
         if spec.code in existing:
@@ -513,7 +601,7 @@ def ensure_courses(api: Api, engine: Engine, password: str, dry_run: bool) -> di
     if created:
         print(f"新建课程 {len(created)} 门：{', '.join(created)}")
     # 已有课程（如首发时用管理员创建的数据结构）把负责教师补齐，避免列表页显示异常
-    if not dry_run:
+    if engine is not None and not dry_run:
         with engine.begin() as conn:
             for spec in COURSES:
                 conn.execute(
@@ -593,15 +681,38 @@ def _user_id(api: Api, username: str, token: str) -> int:
     return int((payload.get("data") or {})["id"])
 
 
+def existing_question_titles(api: Api, course_id: int, token: str) -> set[str]:
+    """无库时按课程拉一次现有问题标题，用于幂等去重。"""
+    payload = api.call(
+        "GET", f"/api/questions?course_id={course_id}&page_size=100", token=token
+    )
+    items = (payload.get("data") or {}).get("items") or []
+    return {str(item["title"]) for item in items}
+
+
 def ensure_questions(
-    api: Api, engine: Engine, ids: dict[str, int], enrolled: dict[str, list[str]], password: str,
+    api: Api,
+    engine: Engine | None,
+    ids: dict[str, int],
+    enrolled: dict[str, list[str]],
+    password: str,
     dry_run: bool,
 ) -> int:
-    with engine.connect() as conn:
-        existing = {
-            (int(row[0]), str(row[1]))
-            for row in conn.execute(text("select course_id, title from questions"))
-        }
+    if engine is not None:
+        with engine.connect() as conn:
+            existing = {
+                (int(row[0]), str(row[1]))
+                for row in conn.execute(text("select course_id, title from questions"))
+            }
+    else:
+        existing = set()
+        if not dry_run:
+            for code, course_id in ids.items():
+                authors = enrolled.get(code) or list(STUDENTS)
+                token = api.login(authors[0], password)
+                existing |= {(course_id, title) for title in existing_question_titles(
+                    api, course_id, token
+                )}
     created = 0
     for code, items in QUESTION_BANK.items():
         course_id = ids[code]
@@ -624,7 +735,10 @@ def ensure_questions(
     return created
 
 
-def report(engine: Engine) -> None:
+def report(engine: Engine | None, api: Api, password: str) -> None:
+    if engine is None:
+        report_via_api(api, password)
+        return
     with engine.connect() as conn:
         users = dict(conn.execute(text("select role, count(*) from users group by role")).all())
         courses = conn.execute(text("select count(*) from courses")).scalar_one()
@@ -647,6 +761,20 @@ def report(engine: Engine) -> None:
         print(f"  {name}：{count} 条问题")
 
 
+def report_via_api(api: Api, password: str) -> None:
+    """没有库权限时的只读汇总：课程列表自带成员数与问题数。"""
+    token = api.login(STUDENTS[0], password)
+    payload = api.call("GET", "/api/courses?page_size=100", token=token)
+    items = (payload.get("data") or {}).get("items") or []
+    print("—— 当前数据（接口口径）——")
+    print(f"课程 {len(items)} 门")
+    for item in items:
+        print(
+            f"  {item.get('name')}（{item.get('code')}｜{item.get('teacher_name')}）："
+            f"成员 {item.get('member_count')} 人，问题 {item.get('question_count')} 条"
+        )
+
+
 def resolve_password(cli_value: str | None) -> str:
     if cli_value:
         return cli_value
@@ -661,24 +789,48 @@ def resolve_password(cli_value: str | None) -> str:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="播种演示数据（可重复执行）")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="后端地址")
+    parser.add_argument(
+        "--api-prefix",
+        default="",
+        help="走前端 BFF 时填 /api/backend（直连后端留空）",
+    )
+    parser.add_argument(
+        "--pace-ms", type=int, default=150, help="每个请求之间的间隔毫秒数（默认 150）"
+    )
     parser.add_argument("--password", default=None, help="演示账号统一密码")
     parser.add_argument("--dry-run", action="store_true", help="只打印计划，不写数据")
+    parser.add_argument(
+        "--no-db",
+        action="store_true",
+        help="不连数据库：只能跑在 HTTP 上，教师角色修正需在库上单独执行（脚本会打印 SQL）",
+    )
+    parser.add_argument(
+        "--stop-after-register",
+        action="store_true",
+        help="只注册账号后退出；无库模式建教师时先跑一次，改完角色再跑完整流程",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     password = resolve_password(args.password)
-    engine = create_engine(settings.database_url, future=True)
-    api = Api(args.base_url)
+    engine = None if args.no_db else create_engine(settings.database_url, future=True)
+    api = Api(args.base_url, args.api_prefix, args.pace_ms)
 
     known = username_set(engine)
-    missing_teachers = [name for name in TEACHERS if name not in known]
-    missing_students = [name for name in STUDENTS if name not in known]
-    print(f"待注册：教师 {len(missing_teachers)} 个，学生 {len(missing_students)} 个")
+    if known is None:
+        print("未连接数据库：账号按「全部尝试注册」处理，重复注册的 400 视为已存在")
+        candidates = [*TEACHERS, *STUDENTS]
+    else:
+        candidates = [name for name in (*TEACHERS, *STUDENTS) if name not in known]
+    print(f"待注册账号 {len(candidates)} 个")
     if not args.dry_run:
-        for name in (*missing_teachers, *missing_students):
+        for name in candidates:
             api.register(name, password)
+    if args.stop_after_register:
+        promote_teachers(engine, args.dry_run)
+        return 0
     promote_teachers(engine, args.dry_run)
 
     ids = ensure_courses(api, engine, password, args.dry_run)
@@ -689,7 +841,7 @@ def main(argv: list[str] | None = None) -> int:
     enrolled = ensure_memberships(api, ids, password, args.dry_run)
     ensure_assistants(api, ids, password, args.dry_run)
     ensure_questions(api, engine, ids, enrolled, password, args.dry_run)
-    report(engine)
+    report(engine, api, password)
     return 0
 
 
