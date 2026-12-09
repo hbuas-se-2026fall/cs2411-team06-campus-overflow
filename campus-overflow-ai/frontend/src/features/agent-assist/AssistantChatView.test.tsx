@@ -133,10 +133,10 @@ describe("AssistantChatView AI 课程助手", () => {
     // 步骤清单挂在左侧会话栏，右侧对话区底部是沙箱实例卡片
     expect(await screen.findByText("ROUTER AGENT1")).toBeInTheDocument();
     expect(screen.getByText("MUL AGENT5")).toBeInTheDocument();
-    expect(screen.getByText("拆解问题")).toBeInTheDocument();
+    expect(screen.getAllByText("拆解问题").length).toBeGreaterThan(0);
     // 摘要行与步骤行都会出现同一个动作名
     expect(screen.getAllByText("检索课程教材").length).toBeGreaterThan(0);
-    expect(screen.getByText("searchKnowledge")).toBeInTheDocument();
+    expect(screen.getAllByText("searchKnowledge").length).toBeGreaterThan(0);
     expect(screen.getAllByText("进行中").length).toBeGreaterThan(0);
     admin.unmount();
 

@@ -234,6 +234,13 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           <div className="lg:hidden">
             <h2 className="mb-2 text-[13px] font-semibold text-ink">会话列表</h2>
             {sessionControls}
+            <div className="mt-3">
+              <RunStepList
+                steps={steps}
+                sending={sending}
+                idleHint="发出治理问题后，这次任务的实际步骤会在这里逐条展开。"
+              />
+            </div>
           </div>
           <h2 className="text-[13px] font-semibold text-ink">对话记录</h2>
           {messageList}
