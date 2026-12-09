@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     # MySQL 连接（同步 SQLAlchemy + PyMySQL）
     database_url: str = "mysql+pymysql://root:root@localhost:3306/campus_overflow?charset=utf8mb4"
     # 连接池（ADR-012）：单 worker 容量；多 worker 总量 = workers × (pool_size + max_overflow)
-    db_pool_size: int = 8
-    db_pool_max_overflow: int = 8
+    db_pool_size: int = 10
+    db_pool_max_overflow: int = 10
     db_pool_timeout: float = 5.0
     db_pool_recycle: int = 1800
 

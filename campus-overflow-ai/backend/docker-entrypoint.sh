@@ -31,8 +31,8 @@ def memory_gb() -> int:
     return 1
 
 
-pool_per_worker = int(os.environ.get("BACKEND_DB_POOL_SIZE", "8")) \
-    + int(os.environ.get("BACKEND_DB_POOL_MAX_OVERFLOW", "8"))
+pool_per_worker = int(os.environ.get("BACKEND_DB_POOL_SIZE", "10")) \
+    + int(os.environ.get("BACKEND_DB_POOL_MAX_OVERFLOW", "10"))
 connection_budget = int(os.environ.get("DB_CONNECTION_BUDGET", "100"))
 max_workers = int(os.environ.get("WORKER_MAX", "0"))
 print(compute_workers(cpu_count(), memory_gb(), pool_per_worker, connection_budget, max_workers))
