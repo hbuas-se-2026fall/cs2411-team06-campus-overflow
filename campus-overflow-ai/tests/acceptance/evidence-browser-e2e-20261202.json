@@ -1,0 +1,387 @@
+{
+  "base": "http://127.0.0.1:3001",
+  "browser": "Microsoft Edge headless",
+  "total": 42,
+  "passed": 42,
+  "failed": 0,
+  "results": [
+    {
+      "kind": "anonymous-guard",
+      "name": "/assistant",
+      "passed": true,
+      "finalPath": "/auth/login?returnTo=%2Fassistant"
+    },
+    {
+      "kind": "anonymous-guard",
+      "name": "/me",
+      "passed": true,
+      "finalPath": "/auth/login?returnTo=%2Fme"
+    },
+    {
+      "kind": "anonymous-guard",
+      "name": "/notifications",
+      "passed": true,
+      "finalPath": "/auth/login?returnTo=%2Fnotifications"
+    },
+    {
+      "kind": "anonymous-guard",
+      "name": "/admin",
+      "passed": true,
+      "finalPath": "/auth/login?returnTo=%2Fadmin"
+    },
+    {
+      "kind": "login",
+      "name": "student",
+      "passed": true,
+      "finalPath": "http://127.0.0.1:3001/"
+    },
+    {
+      "kind": "student",
+      "name": "home seeded content",
+      "passed": true,
+      "title": "CampusOverflow AI",
+      "bodyLength": 1748,
+      "overflow": false
+    },
+    {
+      "kind": "student",
+      "name": "click nav to courses",
+      "passed": true,
+      "finalPath": "http://127.0.0.1:3001/courses"
+    },
+    {
+      "kind": "student-route",
+      "name": "/courses",
+      "passed": true,
+      "finalPath": "/courses",
+      "title": "CampusOverflow AI",
+      "bodyLength": 541,
+      "bodyText": "CampusOverflow\n问题广场\n课程\n榜单\n搜索记录\n通知\n＋ 提问\nacceptance_student_a\n退出\n课程\n全部学期\n2025 秋\n2026 春\n2026 秋\n2027 春\n2027 秋\n[ACCEPTANCE-SEED] 验收课程 01\nACC-TEST-01\n·\n授课：acceptance_teacher_a\n成员数\n6 成员\n问题数\n334 问题\n[ACCEPTANCE-SEED] 验收课程 02\nACC-TEST-02\n·\n授课：acceptance_teacher_a\n成员数\n5 成员\n问题数\n333 问题\n[ACCEPTANCE-SEED] 验收课程 03\nACC-TEST-03\n·\n授课：acceptance_teacher_b\n成员数\n6 成员\n问题数\n333 问题\n[ACCEPTANCE-SEED] API course\nACC-API-1796196455\n·\n授课：acceptance_teacher_a\n成员数\n0 成员\n问题数\n0 问题\n[ACCEPTANCE-SEED] API course\nACC-API-1796202446\n·\n授课：acceptance_teacher_a\n成员数\n0 成员\n问题数\n0 问题",
+      "overflow": false
+    },
+    {
+      "kind": "student-route",
+      "name": "/courses/2",
+      "passed": true,
+      "finalPath": "/courses/2",
+      "title": "CampusOverflow AI",
+      "bodyLength": 3154,
+      "bodyText": "CampusOverflow\n问题广场\n课程\n榜单\n搜索记录\n通知\n＋ 提问\nacceptance_student_a\n退出\n课程列表/[ACCEPTANCE-SEED] 验收课程 02\n[ACCEPTANCE-SEED] 验收课程 02\n\nACC-TEST-02\n·\n授课：acceptance_teacher_a\n·\n2026-FALL\n\n[ACCEPTANCE-SEED] updated\n\n我要提问\n退出课程\n课程问答\n最新\n热门\n只看未解决\n[ACCEPTANCE-SEED] Q-0001 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_b\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n4 回答\n浏览数\n140 浏览\n[ACCEPTANCE-SEED] Q-0004 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_e\n·\n15 小时前\n操作系统\n票数\n0 票\n回答数\n1 回答\n浏览数\n134 浏览\n[ACCEPTANCE-SEED] Q-0007 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_h\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n1 回答\n浏览数\n132 浏览\n[ACCEPTANCE-SEED] Q-0010 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_c\n·\n15 小时前\n操作系统\n票数\n0 票\n回答数\n1 回答\n浏览数\n135 浏览\n[ACCEPTANCE-SEED] Q-0013 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_f\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n1 回答\n浏览数\n139 浏览\n[ACCEPTANCE-SEED] Q-0016 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_a\n·\n15 小时前\n操作系统\n票数\n0 票\n回答数\n1 回答\n浏览数\n141 浏览\n[ACCEPTANCE-SEED] Q-0019 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_d\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n1 回答\n浏览数\n144 浏览\n[ACCEPTANCE-SEED] Q-0022 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_g\n·\n15 小时前\n操作系统\n票数\n0 票\n回答数\n0 回答\n浏览数\n22 浏览\n[ACCEPTANCE-SEED] Q-0025 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_b\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n0 回答\n浏览数\n0 浏览\n[ACCEPTANCE-SEED] Q-0028 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_e\n·\n15 小时前\n操作系统\n票数\n0 票\n回答数\n0 回答\n浏览数\n3 浏览\n[ACCEPTANCE-SEED] Q-0031 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_h\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n0 回答\n浏览数\n6 浏览\n[ACCEPTANCE-SEED] Q-0034 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_c\n·\n15 小时前\n操作系统\n票数\n0 票\n回答数\n0 回答\n浏览数\n9 浏览\n[ACCEPTANCE-SEED] Q-0037 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_f\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n0 回答\n浏览数\n12 浏览\n[ACCEPTANCE-SEED] Q-0040 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_a\n·\n15 小时前\n操作系统\n票数\n0 ",
+      "overflow": false
+    },
+    {
+      "kind": "student-route",
+      "name": "/questions/2",
+      "passed": true,
+      "finalPath": "/questions/2",
+      "title": "CampusOverflow AI",
+      "bodyLength": 918,
+      "bodyText": "CampusOverflow\n问题广场\n课程\n榜单\n搜索记录\n通知\n＋ 提问\nacceptance_student_a\n退出\n问题广场\n/\n[ACCEPTANCE-SEED] 验收课程 02\n[ACCEPTANCE-SEED] Q-0001 并发与功能验收问题\n未解决\nacceptance_student_b\n·\n15 小时前\n·\n141 浏览\n数据结构\n▲\n0\n▼\n\n[ACCEPTANCE-SEED] 合成问题 0001。用于分页、搜索、详情、课程权限和 100 并发验收。\n\n4 个回答\n最新\n票数\n已采纳优先\n▲\n0\n▼\nacceptance_student_b\n·\n13 小时前\n\n[ACCEPTANCE-SEED] API answer\n\n评论\n▲\n0\n▼\nacceptance_student_c\n·\n15 小时前\n\n[ACCEPTANCE-SEED] side effect answer 1796196479\n\n评论\n▲\n0\n▼\nacceptance_student_b\n·\n15 小时前\n\n[ACCEPTANCE-SEED] API answer\n\n评论\n▲\n0\n▼\nacceptance_student_c\n·\n15 小时前\n\n[ACCEPTANCE-SEED] 回答 01\n\n评论\n写回答\n发布回答\n2 条评论\nacceptance_student_a\n·\n15 小时前\n回复\n删除\n\n[ACCEPTANCE-SEED] API comment\n\nacceptance_student_a\n·\n13 小时前\n回复\n删除\n\n[ACCEPTANCE-SEED] API comment\n\n写评论\n发表评论\n提问者\nacceptance_student_b\n相关问题\n[ACCEPTANCE-SEED] Q-0007 并发与功能验收问题\n[ACCEPTANCE-SEED] Q-0013 并发与功能验收问题\n[ACCEPTANCE-SEED] Q-0019 并发与功能验收问题\n[ACCEPTANCE-SEED] Q-0025 并发与功能验收问题\n[ACCEPTANCE-SEED] Q-0031 并发与功能验收问题",
+      "overflow": false
+    },
+    {
+      "kind": "student-route",
+      "name": "/assistant",
+      "passed": true,
+      "finalPath": "/assistant",
+      "title": "AI 课程助手 · CampusOverflow",
+      "bodyLength": 212,
+      "bodyText": "CampusOverflow\n问题广场\n课程\n榜单\n搜索记录\n通知\n＋ 提问\nacceptance_student_a\n退出\nAI 课程助手\n\n回答由 AI 生成、仅作学习参考；在个人中心保存个人记忆后，回答会参考你的偏好。\n\n＋ 新会话\n新会话\n清空当前会话\n\n会话保存在此浏览器，按账号隔离；新会话不复制旧历史。\n\n选择课程与匿名学习反馈（可选）\n对话记录\n输入课程问题开始对话，例如：帮我梳理死锁的四个必要条件。\n发送",
+      "overflow": false
+    },
+    {
+      "kind": "student-route",
+      "name": "/notifications",
+      "passed": true,
+      "finalPath": "/notifications",
+      "title": "CampusOverflow AI",
+      "bodyLength": 174,
+      "bodyText": "CampusOverflow\n问题广场\n课程\n榜单\n搜索记录\n通知\n＋ 提问\nacceptance_student_a\n退出\n通知中心\n全部\n未读\n全部已读\n💬\n[ACCEPTANCE-SEED] 已读通知\n被回答 · 15 小时前\n💬\n[ACCEPTANCE-SEED] 未读通知\n被回答 · 15 小时前\n\n共 2 条\n\n上一页\n1\n下一页",
+      "overflow": false
+    },
+    {
+      "kind": "student-route",
+      "name": "/rankings",
+      "passed": true,
+      "finalPath": "/rankings",
+      "title": "CampusOverflow AI",
+      "bodyLength": 138,
+      "bodyText": "CampusOverflow\n问题广场\n课程\n榜单\n搜索记录\n通知\n＋ 提问\nacceptance_student_a\n退出\n排行榜\n周榜\n月榜\n课程榜\n名次\t用户\t声望值\t提问数\t回答数\t采纳率\n1\t\na\nacceptance_student_a\n学生\n\t5\t125\t0\t—",
+      "overflow": false
+    },
+    {
+      "kind": "student-route",
+      "name": "/search?q=acceptance",
+      "passed": true,
+      "finalPath": "/search?q=acceptance",
+      "title": "CampusOverflow AI",
+      "bodyLength": 2145,
+      "bodyText": "CampusOverflow\n问题广场\n课程\n榜单\n搜索记录\n通知\n＋ 提问\nacceptance_student_a\n退出\n搜索记录\n搜索\n＋\n提问\n全部课程\n[ACCEPTANCE-SEED] 验收课程 01（ACC-TEST-01）\n[ACCEPTANCE-SEED] 验收课程 02（ACC-TEST-02）\n[ACCEPTANCE-SEED] 验收课程 03（ACC-TEST-03）\n[ACCEPTANCE-SEED] API course（ACC-API-1796196455）\n[ACCEPTANCE-SEED] API course（ACC-API-1796202446）\n全部标签\n最新\n热门\n全部\n未解决\n全部时间\n24 小时内\n7 天内\n30 天内\n相关课程共 5 门查看全部课程\n[ACCEPTANCE-SEED] 验收课程 01\nACC-TEST-01\n·\n授课：acceptance_teacher_a\n成员数\n6 成员\n问题数\n334 问题\n[ACCEPTANCE-SEED] 验收课程 02\nACC-TEST-02\n·\n授课：acceptance_teacher_a\n成员数\n5 成员\n问题数\n333 问题\n[ACCEPTANCE-SEED] 验收课程 03\nACC-TEST-03\n·\n授课：acceptance_teacher_b\n成员数\n6 成员\n问题数\n333 问题\n[ACCEPTANCE-SEED] API course\nACC-API-1796196455\n·\n授课：acceptance_teacher_a\n成员数\n0 成员\n问题数\n0 问题\n[ACCEPTANCE-SEED] API course\nACC-API-1796202446\n·\n授课：acceptance_teacher_a\n成员数\n0 成员\n问题数\n0 问题\n相关标签\n[ACCEPTANCE-SEED] 自定义标签\n[ACCEPTANCE-SEED] Q-0000 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 01\n·\nacceptance_student_a\n·\n15 小时前\n算法\n票数\n1 票\n回答数\n1 回答\n浏览数\n128 浏览\n[ACCEPTANCE-SEED] Q-0001 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_b\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n4 回答\n浏览数\n141 浏览\n[ACCEPTANCE-SEED] Q-0002 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 03\n·\nacceptance_student_c\n·\n15 小时前\n数据库\n票数\n0 票\n回答数\n1 回答\n浏览数\n128 浏览\n[ACCEPTANCE-SEED] Q-0003 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 01\n·\nacceptance_student_d\n·\n15 小时前\n网络\n票数\n0 票\n回答数\n1 回答\n浏览数\n129 浏览\n[ACCEPTANCE-SEED] Q-0004 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_e\n·\n15 小时前\n操作系统\n票数\n0 票\n回答数\n1 回答\n浏览数\n134 浏览\n[ACCEPTANCE-SEED] Q-0005 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 03\n·\nacceptance_student_f\n·\n15 小时前\n[ACCEPTANCE-SEED] 自定义标签\n票数\n0 票\n回答数\n1 回答\n浏览数\n132 浏览\n[ACCEPTANCE-SEED] Q-0006 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 01\n·\nacceptance_student_g\n·\n15 小时前\n算法\n票数\n0 票\n回答数\n1 回答\n浏览数\n134 浏览\n[ACCEPTANCE-SEED] Q-0007 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 02\n·\nacceptance_student_h\n·\n15 小时前\n数据结构\n票数\n0 票\n回答数\n1 回答\n浏览数\n132 浏览\n[ACCEPTANCE-SEED] Q-0008 并发与功能验收问题\n未解决\n[ACCEPTANCE-SEED] 验收课程 03\n·\nacceptance_student_a\n·\n15 小时前\n数据库\n票数\n0 票\n回答数\n1 回答\n浏览数\n134 浏览\n[ACCEPTANC",
+      "overflow": false
+    },
+    {
+      "kind": "student-guard",
+      "name": "/admin -> /403",
+      "passed": true,
+      "finalPath": "/403"
+    },
+    {
+      "kind": "student-guard",
+      "name": "/teacher denied",
+      "passed": true,
+      "finalPath": "/teacher"
+    },
+    {
+      "kind": "login",
+      "name": "teacher",
+      "passed": true,
+      "finalPath": "http://127.0.0.1:3001/teacher"
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher",
+      "passed": true,
+      "finalPath": "/teacher",
+      "title": "教师工作台 · CampusOverflow",
+      "bodyLength": 346,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n教师工作台\n4\n我的课程\n→\n—\n待处理工单\n→\n—\n待审核问题\n→\n0\n我的回答\n→\n工单区\n待处理\n历史\n\n教师端工单接口尚未开放\n\n治理接口当前仅管理员可调；教师端队列待课程范围接口开放后展示。\n\n动态调课信息\n\n暂无调课通知\n\n助教板块 · 认证审核\n\n研究生提交助教认证申请后在此审核；通过后立即赋予助教能力位（学生端出现助教板块），驳回后该用户可重新申请。\n\n待审核\n已通过\n已驳回\na\nacceptance_student_a\n学生\n申请于 7 小时前\n驳回\n通过\na\nacceptance_assistant_pending\n学生\n申请于 15 小时前\n驳回\n通过\n上一页\n1\n下一页",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/courses",
+      "passed": true,
+      "finalPath": "/teacher/courses",
+      "title": "我的课程 · CampusOverflow",
+      "bodyLength": 317,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n我的课程\n＋ 新建课程\n[ACCEPTANCE-SEED] 验收课程 01\n\nACC-TEST-01\n·\n6 成员\n·\n334 问题\n\n课程管理\n[ACCEPTANCE-SEED] 验收课程 02\n\nACC-TEST-02\n·\n5 成员\n·\n333 问题\n\n课程管理\n[ACCEPTANCE-SEED] API course\n\nACC-API-1796196455\n·\n0 成员\n·\n0 问题\n\n课程管理\n[ACCEPTANCE-SEED] API course\n\nACC-API-1796202446\n·\n0 成员\n·\n0 问题\n\n课程管理",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/courses/2",
+      "passed": true,
+      "finalPath": "/teacher/courses/2",
+      "title": "课程管理 · CampusOverflow",
+      "bodyLength": 968,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n我的课程/[ACCEPTANCE-SEED] 验收课程 02\n[ACCEPTANCE-SEED] 验收课程 02\n\nACC-TEST-02\n·\n授课：acceptance_teacher_a\n·\n2026-FALL\n\n回答经验审核\n可信标签\nAgent 班级助手\n知识树与周报\n编辑课程\n跨端查看\n删除课程\n问题\n成员\n标签\n设置\n[ACCEPTANCE-SEED] Q-0001 并发与功能验收问题\n\n提问者 · acceptance_student_b\n4 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0004 并发与功能验收问题\n\n提问者 · acceptance_student_e\n1 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0007 并发与功能验收问题\n\n提问者 · acceptance_student_h\n1 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0010 并发与功能验收问题\n\n提问者 · acceptance_student_c\n1 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0013 并发与功能验收问题\n\n提问者 · acceptance_student_f\n1 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0016 并发与功能验收问题\n\n提问者 · acceptance_student_a\n1 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0019 并发与功能验收问题\n\n提问者 · acceptance_student_d\n1 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0022 并发与功能验收问题\n\n提问者 · acceptance_student_g\n0 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0025 并发与功能验收问题\n\n提问者 · acceptance_student_b\n0 回答\n\n隐藏内容\n[ACCEPTANCE-SEED] Q-0028 并发与功能验收问题\n\n提问者 · acceptance_student_e\n0 回答\n\n隐藏内容\n上一页\n1\n2\n…\n34\n下一页",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/courses/2/trusted-tags",
+      "passed": true,
+      "finalPath": "/teacher/courses/2/trusted-tags",
+      "title": "CampusOverflow AI",
+      "bodyLength": 125,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n课程可信标签\n\n仅选择已有标签，并明确教师维护或教材来源。普通自定义标签不会自动进入知识目录与匿名学习反馈。\n\n选择已有标签\n教师维护\n教材来源\n确认纳入词表",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/courses/2/knowledge",
+      "passed": true,
+      "finalPath": "/teacher/courses/2/knowledge",
+      "title": "知识树与教学周报 · CampusOverflow",
+      "bodyLength": 253,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n课程知识树\n\n知识点按二叉搜索树组织（左小右大）；学生对本树可见。AI 建议与手动新增均需教师确认后写入。\n\n新增\n从教材大纲建树（AI 分析）\n分析大纲\n教学计划\n加入\n[ACCEPTANCE-SEED] API plan\n删除\n[ACCEPTANCE-SEED] API plan\n删除\n教学周报\n\n系统每周一自动对比近 7 天学生提问与知识树生成；仅您可见。CSV 导出不含学生身份与会话信息。\n\n暂无周报。",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/courses/2/experiences",
+      "passed": true,
+      "finalPath": "/teacher/courses/2/experiences",
+      "title": "回答流程经验 · CampusOverflow",
+      "bodyLength": 113,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n回答流程经验\n\nAgent 提交建议，由本课程负责教师或管理员确认后发布。已发布经验供本课程回答参考，可随时撤回。\n\n暂无回答经验建议",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/courses/2/class-changes",
+      "passed": true,
+      "finalPath": "/teacher/courses/2/class-changes",
+      "title": "CampusOverflow AI",
+      "bodyLength": 68,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n\n请从 Agent 提供的变更申请链接进入。",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/assistant",
+      "passed": true,
+      "finalPath": "/teacher/assistant",
+      "title": "教学助手 · CampusOverflow",
+      "bodyLength": 192,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n教学助手\n\n回答由 AI 生成、仅作学习参考；在个人中心保存个人记忆后，回答会参考你的偏好。\n\n＋ 新会话\n新会话\n清空当前会话\n\n会话保存在此浏览器，按账号隔离；新会话不复制旧历史。\n\n选择课程与匿名学习反馈（可选）\n对话记录\n输入课程问题开始对话，例如：帮我梳理死锁的四个必要条件。\n发送",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/moderation",
+      "passed": true,
+      "finalPath": "/teacher/moderation",
+      "title": "工单处理 · CampusOverflow",
+      "bodyLength": 147,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n工单处理\n待处理\n已处理\n课程\n全部课程\n\n教师端工单接口尚未开放\n\n治理接口已实现，但当前仅管理员可调；教师端队列待课程范围接口开放后展示。\n\n工单详情\n\n处置动作与来源内容预览待教师端工单接口开放。",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-route",
+      "name": "/teacher/certify",
+      "passed": true,
+      "finalPath": "/teacher/certify",
+      "title": "优质内容认证 · CampusOverflow",
+      "bodyLength": 370,
+      "bodyText": "← 返回学生端\n教师端\n教学助手\na\nacceptance_teacher_a\n教师\n退出\n优质内容认证\n\n选择你任教的课程 → 打开一道问题 → 在回答上点「认证优质内容」。 认证只影响展示（会打上「优质内容」标记），不影响采纳与问题状态。\n\n说明：候选回答列表需后端提供「按课程列出回答」接口，当前按「课程 → 问题 → 回答」逐步进入。\n\n[ACCEPTANCE-SEED] 验收课程 01（ACC-TEST-01）\n[ACCEPTANCE-SEED] 验收课程 02（ACC-TEST-02）\n[ACCEPTANCE-SEED] API course（ACC-API-1796196455）\n[ACCEPTANCE-SEED] API course（ACC-API-1796202446）\n\n先选择一门课程，下面会显示它的问答列表。",
+      "overflow": false
+    },
+    {
+      "kind": "teacher-guard",
+      "name": "teacher_b cannot manage teacher_a course",
+      "passed": true,
+      "finalPath": "/teacher/courses/2",
+      "bodyLength": 125
+    },
+    {
+      "kind": "login",
+      "name": "admin",
+      "passed": true,
+      "finalPath": "http://127.0.0.1:3001/admin"
+    },
+    {
+      "kind": "admin-click",
+      "name": "教学管理 stays in admin",
+      "passed": true,
+      "finalPath": "http://127.0.0.1:3001/admin/courses"
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin",
+      "passed": true,
+      "finalPath": "/admin",
+      "title": "CampusOverflow AI",
+      "bodyLength": 481,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n治理总览\na\nacceptance_admin\n管理员\n退出\n治理总览\n14\n注册用户\n→\n928\n今日新增问题\n→\n1\n待审工单\n→\n0\n待审批\n→\n2\n申诉待处理\n→\n快捷入口\n用户治理\n检索用户、封禁与解禁\n→\n课程治理\n查看与管理全站课程\n→\n审核队列\n处理人工举报与 AI 发起的工单\n→\n审批中心\n确认或驳回处置工单\n→\nAgent Loop 治理\n查看治理闭环、dry-run 与隔离沙箱\n→\nMCP 调用审计\n检索外部 MCP 调用与拒绝记录\n→\n外部 MCP 接入\n查看脱敏配置与高风险调用入口\n→\n工作流 Skill\n编辑、发布、启停与回滚治理路径\n→\n运行设置\n控制计划内只读步骤并行\n→\nAgent 运行\n查看运行记录与调用链\n→\n最近事件\n\n暂无治理事件\n\n接入审计日志后，这里将展示封禁、解禁、处置与申诉动作的时间线。",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/courses",
+      "passed": true,
+      "finalPath": "/admin/courses",
+      "title": "CampusOverflow AI",
+      "bodyLength": 584,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n课程管理\na\nacceptance_admin\n管理员\n退出\n课程管理\n搜索课程\n搜索\n学期\n全部\n2025 秋\n2026 春\n2026 秋\n2027 春\n2027 秋\n名称\t课程编码\t授课教师\t学期\t状态\t问题数\t操作\n[ACCEPTANCE-SEED] 验收课程 01\tACC-TEST-01\tacceptance_teacher_a\t—\t—\t334\t编辑\n[ACCEPTANCE-SEED] 验收课程 02\tACC-TEST-02\tacceptance_teacher_a\t—\t—\t333\t编辑\n[ACCEPTANCE-SEED] 验收课程 03\tACC-TEST-03\tacceptance_teacher_b\t—\t—\t333\t编辑\n[ACCEPTANCE-SEED] API course\tACC-API-1796196455\tacceptance_teacher_a\t—\t—\t0\t编辑\n[ACCEPTANCE-SEED] API course\tACC-API-1796202446\tacceptance_teacher_a\t—\t—\t0\t编辑",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/users",
+      "passed": true,
+      "finalPath": "/admin/users",
+      "title": "CampusOverflow AI",
+      "bodyLength": 712,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n用户管理\na\nacceptance_admin\n管理员\n退出\n用户管理\n搜索用户\n角色\n全部\n学生\n教师\n管理员\n状态\n全部\n正常\n已封禁\n用户\t角色\t状态\t声望\t注册时间\t操作\n\na\nacceptance_admin\n管理员\n\t管理员\t正常\t0\t2026-12-02\t管理员不可封禁\n\na\nacceptance_teacher_a\n教师\n\t教师\t正常\t0\t2026-12-02\t封禁\n\na\nacceptance_teacher_b\n教师\n\t教师\t正常\t0\t2026-12-02\t封禁\n\na\nacceptance_student_a\n学生\n\t学生\t正常\t5\t2026-12-02\t封禁\n\na\nacceptance_student_b\n学生\n\t学生\t正常\t0\t2026-12-02\t封禁\n\na\nacceptance_student_c\n学生\n\t学生\t正常\t0\t2026-12-02\t封禁\n\na\nacceptance_student_d\n学生\n\t学生\t正常\t0\t2026-12-02\t封禁\n\na\nacceptance_student_e\n学生\n\t学生\t正常\t0\t2026-12-02\t封禁\n\na\nacceptance_student_f\n学生\n\t学生\t正常\t0\t2026-12-02\t封禁\n\na\nacceptance_student_g\n学生\n\t学生\t正常\t0\t2026-12-02\t封禁\n上一页\n1\n2\n下一页",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/moderation/cases",
+      "passed": true,
+      "finalPath": "/admin/moderation/cases",
+      "title": "CampusOverflow AI",
+      "bodyLength": 285,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n审核队列\na\nacceptance_admin\n管理员\n退出\n审核队列\n预览治理动作并提交待审核申请\n来源\n全部来源\nAgent 发起\n管理员创建\n待处理\nAgent 已提议\n管理员通道\n已执行\n已拒绝\n编号\t目标\t风险\t来源\t原因\t状态\t操作\n#1\t问题 #3\tmid\t管理员\t[ACCEPTANCE-SEED] 待审核工单\t待处理\t处理\n\n共 1 条",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/moderation/appeals",
+      "passed": true,
+      "finalPath": "/admin/moderation/appeals",
+      "title": "CampusOverflow AI",
+      "bodyLength": 348,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n申诉处理\na\nacceptance_admin\n管理员\n退出\n申诉处理\n状态\n全部\n待处理\n已撤销处置\n已维持处置\n申诉人\t关联工单\t申诉理由\t提交时间\t状态\t操作\n用户 #4\t工单 #2\t[ACCEPTANCE-SEED] 申诉流程副作用核验，编号 1796196479，仅用于隔离验收。\t2026/12/2 07:28:00\t待处理\t复核\n用户 #5\t工单 #3\t[ACCEPTANCE-SEED] 待處理申訴\t2026/12/2 07:27:14\t待处理\t复核\n\n共 2 条",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/moderation/approvals",
+      "passed": true,
+      "finalPath": "/admin/moderation/approvals",
+      "title": "CampusOverflow AI",
+      "bodyLength": 222,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n审批中心\na\nacceptance_admin\n管理员\n退出\n审批中心\n待确认\n已处置\n#1 问题 #3\n[ACCEPTANCE-SEED] 待审核工单\n\n选择一个工单\n\n从左侧队列选择工单查看快照与处置；高风险动作需二次确认。",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/agent",
+      "passed": true,
+      "finalPath": "/admin/agent",
+      "title": "Agent Loop 治理 · CampusOverflow",
+      "bodyLength": 750,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\nAgent Loop 治理\na\nacceptance_admin\n管理员\n退出\nAgent Loop 治理\n\n模型只负责观察、规划和提出建议；高风险动作必须经过人工审批，并由业务后端复核后执行。\n\n查看全部运行\n治理闭环\n步骤 1\n\n观察与发现\n\n读取内容与当前版本\n\n步骤 2\n\n规划动作\n\n模型提出受控动作建议\n\n步骤 3\n\n人工审批\n\n逐项确认动作、参数与目标\n\n步骤 4\n\n受控执行\n\n后端复核后原子执行\n\n步骤 5\n\n重新观察\n\n读取执行后的真实状态\n\n步骤 6\n\n效果评估\n\n判断是否达到治理目标\n\n步骤 7\n\n终结或转人工\n\n完成、进入下一轮或交人工\n\n治理预演 dry-run\n只读预演\n\n复用人工审批前的目标状态与版本校验，只统计预计影响的问答与评论；不会创建工单、写审计或修改目标状态。\n\n版本不一致时拒绝继续；真正执行仍须人工审批，并由业务后端复核后完成。\n\n隔离沙箱\n\n当前未接入在线状态探测，以下仅展示管理员可见的手动验证环境。\n\n测试数据库沙箱\n本地手动启动\n\n验证 MySQL 并发、迁移、故障注入与 Workflow 状态边界\n\n隔离边界：仅使用本机回环与隔离测试卷，不承载真实业务数据\n\nMCP 隔离沙箱\n本地手动启动\n\n验证只读 MCP 工具与外部客户端接入边界\n\n隔离边界：非 root、只读根文件系统、无数据库凭证，仅允许本机回环访问\n\n最近 Agent 运行\n\n暂无 Agent 运行\n\n用户使用智能功能或后台巡检触发后，这里会展示最近运行。",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/agent/runs",
+      "passed": true,
+      "finalPath": "/admin?panel=runs",
+      "title": "CampusOverflow AI",
+      "bodyLength": 457,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n治理总览\na\nacceptance_admin\n管理员\n退出\nAgent 进程与运行记录\n\n逐条查看运行状态、任务类型、来源、失败原因与完整调用链。\n\n运行池\n实例 agent-0ecf09b4\ngov-1\n空闲\ngov-2\n空闲\ngov-3\n空闲\nqa-1\n空闲\nqa-2\n空闲\nqa-3\n空闲\nqa-4\n空闲\nqa-5\n空闲\n\n问答排队 0（最长 0 秒） · 治理排队 0（最长 0 秒）\n\n任务类型\n全部类型\n智能问答\n标签推荐\n相似问题\n风险扫描\n文档草稿\n大纲分析\n教学周报\n静默巡检\n审批请求\n全部\n运行中\n已成功\n已失败\n运行 ID\t任务类型\t归属用户\t来源\t状态\t摘要\t时间\t操作\n\n暂无运行记录\n\n当前筛选条件下没有 Agent 运行。用户使用智能功能或系统调度触发后此处展示。",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/agent/mcp",
+      "passed": true,
+      "finalPath": "/admin/agent/mcp",
+      "title": "MCP 调用审计 · CampusOverflow",
+      "bodyLength": 269,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\nMCP 调用审计\na\nacceptance_admin\n管理员\n退出\nMCP 调用审计\n\n仅展示脱敏参数、结果摘要与 trace，不展示外部凭证或业务原文。\n\n客户端\n工具\n调用结果\n全部结果\n成功\n失败\n拒绝\n未注册\n限流或校验拒绝\n筛选\n\n暂无 MCP 调用\n\n外部 MCP 工具被调用或拒绝后，脱敏审计会显示在这里。",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/agent/mcp/upstream",
+      "passed": true,
+      "finalPath": "/admin/agent/mcp/upstream",
+      "title": "外部 MCP 接入 · CampusOverflow",
+      "bodyLength": 265,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n外部 MCP 接入\na\nacceptance_admin\n管理员\n退出\n外部 MCP 接入\n\n配置由部署环境提供并脱敏展示；高风险工具只生成待确认工单，确认前不会执行。\n\n未配置外部 MCP Server\n\n在 Agent 部署环境配置 MCP_UPSTREAM_SERVERS 后，这里会显示脱敏服务与工具清单。",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/agent/settings",
+      "passed": true,
+      "finalPath": "/admin/agent/settings",
+      "title": "运行设置 · CampusOverflow",
+      "bodyLength": 275,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n运行设置\na\nacceptance_admin\n管理员\n退出\n运行设置\n\n控制 Agent 计划内无依赖只读步骤是否并行执行。默认关闭。\n\n计划内并行\n\n开启后仅并发行内无依赖的只读步骤；审批、写操作和失败传播规则不变。 当前为关闭状态。\n\nAgent 下一次配置刷新后生效，最长约 30 秒。 从未修改，使用默认关闭。\n\n当前已关闭",
+      "overflow": false
+    },
+    {
+      "kind": "admin-route",
+      "name": "/admin/agent/skills",
+      "passed": true,
+      "finalPath": "/admin/agent/skills",
+      "title": "工作流 Skill · CampusOverflow",
+      "bodyLength": 397,
+      "bodyText": "管理端\n\n治理总览\n用户管理\n课程管理\n教学管理\n审核队列\n审批中心\n申诉处理\nAgent Loop 治理\nMCP 调用审计\n外部 MCP 接入\n工作流 Skill\n运行设置\n治理助手\nAgent 运行\n管理端\n/\n工作流 Skill\na\nacceptance_admin\n管理员\n退出\n工作流 Skill\n\n管理可复用治理路径。草稿不会注入，发布并经开关启用后才会参与匹配。\n\n新建 Skill\n状态\n全部状态\n草稿\n已启用\n已停用\n已归档\n任务类型\n全部任务\nmoderation_scan\nmoderation_patrol\nsimilar_questions\nsuggest_tags\nknowledge_tree\ndoc_draft\nteaching_report\nchat\n课程 ID 筛选\n\n暂无 Skill\n\n创建草稿后，经过发布与启用才会进入受控注入候选。\n\n新建 Skill",
+      "overflow": false
+    }
+  ],
+  "consoleIssues": [],
+  "screenshots": {
+    "studentQuestion": "D:\\ChatGPT\\tmp\\campus-pw\\screenshots\\student-question-detail.png",
+    "teacherCourses": "D:\\ChatGPT\\tmp\\campus-pw\\screenshots\\teacher-courses.png",
+    "adminOverview": "D:\\ChatGPT\\tmp\\campus-pw\\screenshots\\admin-overview.png",
+    "adminSkills": "D:\\ChatGPT\\tmp\\campus-pw\\screenshots\\admin-agent-skills.png"
+  }
+}

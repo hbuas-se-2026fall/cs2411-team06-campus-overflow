@@ -3,6 +3,7 @@
 # 签名约定 D-7：入参只收基本类型；事务约定 D-8：写用例末尾显式 db.commit()。
 from datetime import datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.cache import TTLCache
@@ -107,6 +108,13 @@ def get_vote_score(db: Session, target_type: str, target_id: int) -> int:
 
 def get_public_content_counts(db: Session, user_id: int) -> PublicContentCounts:
     return repository.get_public_content_counts(db, user_id)
+
+
+def get_public_content_counts_by_user_ids(
+    db: Session, user_ids: list[int],
+) -> dict[int, PublicContentCounts]:
+    """跨模块公开函数：批量统计公开内容与采纳数据。"""
+    return repository.get_public_content_counts_by_user_ids(db, user_ids)
 
 
 def _is_truncated(title: str, body: str) -> bool:
@@ -250,6 +258,7 @@ def get_question_detail(
         body=question.body,
         course_id=question.course_id,
         course_name=course_names.get(question.course_id, ""),
+        author_id=question.author_id,
         author=names.get(question.author_id, ""),
         tags=tags,
         status=question.status,
@@ -656,7 +665,40 @@ def count_questions_by_course_ids(db: Session, course_ids: list[int]) -> dict[in
 
 
 def list_course_tags(db: Session, course_id: int) -> list[TagResponse]:
-    return repository.list_course_tags(db, course_id)
+    merged = {
+        tag.id: tag for tag in repository.list_course_tags(db, course_id)
+    }
+    for tag in repository.list_course_official_tags(db, course_id):
+        existing = merged.get(tag.id)
+        if existing is None or tag.question_count > existing.question_count:
+            merged[tag.id] = tag
+    return sorted(merged.values(), key=lambda tag: tag.id)
+
+
+def create_course_official_tag(
+    db: Session, user_id: int, role: str, course_id: int, name: str,
+) -> TagResponse:
+    """课程负责人或管理员创建官方标签；同一课程同名标签幂等。"""
+    course = courses_service.get_course(db, course_id)
+    courses_domain.ensure_can_manage(role, course.teacher_id, user_id)
+    cleaned = domain.normalize_tag_name(name)
+    existing = repository.get_tag_by_name(db, cleaned)
+    if existing is None:
+        existing = repository.create_tag(db, cleaned, domain.TAG_TYPE_COURSE)
+    elif existing.type != domain.TAG_TYPE_COURSE:
+        raise domain.TagNameInvalidError("同名标签已被其他类型占用")
+    try:
+        repository.create_course_official_tag(db, course_id, existing.id, user_id)
+    except IntegrityError:
+        db.rollback()
+        existing = repository.get_tag_by_name(db, cleaned)
+        if existing is None:
+            raise
+    db.commit()
+    for tag in list_course_tags(db, course_id):
+        if existing is not None and tag.id == existing.id:
+            return tag
+    raise domain.TagDetailNotFoundError()
 
 
 def list_course_activity_batch(
@@ -673,10 +715,12 @@ def list_course_activity_batch(
 
 
 def probe_moderation_target(
-    db: Session, target_type: str, target_id: int
+    db: Session, target_type: str, target_id: int, *, for_update: bool = False,
 ) -> str:
     """处置前探针：返回 ready / missing / deleted / hidden。"""
-    row = repository.moderation_get_target(db, target_type, target_id)
+    row = repository.moderation_get_target(
+        db, target_type, target_id, for_update=for_update,
+    )
     if row is None:
         return domain.MOD_TARGET_MISSING
     if row.deleted_at is not None:
@@ -711,6 +755,20 @@ def get_content_author(
     """
     row = repository.moderation_get_target(db, target_type, target_id)
     return row.author_id if row is not None else None
+
+
+def moderation_target_course_ids(
+    db: Session, target_refs: set[tuple[str, int]],
+) -> dict[tuple[str, int], int]:
+    """跨模块公开函数：批量解析治理目标课程范围。"""
+    return repository.moderation_target_course_ids(db, target_refs)
+
+
+def moderation_target_refs_by_courses(
+    db: Session, course_ids: list[int] | None,
+) -> dict[str, list[int]]:
+    """跨模块公开函数：课程范围内的治理目标 id；None 表示全部课程。"""
+    return repository.moderation_target_refs_by_courses(db, course_ids)
 
 
 def get_governance_impact(

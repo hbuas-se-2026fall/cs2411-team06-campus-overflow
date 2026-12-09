@@ -104,7 +104,7 @@ def update_course(
     """编辑课程：仅负责教师与管理员（E-06：他人课程教师 403）。"""
     course = service.update_course(
         db, current_user.role, current_user.id, course_id,
-        req.name, req.description, req.semester,
+        req.name, req.description, req.semester, req.status,
     )
     return ok(course.model_dump(), "课程更新成功")
 
@@ -150,6 +150,18 @@ def list_members(
         "page_size": page_size,
     }
     return ok(data)
+
+
+@courses_router.delete("/{course_id}/members/{user_id}")
+def remove_member(
+    course_id: int,
+    user_id: int,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """负责教师或管理员将成员移出课程。"""
+    service.remove_member(db, current_user.role, current_user.id, course_id, user_id)
+    return ok({"removed": True}, "成员已移出课程")
 
 
 # ---------- 知识树（KN-R01，Q-09④：师生可见） ----------

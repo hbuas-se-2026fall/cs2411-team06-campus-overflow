@@ -19,4 +19,7 @@ export interface PublicReputation {
   reputation_score: number;
   question_count: number;
   answer_count: number;
+  accepted_answer_count: number;
+  acceptance_rate: number;
+  week_delta: number;
 }

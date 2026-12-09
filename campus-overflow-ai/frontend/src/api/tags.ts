@@ -6,6 +6,14 @@ export function fetchTag(id: number) {
   return apiFetch<TagListItem>(`/tags/${id}`);
 }
 
+/** 负责教师或管理员创建课程官方标签（POST /api/courses/{id}/official-tags）。 */
+export function createCourseOfficialTag(courseId: number, name: string) {
+  return apiFetch<TagListItem>(`/courses/${courseId}/official-tags`, {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
 // 注意：后端 GET /api/tags 只支持 keyword 与 hot 两个参数（hot=true 已按绑定数取前 10），
 // 不要再传 limit 之类的参数——后端会静默忽略，属于死参数。
 export function listTags(params: { keyword?: string; hot?: boolean } = {}) {

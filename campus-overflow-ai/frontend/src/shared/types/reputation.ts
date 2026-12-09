@@ -26,6 +26,9 @@ export interface PublicReputation {
   reputation_score: number;
   question_count: number;
   answer_count: number;
+  accepted_answer_count: number;
+  acceptance_rate: number;
+  week_delta: number;
 }
 
 // 榜单条目（GET /reputation/rank）：无名次字段，名次由前端按顺序计算
@@ -33,6 +36,10 @@ export interface RankingEntry {
   user_id: number;
   username: string;
   score: number;
+  question_count: number;
+  answer_count: number;
+  accepted_answer_count: number;
+  acceptance_rate: number;
 }
 
 export interface RankResult {

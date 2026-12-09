@@ -501,6 +501,23 @@ class ModerationCaseListItem(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TeacherModerationCaseItem(ModerationCaseListItem):
+    """教师课程范围工单列表条目，附目标课程用于筛选和跳转。"""
+
+    course_id: int
+    course_name: str
+
+
+class TeacherCaseCreateRequest(BaseModel):
+    """教师对本人课程内可见内容发起处置工单。"""
+
+    model_config = {"extra": "forbid"}
+
+    target_type: Literal["question", "answer", "comment"]
+    target_id: int = Field(ge=1)
+    reason: str = Field("教师课程范围处置", min_length=1, max_length=500)
+
+
 # ---------- 决策更新（T-16 扩展） ----------
 
 class DecisionUpdateRequest(BaseModel):
@@ -595,6 +612,27 @@ class AppealOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class RecentGovernanceEventOut(BaseModel):
+    """管理端总览时间线；只暴露动作、目标标识与追踪键，不返回正文或理由。"""
+
+    id: str
+    event_type: Literal[
+        "ban",
+        "unban",
+        "case_resolved",
+        "appeal_submitted",
+        "appeal_accepted",
+        "appeal_rejected",
+    ]
+    title: str
+    summary: str
+    target_type: str
+    target_id: int
+    actor_id: int | None = None
+    trace_id: str | None = None
+    created_at: datetime
 
 
 # ---------- 观测与审计（T-16-A，US-18/C-08） ----------

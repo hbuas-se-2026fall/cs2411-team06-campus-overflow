@@ -13,17 +13,33 @@ const port = socket.address().port;
 await new Promise(resolve => socket.close(resolve));
 const base = `http://127.0.0.1:${port}`;
 const nitro = await createNitro({ dev: true, buildDir: ".nitro-dev-smoke", workflow: { dirs: ["src/workflows"], dashboard: false } });
+let devBuildError;
+const devBuildFinished = new Promise((resolve) => {
+  const timer = setTimeout(() => resolve("timeout"), 120_000);
+  const finish = (result) => {
+    clearTimeout(timer);
+    resolve(result);
+  };
+  nitro.hooks.hook("dev:reload", () => finish("ready"));
+  nitro.hooks.hook("dev:error", (cause) => {
+    devBuildError = cause;
+    finish("error");
+  });
+});
 try {
   await prepare(nitro);
   const dev = createDevServer(nitro);
   dev.listen({ port, hostname: "127.0.0.1" });
   await build(nitro);
+  const buildResult = await devBuildFinished;
+  assert.notEqual(buildResult, "timeout", "Nitro dev build did not finish");
+  assert.notEqual(buildResult, "error", "Nitro dev build failed");
   let isReady = false;
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    try { isReady = (await fetch(`${base}/health`, { signal: AbortSignal.timeout(1000) })).ok; }
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try { isReady = (await fetch(`${base}/health`, { signal: AbortSignal.timeout(5000) })).ok; }
     catch { /* 有限等待开发worker完成编译。 */ }
     if (isReady) break;
-    await delay(100);
+    await delay(500);
   }
   assert.ok(isReady, "Nitro dev health not ready");
   assert.equal((await fetch(`${base}/agent/health`)).status, 200);

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.modules.identity import domain
 from app.modules.identity.models import LoginThrottle, User, UserStatusAudit
 from app.modules.identity.schemas import (
+    RecentUserStatusEvent,
     ReputationRankItemInternal,
     UserAuthInternal,
     UserResponse,
@@ -82,6 +83,34 @@ def list_admin_ids(db: Session) -> list[int]:
     """全部管理员 ID（治理通知收件人：工单创建提醒，T-15-C）。"""
     rows = db.query(User.id).filter(User.role == "admin").order_by(User.id.asc()).all()
     return [row[0] for row in rows]
+
+
+def list_recent_status_events(
+    db: Session, limit: int,
+) -> list[RecentUserStatusEvent]:
+    """最近封禁审计摘要；只选取时间线所需列，不读取原因字段。"""
+    rows = (
+        db.query(
+            UserStatusAudit.id,
+            UserStatusAudit.actor_id,
+            UserStatusAudit.target_user_id,
+            UserStatusAudit.action,
+            UserStatusAudit.created_at,
+        )
+        .order_by(UserStatusAudit.created_at.desc(), UserStatusAudit.id.desc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        RecentUserStatusEvent(
+            id=row.id,
+            actor_id=row.actor_id,
+            target_user_id=row.target_user_id,
+            action=row.action,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
 
 
 def adjust_user_reputation(db: Session, user_id: int, delta: int) -> None:

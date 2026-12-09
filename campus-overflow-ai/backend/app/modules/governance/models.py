@@ -41,7 +41,7 @@ class ModerationCase(Base):
     target_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     # 风险分级：low（仅打标）/ mid / high（建工单）
     risk_level: Mapped[str] = mapped_column(String(20), nullable=False, default="low")
-    # 创建来源：agent / admin
+    # 创建来源：agent / admin / teacher
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="admin", index=True)
     reason: Mapped[str] = mapped_column(String(500), nullable=False)
     # 目标内容快照（JSON 文本），保证处置时内容可追溯（E-10）

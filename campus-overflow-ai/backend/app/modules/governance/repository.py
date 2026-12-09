@@ -46,6 +46,7 @@ from app.modules.governance.schemas import (
     ModerationCaseOut,
     PatrolMarkOut,
     PatrolNoteOut,
+    RecentGovernanceEventOut,
     RunEventOut,
     SandboxEventCreateRequest,
     SandboxEventOut,
@@ -228,6 +229,21 @@ def create_class_change(db: Session, **values) -> ClassChangeOut:
     db.add(row)
     db.flush()
     return ClassChangeOut.model_validate(row)
+
+
+def list_class_changes(
+    db: Session, *, teacher_id: int | None, status: str | None,
+) -> list[ClassChangeOut]:
+    query = db.query(ClassChangeRequest)
+    if teacher_id is not None:
+        query = query.filter(ClassChangeRequest.teacher_id == teacher_id)
+    if status is not None:
+        query = query.filter(ClassChangeRequest.status == status)
+    rows = query.order_by(
+        ClassChangeRequest.expires_at.desc(),
+        ClassChangeRequest.request_id.desc(),
+    ).all()
+    return [ClassChangeOut.model_validate(row) for row in rows]
 
 
 def finish_class_change(db: Session, request_id: str, status: str) -> ClassChangeOut:
@@ -511,6 +527,48 @@ def create_agent_case(
     return ModerationCaseOut.model_validate(case)
 
 
+def create_teacher_case(
+    db: Session, target_type: str, target_id: int, reason: str,
+    snapshot: str, trace_id: str, decision_trace: str,
+) -> ModerationCaseOut:
+    case = ModerationCase(
+        target_type=target_type,
+        target_id=target_id,
+        risk_level="medium",
+        source=domain.CASE_SOURCE_TEACHER,
+        reason=reason,
+        snapshot=snapshot,
+        status=domain.CASE_STATUS_PENDING,
+        trace_id=trace_id,
+        decision_trace=decision_trace,
+    )
+    db.add(case)
+    db.flush()
+    return ModerationCaseOut.model_validate(case)
+
+
+def get_open_case_for_target(
+    db: Session, target_type: str, target_id: int,
+) -> ModerationCaseOut | None:
+    row = (
+        db.query(ModerationCase)
+        .filter(
+            ModerationCase.target_type == target_type,
+            ModerationCase.target_id == target_id,
+            ModerationCase.status.in_((
+                domain.CASE_STATUS_PENDING,
+                domain.CASE_STATUS_AGENT_PROPOSED,
+                domain.CASE_STATUS_MANAGER_DIRECTED,
+            )),
+        )
+        .with_for_update()
+        .populate_existing()
+        .order_by(ModerationCase.id.desc())
+        .first()
+    )
+    return ModerationCaseOut.model_validate(row) if row else None
+
+
 def get_case_by_id(
     db: Session, case_id: int, *, for_update: bool = False,
 ) -> ModerationCaseOut | None:
@@ -587,6 +645,47 @@ def list_moderation_cases(
         .all()
     )
     return [ModerationCaseListItem.model_validate(case) for case in cases], total
+
+
+def list_all_moderation_cases(
+    db: Session, status: str | None, source: str | None, limit: int = 1000,
+) -> list[ModerationCaseListItem]:
+    query = db.query(ModerationCase)
+    if status is not None:
+        query = query.filter(ModerationCase.status == status)
+    if source is not None:
+        query = query.filter(ModerationCase.source == source)
+    rows = query.order_by(ModerationCase.id.desc()).limit(limit).all()
+    return [ModerationCaseListItem.model_validate(row) for row in rows]
+
+
+def list_moderation_cases_for_targets(
+    db: Session, target_refs: dict[str, list[int]], statuses: tuple[str, ...] | None,
+    source: str | None, page: int, page_size: int,
+) -> tuple[list[ModerationCaseListItem], int]:
+    """按目标集合分页查询工单，避免教师范围先截断再过滤。"""
+    target_refs = {
+        target_type: ids for target_type, ids in target_refs.items() if ids
+    }
+    if not target_refs:
+        return [], 0
+    target_filter = or_(*[
+        and_(ModerationCase.target_type == target_type, ModerationCase.target_id.in_(ids))
+        for target_type, ids in target_refs.items()
+    ])
+    query = db.query(ModerationCase).filter(target_filter)
+    if statuses is not None:
+        query = query.filter(ModerationCase.status.in_(statuses))
+    if source is not None:
+        query = query.filter(ModerationCase.source == source)
+    total = query.count()
+    rows = (
+        query.order_by(ModerationCase.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    return [ModerationCaseListItem.model_validate(row) for row in rows], total
 
 
 def count_moderation_cases(db: Session, status: str) -> int:
@@ -695,6 +794,86 @@ def save_appeal_resolution(
     appeal.resolved_at = datetime.now()
     db.flush()
     return AppealOut.model_validate(appeal)
+
+
+def list_recent_governance_events(
+    db: Session, limit: int,
+) -> list[RecentGovernanceEventOut]:
+    """最近工单处置与申诉事件；不加载快照、申诉理由和复核说明。"""
+    cases = (
+        db.query(
+            ModerationCase.id,
+            ModerationCase.target_type,
+            ModerationCase.target_id,
+            ModerationCase.status,
+            ModerationCase.resolution,
+            ModerationCase.resolved_by,
+            ModerationCase.trace_id,
+            ModerationCase.resolved_at,
+        )
+        .filter(ModerationCase.resolved_at.is_not(None))
+        .order_by(ModerationCase.resolved_at.desc(), ModerationCase.id.desc())
+        .limit(limit)
+        .all()
+    )
+    case_events = [
+        RecentGovernanceEventOut(
+            id=f"case-{row.id}",
+            event_type="case_resolved",
+            title="工单已处置" if row.status == domain.CASE_STATUS_EXECUTED else "工单已驳回",
+            summary=(
+                f"工单 #{row.id} · {row.target_type} #{row.target_id}"
+                f" · {row.resolution or row.status}"
+            ),
+            target_type=row.target_type,
+            target_id=row.target_id,
+            actor_id=row.resolved_by,
+            trace_id=row.trace_id,
+            created_at=row.resolved_at,
+        )
+        for row in cases
+    ]
+
+    appeals = (
+        db.query(
+            Appeal.id,
+            Appeal.case_id,
+            Appeal.status,
+            Appeal.resolved_by,
+            Appeal.resolved_at,
+            Appeal.created_at,
+        )
+        .order_by(
+            func.coalesce(Appeal.resolved_at, Appeal.created_at).desc(),
+            Appeal.id.desc(),
+        )
+        .limit(limit)
+        .all()
+    )
+    appeal_events: list[RecentGovernanceEventOut] = []
+    for row in appeals:
+        appeal_events.append(RecentGovernanceEventOut(
+            id=f"appeal-submitted-{row.id}",
+            event_type="appeal_submitted",
+            title="收到用户申诉",
+            summary=f"申诉 #{row.id} · 工单 #{row.case_id}",
+            target_type="appeal",
+            target_id=row.id,
+            created_at=row.created_at,
+        ))
+        if row.resolved_at is not None:
+            accepted = row.status == "accepted"
+            appeal_events.append(RecentGovernanceEventOut(
+                id=f"appeal-resolved-{row.id}",
+                event_type="appeal_accepted" if accepted else "appeal_rejected",
+                title="申诉已通过" if accepted else "申诉已驳回",
+                summary=f"申诉 #{row.id} · 工单 #{row.case_id} · {row.status}",
+                target_type="appeal",
+                target_id=row.id,
+                actor_id=row.resolved_by,
+                created_at=row.resolved_at,
+            ))
+    return case_events + appeal_events
 
 
 def get_experience(

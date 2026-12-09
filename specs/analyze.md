@@ -10,6 +10,18 @@
 - spec 只写 WHAT：课程级表结构、接口路径与迁移写在 plan AX-R12，未写入 spec。
 
 未决与风险：旧全局认证数据删除后不可恢复（开发环境接受）；Agent 契约字段改名需要同步 TS schema 与 fixture；教师工作台对助教的入口从"全局"改为"至少一门 approved 课程"，需要前端测试覆盖无课程场景。结论：设计自洽，可进入 T-25A 实施；迁移与前端入口均需冒烟后再勾选。
+## 2026-12-02 T-27A 全面质量审计
+
+三端全量测试与构建、后端架构契约、隔离 MySQL 业务验收、生产 Compose 和无头 Edge 浏览器回归均通过。审计修复了匿名访问 `/assistant`、Next.js critical 漏洞、Agent critical/high 依赖、Windows 冒烟路径/链接复制和问题详情作者主页链接。当前代码层未发现新的阻塞缺陷；100 VU 本地 P95/P99 仍超门禁，Workflow CLI 仍有 22 个 moderate 依赖告警，真实模型、TLS、SSE、多实例与目标环境备份恢复继续未完成。
+
+## 2026-12-02 T-24K 本地生产编排复核
+
+生产 Compose 曾在本机 Docker Desktop / WSL2 启动，MySQL、backend、Agent、frontend、nginx 五服务全部 healthy，聚合健康接口与首页均返回 200。启动过程实际修复两项发布阻塞：Agent 构建继承 4 GB Node 堆上限；Skill 唯一索引迁移同时处理 MySQL 非事务 DDL 的半完成状态，并将 `alembic_version.version_num` 拓宽到 `VARCHAR(64)` 以容纳真实 revision id。合并 #15 后复跑后端 958 passed / 34 skipped。依赖升级后重建镜像时宿主 WSL 虚拟盘发生 I/O error 与 `SIGBUS`，当前 Docker Desktop 无法重启，因此最终镜像替换未完成且旧容器不能作为通过证据。因没有真实模型密钥与目标域名/证书，T-18 仍不勾完成；模型、SSE、取消、多实例和目标环境备份恢复继续保留为独立未完成项。
+
+## 2026-12-02 T-23D 验收收口复核
+
+PR #13 合并到 `main` 后，主分支后端、前端和 Agent 三项 CI 均成功；Agent CI 覆盖类型、构建、端口、Workflow、Nitro 开发模式和独立产物浏览器冒烟。本地三端全量、备份恢复失败场景和生产 chunk 敏感字符串检查通过，因此 T-23D 的本地/CI 收口成立。1000 并发仍未达到目标，真实 Docker、MySQL、TLS、模型、SSE 与多实例验收仍归 T-18/T-23E/T-23F/R-004，不混入本次收口结论。
+
 ## 2026-12-02 管理端沙箱可见性复核
 
 原治理页把“测试数据库沙箱”和“MCP 隔离沙箱”的名称、用途及回环地址定义为客户端常量，导致具体边界进入公开 JavaScript chunk，未登录访问者也可能取得。现改为 `GET /api/governance/agent/sandboxes`，仅 active 管理员可读；前端只在管理员接口成功后渲染，失败时不展示任何具体沙箱名称或边界。生产构建 chunk 已复核不再包含原沙箱名称、回环端口或只读根文件系统等敏感描述。

@@ -10,6 +10,7 @@ from app.db.session import get_db
 from app.modules.qa import domain, service
 from app.modules.qa.schemas import (
     AnswerUpdateRequest,
+    CourseOfficialTagCreateRequest,
     QuestionCreateRequest,
     QuestionTagBindRequest,
     QuestionUpdateRequest,
@@ -20,6 +21,7 @@ qa_router = APIRouter(prefix="/api/questions", tags=["问题"])
 answers_router = APIRouter(prefix="/api", tags=["回答"])
 comments_router = APIRouter(prefix="/api", tags=["评论"])
 tags_router = APIRouter(prefix="/api/tags", tags=["标签"])
+course_tags_router = APIRouter(prefix="/api/courses", tags=["标签"])
 
 
 def _question_message(truncated: bool) -> str:
@@ -217,6 +219,20 @@ def list_tags(
     """标签列表（US-03）：keyword 模糊筛名；hot=true 返回热门标签（按绑定数降序前 10）。"""
     items = service.list_tags(db, keyword, hot)
     return ok({"items": [i.model_dump() for i in items]})
+
+
+@course_tags_router.post("/{course_id}/official-tags")
+def create_course_official_tag(
+    course_id: int,
+    req: CourseOfficialTagCreateRequest,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """负责教师或管理员创建课程官方标签。"""
+    tag = service.create_course_official_tag(
+        db, current_user.id, current_user.role, course_id, req.name
+    )
+    return ok(tag.model_dump(), "官方标签已创建")
 
 
 @tags_router.get("/{tag_id}")

@@ -13,7 +13,15 @@ beforeEach(() => {
     items: [{ id: 1, name: "红黑树", type: "tech", question_count: 3 }],
   });
   mocks.getRank.mockReset().mockResolvedValue({
-    items: [{ user_id: 11, username: "student01", score: 320 }],
+    items: [{
+      user_id: 11,
+      username: "student01",
+      score: 320,
+      question_count: 2,
+      answer_count: 5,
+      accepted_answer_count: 2,
+      acceptance_rate: 40,
+    }],
   });
 });
 

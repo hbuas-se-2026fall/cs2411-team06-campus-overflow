@@ -71,7 +71,15 @@ const COURSES: Course[] = [
 
 const TAGS: TagListItem[] = [{ id: 5, name: "面试高频", type: "custom", question_count: 9 }];
 
-const RANK: RankingEntry[] = [{ user_id: 11, username: "赵同学", score: 320 }];
+const RANK: RankingEntry[] = [{
+  user_id: 11,
+  username: "赵同学",
+  score: 320,
+  question_count: 2,
+  answer_count: 5,
+  accepted_answer_count: 2,
+  acceptance_rate: 40,
+}];
 
 function makePaged(page = 1, items: QuestionListItem[] = [QUESTION]) {
   return { items, total: items.length > 0 ? 25 : 0, page, page_size: 10 };

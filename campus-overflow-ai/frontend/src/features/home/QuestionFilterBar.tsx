@@ -54,7 +54,6 @@ export function QuestionFilterBar({
   onChange,
   onAsk,
 }: QuestionFilterBarProps) {
-  // TODO(接口差异)：后端 /api/questions 无 resolved 筛选参数，"已解决"Tab 随接口回填流程补
   return (
     <FilterBar
       actions={

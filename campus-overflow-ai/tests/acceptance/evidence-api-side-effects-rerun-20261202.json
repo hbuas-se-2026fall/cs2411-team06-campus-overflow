@@ -1,0 +1,97 @@
+{
+  "batch": "api-side-effects-20261128",
+  "backend": "http://127.0.0.1:8001",
+  "database": "campus_overflow_test via 127.0.0.1:3307",
+  "marker": "[ACCEPTANCE-SEED]",
+  "checks": [
+    {
+      "case_id": "PUBAPI-038",
+      "action": "在现存问题创建合成回答",
+      "status": 200,
+      "expected": [
+        200,
+        201
+      ],
+      "response_schema": true,
+      "passed": true,
+      "response": {
+        "code": 200,
+        "data": {
+          "id": 22,
+          "status": "published",
+          "created_at": "2026-12-02T07:27:59"
+        },
+        "message": "回答成功"
+      },
+      "database": {}
+    },
+    {
+      "case_id": "PUBAPI-047",
+      "action": "对动态回答发表评论",
+      "status": 200,
+      "expected": [
+        200,
+        201
+      ],
+      "response_schema": true,
+      "passed": true,
+      "response": {
+        "code": 200,
+        "data": {
+          "id": 6,
+          "parent_id": null,
+          "created_at": "2026-12-02T07:27:59"
+        },
+        "message": "评论成功"
+      },
+      "database": {
+        "comment": {
+          "id": 6,
+          "answer_id": 22,
+          "author_id": 4,
+          "body": "[ACCEPTANCE-SEED] side effect answer comment 1796196479",
+          "deleted_at": null
+        }
+      }
+    },
+    {
+      "case_id": "PUBAPI-062",
+      "action": "提交满足最小长度的申诉",
+      "status": 200,
+      "expected": [
+        200,
+        201
+      ],
+      "response_schema": true,
+      "passed": true,
+      "response": {
+        "code": 200,
+        "data": {
+          "id": 2,
+          "case_id": 2,
+          "user_id": 4,
+          "reason": "[ACCEPTANCE-SEED] 申诉流程副作用核验，编号 1796196479，仅用于隔离验收。",
+          "status": "pending",
+          "resolution_note": null,
+          "resolved_by": null,
+          "resolved_at": null,
+          "created_at": "2026-12-02T07:28:00"
+        },
+        "message": "申诉已提交，结果将在通知中告知"
+      },
+      "database": {
+        "appeal": {
+          "id": 2,
+          "user_id": 4,
+          "reason": "[ACCEPTANCE-SEED] 申诉流程副作用核验，编号 1796196479，仅用于隔离验收。",
+          "status": "pending"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0
+  }
+}

@@ -4,19 +4,24 @@
 # 解禁经 identity 公开 service（其事务边界为 commit，本层把 flush 的申诉
 # 结果并入同一提交，保证回退与留痕原子生效）。
 # 事务约定 D-8：写用例末尾显式 db.commit()，repository 只 flush 不提交。
+import json
 from datetime import datetime
+from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
 from app.core.cache import TTLCache
 from app.core.config import settings
 from app.core.logging import action_logger
+from app.modules.courses import service as courses_service
 from app.modules.governance import domain, repository, service_notify
 from app.modules.governance.schemas import (
     AppealOut,
     ModerationCaseListItem,
     ModerationCaseOut,
+    RecentGovernanceEventOut,
     RunTraceDetail,
+    TeacherModerationCaseItem,
 )
 from app.modules.governance.service_internal import update_case_agent_decision
 from app.modules.identity import service as identity_service
@@ -59,15 +64,155 @@ def get_admin_overview(db: Session) -> dict[str, int]:
     return overview_cache.get_or_set("admin_overview", build)
 
 
+def list_recent_events(
+    db: Session, limit: int,
+) -> list[RecentGovernanceEventOut]:
+    """聚合封禁、工单处置与申诉事件，统一按时间倒序返回安全摘要。"""
+    status_events = identity_service.list_recent_status_events(db, limit)
+    user_events = [
+        RecentGovernanceEventOut(
+            id=f"user-status-{event.id}",
+            event_type=event.action,
+            title="用户已封禁" if event.action == "ban" else "用户已解禁",
+            summary=(
+                f"用户 #{event.target_user_id} · "
+                f"{'系统自动' if event.actor_id == 0 else f'操作者 #{event.actor_id}'}"
+            ),
+            target_type="user",
+            target_id=event.target_user_id,
+            actor_id=event.actor_id or None,
+            created_at=event.created_at,
+        )
+        for event in status_events
+    ]
+    events = user_events + repository.list_recent_governance_events(db, limit)
+    events.sort(key=lambda event: (event.created_at, event.id), reverse=True)
+    return events[:limit]
+
+
 def list_moderation_cases(
     db: Session, page: int, page_size: int, status: str | None, source: str | None,
 ) -> tuple[list[ModerationCaseListItem], int]:
     """工单队列（管理员）：状态/来源筛选 + 分页。"""
     if status is not None and status not in CASE_STATUS_VALUES:
         raise domain.CaseDecisionError(f"非法工单状态筛选 {status}")
-    if source is not None and source not in ("agent", "admin"):
+    if source is not None and source not in ("agent", "admin", "teacher"):
         raise domain.CaseDecisionError(f"非法来源筛选 {source}")
     return repository.list_moderation_cases(db, page, page_size, status, source)
+
+
+TEACHER_CASE_DECISIONS = {"hide", "edit", "warn", "skip"}
+
+
+def _teacher_scope(
+    db: Session, actor_id: int, role: str, target_type: str, target_id: int,
+) -> int | None:
+    mapped = qa_service.moderation_target_course_ids(
+        db, {(target_type, target_id)}
+    )
+    course_id = mapped.get((target_type, target_id))
+    if course_id is None:
+        raise domain.CaseTargetNotReadyError("目标内容不存在或没有课程归属")
+    if role == "admin":
+        return course_id
+    if course_id not in set(courses_service.list_owned_course_ids(db, actor_id)):
+        raise domain.CaseActionForbiddenError("仅可处理本人负责课程内的内容")
+    return course_id
+
+
+def list_teacher_moderation_cases(
+    db: Session, actor_id: int, role: str, page: int, page_size: int,
+    status: str | None, course_id: int | None, source: str | None,
+) -> tuple[list[TeacherModerationCaseItem], int]:
+    if status is not None and status not in CASE_STATUS_VALUES + ("resolved",):
+        raise domain.CaseDecisionError(f"非法工单状态筛选 {status}")
+    if source is not None and source not in ("agent", "admin", "teacher"):
+        raise domain.CaseDecisionError(f"非法来源筛选 {source}")
+    statuses = ("executed", "rejected") if status == "resolved" else (
+        (status,) if status is not None else None
+    )
+    if role == "admin":
+        scoped_courses = [course_id] if course_id is not None else None
+    else:
+        owned_courses = courses_service.list_owned_course_ids(db, actor_id)
+        if course_id is not None and course_id not in owned_courses:
+            return [], 0
+        scoped_courses = [course_id] if course_id is not None else owned_courses
+    target_refs = qa_service.moderation_target_refs_by_courses(db, scoped_courses)
+    page_rows, total = repository.list_moderation_cases_for_targets(
+        db, target_refs, statuses, source, page, page_size,
+    )
+    refs = {(row.target_type, row.target_id) for row in page_rows}
+    course_map = qa_service.moderation_target_course_ids(db, refs)
+    course_names = courses_service.get_course_names_by_ids(
+        db,
+        sorted({course_map[(row.target_type, row.target_id)] for row in page_rows}),
+    )
+    items = [
+        TeacherModerationCaseItem(
+            **row.model_dump(),
+            course_id=course_map[(row.target_type, row.target_id)],
+            course_name=course_names.get(
+                course_map[(row.target_type, row.target_id)],
+                f"课程 #{course_map[(row.target_type, row.target_id)]}",
+            ),
+        )
+        for row in page_rows
+    ]
+    return items, total
+
+
+def get_teacher_moderation_case(
+    db: Session, actor_id: int, role: str, case_id: int,
+) -> ModerationCaseOut:
+    case = repository.get_case_by_id(db, case_id)
+    if case is None:
+        raise domain.DecisionNotFoundError()
+    _teacher_scope(db, actor_id, role, case.target_type, case.target_id)
+    return case
+
+
+def create_teacher_case(
+    db: Session, actor_id: int, role: str, target_type: str, target_id: int,
+    reason: str,
+) -> ModerationCaseOut:
+    _teacher_scope(db, actor_id, role, target_type, target_id)
+    # 同一目标行锁串行化“查开放工单 + 建单”，避免并发教师请求产生重复工单。
+    state = qa_service.probe_moderation_target(
+        db, target_type, target_id, for_update=True,
+    )
+    if state != "ready":
+        raise domain.CaseTargetNotReadyError(f"目标当前状态为 {state}")
+    existing = repository.get_open_case_for_target(db, target_type, target_id)
+    if existing is not None:
+        return existing
+    snapshot = json.dumps(
+        qa_service.moderation_get_snapshot(db, target_type, target_id),
+        ensure_ascii=False,
+        default=str,
+    )
+    trace_id = uuid4().hex
+    row = repository.create_teacher_case(
+        db, target_type, target_id, reason, snapshot, trace_id,
+        f"[{datetime.now().isoformat(timespec='seconds')}] "
+        f"teacher={actor_id} created case | {reason}",
+    )
+    db.commit()
+    return row
+
+
+def resolve_teacher_case(
+    db: Session, actor_id: int, role: str, case_id: int, decision: str,
+    manager_feedback: str,
+) -> ModerationCaseOut:
+    if decision not in TEACHER_CASE_DECISIONS:
+        raise domain.CaseDecisionError("教师仅可执行隐藏、要求修改、警告或跳过")
+    case = get_teacher_moderation_case(db, actor_id, role, case_id)
+    if case.target_type == domain.CASE_TARGET_USER:
+        raise domain.CaseActionForbiddenError("教师不能执行账号级处置")
+    return resolve_moderation_case(
+        db, actor_id, case_id, decision, manager_feedback
+    )
 
 
 def get_moderation_case(db: Session, case_id: int) -> ModerationCaseOut:

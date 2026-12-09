@@ -33,7 +33,13 @@ from app.modules.interaction.router import (
     reputation_router,
     votes_router,
 )
-from app.modules.qa.router import answers_router, comments_router, qa_router, tags_router
+from app.modules.qa.router import (
+    answers_router,
+    comments_router,
+    course_tags_router,
+    qa_router,
+    tags_router,
+)
 from app.modules.qa.router_internal import router as qa_internal_router
 from app.modules.qa.router_internal import user_router as qa_internal_user_router
 
@@ -85,6 +91,7 @@ app.include_router(qa_router)
 app.include_router(answers_router)
 app.include_router(comments_router)
 app.include_router(tags_router)
+app.include_router(course_tags_router)
 app.include_router(votes_router)
 app.include_router(reputation_router)
 app.include_router(notifications_router)

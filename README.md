@@ -187,7 +187,7 @@ workplace/
 └── README.md
 ```
 
-本地设计与验收资料（`docs/`、`specs/`）、AI 规则（`.trae/`）、个人笔记与归档目录不随仓库发布。
+`specs/`、`docs/decisions/` 与 `docs/审查记录/` 是权威规格、决策和验收证据，随仓库发布；`.trae/`、个人笔记与本地归档不随仓库发布。
 
 ## 7. 本地运行
 
@@ -237,7 +237,7 @@ CI 在 main 推送或 PR 时执行各服务检查。开发期按改动范围跑�
 
 完整状态与下一步见 [specs/status.md](./specs/status.md)，本节只保留稳定结论：
 
-- 一期后端与二期基座完成；前端 F-C6、T-14～T-17 剩余子项、T-18～T-20 部署验收未完成。
+- 一期后端与二期基座完成；前端核心功能、课程级助教、治理助手、MCP、Skill 与运行设置已进入 `main`。
 - P0-1～P0-6 与 RAG 检索管线已实现并测试；RAG 默认关闭，真实 embedding、50 题评测与阈值校准未执行。
 - 子 Agent 池已接入生产入口；SA-03/04/05、多实例容量与真实模型压测未验收。
 - 合成数据与 HTTP 替身只能证明编排与安全链路，不能证明真实模型效果。
@@ -248,4 +248,5 @@ CI 在 main 推送或 PR 时执行各服务检查。开发期按改动范围跑�
 - Agent 运行、工具与 RAG 接入：[campus-overflow-ai/agent/README.md](./campus-overflow-ai/agent/README.md)
 - 对比实验方法：[Cross_testing/README.md](./Cross_testing/README.md)
 - 后端模块与分层：[campus-overflow-ai/backend/app/modules/](./campus-overflow-ai/backend/app/modules/)
-- 设计与验收记录保留在本地 `docs/`、`specs/`，不随仓库发布。
+- [答辩总览与演示手册](./docs/答辩/答辩总览与演示手册.md)
+- 设计与验收记录：[docs/decisions](./docs/decisions/)、[docs/审查记录](./docs/审查记录/) 与 [specs](./specs/)

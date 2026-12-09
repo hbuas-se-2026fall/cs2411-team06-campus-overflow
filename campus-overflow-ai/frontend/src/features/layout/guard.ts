@@ -10,6 +10,7 @@ const PROTECTED_PREFIXES = [
   "/admin",
   "/me",
   "/notifications",
+  "/assistant",
   "/questions/new",
   "/appeals/new",
 ];

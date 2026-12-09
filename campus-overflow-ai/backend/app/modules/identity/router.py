@@ -162,8 +162,8 @@ def ban_user(
     admin=Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ) -> dict:
-    """管理员：封禁用户（记录封禁原因）。"""
-    user = service.ban_user(db, user_id, req.reason, admin.id)
+    """管理员：封禁用户（记录原因；可按 1~30 天限时）。"""
+    user = service.ban_user(db, user_id, req.reason, admin.id, req.duration_days)
     return ok(user.model_dump(), "用户已封禁")
 
 

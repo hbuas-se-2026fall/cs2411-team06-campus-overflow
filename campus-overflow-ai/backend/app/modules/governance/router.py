@@ -26,6 +26,7 @@ from app.modules.governance.schemas import (
     AppealResolveRequest,
     CaseResolveRequest,
     PlanParallelSettingUpdate,
+    TeacherCaseCreateRequest,
 )
 from app.modules.governance.schemas_control import RunControlRequest, RunGuidanceRequest
 from app.modules.governance.schemas_skill import (
@@ -59,6 +60,64 @@ def list_moderation_cases(
     })
 
 
+@router.get("/teacher/cases")
+def list_teacher_moderation_cases(
+    reviewer: UserPrincipal = Depends(require_roles("teacher", "admin")),
+    db: Session = Depends(get_db),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    status: str | None = Query(None),
+    course_id: int | None = Query(None, ge=1),
+    source: str | None = Query(None),
+) -> dict:
+    items, total = service_admin.list_teacher_moderation_cases(
+        db, reviewer.id, reviewer.role, page, page_size, status, course_id, source,
+    )
+    return ok({
+        "items": [item.model_dump() for item in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    })
+
+
+@router.post("/teacher/cases")
+def create_teacher_moderation_case(
+    req: TeacherCaseCreateRequest,
+    reviewer: UserPrincipal = Depends(require_roles("teacher", "admin")),
+    db: Session = Depends(get_db),
+) -> dict:
+    case = service_admin.create_teacher_case(
+        db, reviewer.id, reviewer.role, req.target_type, req.target_id, req.reason,
+    )
+    return ok(case.model_dump(), "工单已创建")
+
+
+@router.get("/teacher/cases/{case_id}")
+def get_teacher_moderation_case(
+    case_id: int,
+    reviewer: UserPrincipal = Depends(require_roles("teacher", "admin")),
+    db: Session = Depends(get_db),
+) -> dict:
+    case = service_admin.get_teacher_moderation_case(
+        db, reviewer.id, reviewer.role, case_id,
+    )
+    return ok(case.model_dump())
+
+
+@router.post("/teacher/cases/{case_id}/resolve")
+def resolve_teacher_moderation_case(
+    case_id: int,
+    req: CaseResolveRequest,
+    reviewer: UserPrincipal = Depends(require_roles("teacher", "admin")),
+    db: Session = Depends(get_db),
+) -> dict:
+    case = service_admin.resolve_teacher_case(
+        db, reviewer.id, reviewer.role, case_id, req.decision, req.manager_feedback,
+    )
+    return ok(case.model_dump(), "工单处置完成")
+
+
 @router.get("/overview")
 def get_admin_overview(
     admin: UserPrincipal = Depends(require_roles("admin")),
@@ -66,6 +125,17 @@ def get_admin_overview(
 ) -> dict:
     """管理员：总览计数（合并为单次请求，短 TTL 缓存）。"""
     return ok(service_admin.get_admin_overview(db))
+
+
+@router.get("/recent-events")
+def get_recent_events(
+    admin: UserPrincipal = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+    limit: int = Query(8, ge=1, le=20),
+) -> dict:
+    """管理员：最近治理事件时间线（仅返回脱敏动作摘要）。"""
+    items = service_admin.list_recent_events(db, limit)
+    return ok({"items": [item.model_dump(mode="json") for item in items]})
 
 
 @router.get("/moderation/cases/{case_id}")

@@ -2,53 +2,294 @@
 
 import { useState } from "react";
 
-import { Card, EmptyState, Select, TabNav } from "@/shared/components";
+import { listCourses } from "@/api/courses";
+import {
+  fetchTeacherModerationCase,
+  fetchTeacherModerationCases,
+  resolveTeacherModerationCase,
+} from "@/api/governance";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  Pagination,
+  Select,
+  TabNav,
+  Textarea,
+  Toast,
+  type ToastTone,
+} from "@/shared/components";
+import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
+import type { TeacherModerationCaseItem } from "@/shared/types/governance";
 
+const PAGE_SIZE = 12;
 const QUEUE_TABS = [
   { key: "pending", label: "待处理" },
   { key: "resolved", label: "已处理" },
 ];
+const DECISION_OPTIONS = [
+  { value: "hide", label: "隐藏内容" },
+  { value: "edit", label: "要求修改" },
+  { value: "warn", label: "警告作者" },
+  { value: "skip", label: "跳过工单" },
+];
 
-// 工单处理（页面控件级设计说明 §3.4）：双栏骨架——左栏工单队列（5 列）+ 右栏详情占位（7 列）
-// TODO(接口差异)：治理工单接口已实现但仅允许管理员调用；教师课程范围队列尚无正式接口，
-// 因此本页不调用管理员接口、不放假数据；教师端工单契约就绪后再补齐队列、处置和详情
+const STATUS_LABELS: Record<string, string> = {
+  pending: "待处理",
+  agent_proposed: "Agent 建议",
+  manager_directed: "待执行",
+  executed: "已处置",
+  rejected: "已跳过",
+};
+const EMPTY_CASES: TeacherModerationCaseItem[] = [];
+
+function parseInitialCaseId(value?: string | null): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  return parsed > 0 ? parsed : null;
+}
+
 export function TeacherModerationView({ initialCaseId }: { initialCaseId?: string | null }) {
-  // Tab 为组件状态：工单接口开放后按仓库约定改为 URL 参数来源
   const [activeTab, setActiveTab] = useState("pending");
+  const [courseId, setCourseId] = useState("");
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<number | null>(
+    parseInitialCaseId(initialCaseId),
+  );
+  const [reloadToken, setReloadToken] = useState(0);
+  const [decision, setDecision] = useState("hide");
+  const [feedback, setFeedback] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [resolving, setResolving] = useState(false);
+  const [toast, setToast] = useState<{ tone: ToastTone; message: string } | null>(null);
+
+  const coursesState = useAsyncData(
+    () => listCourses({ mine: true, page: 1, page_size: 100 }),
+    [],
+  );
+  const listState = useAsyncData(
+    () => fetchTeacherModerationCases({
+      page,
+      page_size: PAGE_SIZE,
+      status: activeTab,
+      course_id: courseId ? Number(courseId) : undefined,
+    }),
+    [activeTab, courseId, page, reloadToken],
+  );
+  const cases = listState.data?.items ?? EMPTY_CASES;
+  const effectiveSelectedId =
+    selectedId !== null && cases.some((item) => item.id === selectedId)
+      ? selectedId
+      : cases[0]?.id ?? null;
+  const detailState = useAsyncData(
+    () => effectiveSelectedId === null
+      ? Promise.resolve(null)
+      : fetchTeacherModerationCase(effectiveSelectedId),
+    [effectiveSelectedId, reloadToken],
+  );
+  const total = listState.data?.total ?? 0;
+  const detail = detailState.data;
+  const courseOptions = [
+    { value: "", label: "全部课程" },
+    ...(coursesState.data?.items ?? []).map((course) => ({
+      value: String(course.id),
+      label: course.name,
+    })),
+  ];
+
+  function changeTab(key: string) {
+    setActiveTab(key);
+    setPage(1);
+    setSelectedId(null);
+  }
+
+  function selectCase(item: TeacherModerationCaseItem) {
+    setSelectedId(item.id);
+    setDecision("hide");
+    setFeedback("");
+  }
+
+  async function handleResolve(): Promise<void> {
+    if (effectiveSelectedId === null || feedback.trim() === "" || resolving) return;
+    setResolving(true);
+    try {
+      await resolveTeacherModerationCase(effectiveSelectedId, {
+        decision: decision as "hide" | "edit" | "warn" | "skip",
+        manager_feedback: feedback.trim(),
+      });
+      setConfirming(false);
+      setFeedback("");
+      setToast({ tone: "success", message: "工单处置完成" });
+      setReloadToken((token) => token + 1);
+    } catch (caught) {
+      setToast({ tone: "error", message: toErrorMessage(caught) });
+    } finally {
+      setResolving(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[22px] font-semibold text-ink">工单处理</h2>
+      {toast ? (
+        <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
+      ) : null}
+      <div>
+        <h2 className="text-[22px] font-semibold text-ink">工单处理</h2>
+        <p className="mt-1 text-[13px] text-ink-muted">
+          仅展示本人负责课程中的内容；处置前仍需人工确认并写入审计。
+        </p>
+      </div>
 
-      {/* initialCaseId（case_id）自动选中随工单接口开放：当前无工单数据可选中，仅预留挂载点 */}
-      <div
-        className="grid grid-cols-1 gap-4 lg:grid-cols-12"
-        data-case-id={initialCaseId ?? undefined}
-      >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section aria-label="工单队列" className="flex flex-col gap-3 lg:col-span-5">
-          <TabNav tabs={QUEUE_TABS} active={activeTab} onChange={setActiveTab} />
-          {/* TODO(接口差异)：课程筛选选项随工单接口开放后接入，当前空选项占位 */}
+          <TabNav tabs={QUEUE_TABS} active={activeTab} onChange={changeTab} />
           <Select
             label="课程"
-            options={[{ value: "", label: "全部课程" }]}
-            disabled
+            value={courseId}
+            options={courseOptions}
             className="max-w-xs"
+            disabled={coursesState.isLoading}
+            onChange={(event) => {
+              setCourseId(event.target.value);
+              setPage(1);
+              setSelectedId(null);
+            }}
           />
-          <EmptyState
-            title="教师端工单接口尚未开放"
-            description="治理接口已实现，但当前仅管理员可调；教师端队列待课程范围接口开放后展示。"
-          />
+
+          {listState.isLoading ? <LoadingSkeleton variant="list" count={4} /> : null}
+          {listState.error !== null ? (
+            <ErrorState message={listState.error} onRetry={listState.reload} />
+          ) : null}
+          {!listState.isLoading && listState.error === null && cases.length === 0 ? (
+            <EmptyState
+              title={activeTab === "pending" ? "暂无待处理工单" : "暂无已处理工单"}
+              description="课程问题、回答或评论发起处置后会显示在这里。"
+            />
+          ) : null}
+          {cases.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {cases.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => selectCase(item)}
+                    className={`co-focusable w-full rounded-md border px-3 py-3 text-left transition-colors duration-150 ease-standard ${
+                      effectiveSelectedId === item.id
+                        ? "border-brand-line bg-brand-soft"
+                        : "border-line bg-canvas hover:bg-panel"
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-[14px] font-medium text-ink">
+                        工单 #{item.id} · {item.course_name}
+                      </span>
+                      <span className="text-[11px] text-ink-subtle">
+                        {STATUS_LABELS[item.status] ?? item.status}
+                      </span>
+                    </span>
+                    <span className="mt-1 block text-[12px] text-ink-muted">
+                      {item.target_type} #{item.target_id} · {item.reason}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {total > PAGE_SIZE ? (
+            <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />
+          ) : null}
         </section>
 
         <section aria-label="工单详情" className="lg:col-span-7">
-          <Card className="flex h-full flex-col gap-2 p-5">
-            <h3 className="text-[16px] font-semibold text-ink">工单详情</h3>
-            <p className="text-[13px] leading-relaxed text-ink-muted">
-              处置动作与来源内容预览待教师端工单接口开放。
-            </p>
+          <Card className="flex h-full flex-col gap-4 p-5">
+            {effectiveSelectedId === null ? (
+              <EmptyState title="选择工单查看详情" description="从左侧队列选择一条工单。" />
+            ) : detailState.isLoading ? (
+              <LoadingSkeleton variant="detail" count={3} />
+            ) : detailState.error !== null ? (
+              <ErrorState message={detailState.error} onRetry={detailState.reload} />
+            ) : detail === null ? (
+              <EmptyState title="工单不存在" />
+            ) : (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-[16px] font-semibold text-ink">
+                      工单 #{detail.id} · {detail.target_type} #{detail.target_id}
+                    </h3>
+                    <p className="mt-1 text-[12px] text-ink-subtle">
+                      来源 {detail.source} · 风险 {detail.risk_level} · trace {detail.trace_id ?? "—"}
+                    </p>
+                  </div>
+                  <span className="rounded-sm bg-panel px-2 py-1 text-[12px] text-ink-muted">
+                    {STATUS_LABELS[detail.status] ?? detail.status}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-[13px] font-medium text-ink-muted">处置原因</p>
+                  <p className="mt-1 whitespace-pre-wrap text-[14px] text-ink">{detail.reason}</p>
+                </div>
+                {detail.snapshot ? (
+                  <div>
+                    <p className="text-[13px] font-medium text-ink-muted">内容快照</p>
+                    <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-panel p-3 text-[12px] text-ink-muted">
+                      {detail.snapshot}
+                    </pre>
+                  </div>
+                ) : null}
+                {detail.decision_trace ? (
+                  <div>
+                    <p className="text-[13px] font-medium text-ink-muted">决策时间线</p>
+                    <pre className="mt-1 whitespace-pre-wrap text-[12px] text-ink-muted">
+                      {detail.decision_trace}
+                    </pre>
+                  </div>
+                ) : null}
+                {["pending", "agent_proposed", "manager_directed"].includes(detail.status) ? (
+                  <div className="flex flex-col gap-3 border-t border-line pt-4">
+                    <Select
+                      label="处置动作"
+                      value={decision}
+                      options={DECISION_OPTIONS}
+                      onChange={(event) => setDecision(event.target.value)}
+                    />
+                    <Textarea
+                      label="处置说明"
+                      value={feedback}
+                      maxLength={2000}
+                      placeholder="说明判断依据，提交后写入审计"
+                      onChange={(event) => setFeedback(event.target.value)}
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        variant="danger"
+                        disabled={feedback.trim() === ""}
+                        onClick={() => setConfirming(true)}
+                      >
+                        提交处置
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
           </Card>
         </section>
       </div>
+
+      <ConfirmDialog
+        open={confirming}
+        busy={resolving}
+        danger
+        title="确认提交工单处置"
+        description="提交后将真实修改课程内容状态并记录决策轨迹。"
+        confirmLabel="确认处置"
+        onConfirm={() => void handleResolve()}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   );
 }

@@ -10,7 +10,6 @@ from urllib.request import Request, urlopen
 
 from sqlalchemy import create_engine, text
 
-
 ROOT = Path(__file__).resolve().parent
 BASE = os.getenv("ACCEPTANCE_BACKEND", "http://127.0.0.1:8001")
 PASSWORD = os.environ["ACCEPTANCE_TEST_PASSWORD"]
@@ -121,7 +120,10 @@ def main() -> None:
         rows.append({"case_id": "DB-008", "role": "database", "method": "SELECT", "path": "questions/{created_id}", "status": 0, "expected": [1], "passed": False, "note": "未提供 TEST_DATABASE_URL，无法核对数据库副作用。"})
 
     output = {"backend": BASE, "batch": "strict-auth-qa", "database_checks": db_checks, "cases": rows}
-    (ROOT / "evidence-strict-auth-qa.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_path = ROOT / os.getenv(
+        "ACCEPTANCE_OUTPUT", "evidence-strict-auth-qa.json"
+    )
+    out_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
     passed = sum(bool(item["passed"]) for item in rows)
     print(json.dumps({"cases": len(rows), "passed": passed, "failed": len(rows) - passed}, ensure_ascii=False))
     if passed != len(rows):

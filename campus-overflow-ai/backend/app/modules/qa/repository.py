@@ -7,7 +7,7 @@ from sqlalchemy import and_, desc, func, literal, or_, select, union_all
 from sqlalchemy.orm import Session, aliased
 
 from app.modules.qa import domain
-from app.modules.qa.models import Answer, Comment, Question, QuestionTag, Tag
+from app.modules.qa.models import Answer, Comment, CourseOfficialTag, Question, QuestionTag, Tag
 from app.modules.qa.schemas import (
     AnswerResponse,
     AnswerUserListItemResponse,
@@ -97,17 +97,59 @@ def get_vote_score(db: Session, target_type: str, target_id: int) -> int:
 
 
 def get_public_content_counts(db: Session, user_id: int) -> PublicContentCounts:
-    question_count = db.query(func.count(Question.id)).filter(
-        Question.author_id == user_id, Question.deleted_at.is_(None),
-        Question.is_hidden.is_(False),
-    ).scalar()
-    answer_count = db.query(func.count(Answer.id)).filter(
-        Answer.author_id == user_id, Answer.deleted_at.is_(None),
-        Answer.is_hidden.is_(False),
-    ).scalar()
-    return PublicContentCounts(
-        question_count=question_count or 0, answer_count=answer_count or 0
+    return get_public_content_counts_by_user_ids(db, [user_id]).get(
+        user_id, PublicContentCounts(question_count=0, answer_count=0)
     )
+
+
+def get_public_content_counts_by_user_ids(
+    db: Session, user_ids: list[int],
+) -> dict[int, PublicContentCounts]:
+    """批量统计公开提问、回答与被采纳答案数，供主页和榜单避免 N+1。"""
+    if not user_ids:
+        return {}
+    question_counts = dict(
+        db.query(Question.author_id, func.count(Question.id))
+        .filter(
+            Question.author_id.in_(user_ids),
+            Question.deleted_at.is_(None),
+            Question.is_hidden.is_(False),
+        )
+        .group_by(Question.author_id)
+        .all()
+    )
+    answer_rows = (
+        db.query(
+            Answer.author_id,
+            func.count(Answer.id),
+            func.count(Question.id),
+        )
+        .outerjoin(
+            Question,
+            (Question.accepted_answer_id == Answer.id)
+            & Question.deleted_at.is_(None)
+            & Question.is_hidden.is_(False),
+        )
+        .filter(
+            Answer.author_id.in_(user_ids),
+            Answer.deleted_at.is_(None),
+            Answer.is_hidden.is_(False),
+        )
+        .group_by(Answer.author_id)
+        .all()
+    )
+    answer_counts = {
+        author_id: (answer_count or 0, accepted_count or 0)
+        for author_id, answer_count, accepted_count in answer_rows
+    }
+    return {
+        user_id: PublicContentCounts(
+            question_count=question_counts.get(user_id, 0),
+            answer_count=answer_counts.get(user_id, (0, 0))[0],
+            accepted_answer_count=answer_counts.get(user_id, (0, 0))[1],
+        )
+        for user_id in user_ids
+    }
 
 
 SORT_LATEST = "latest"
@@ -679,6 +721,38 @@ def create_tag(db: Session, name: str, tag_type: str) -> TagBrief:
     return TagBrief(id=tag.id, name=tag.name, type=tag.type)
 
 
+def create_course_official_tag(
+    db: Session, course_id: int, tag_id: int, actor_id: int,
+) -> None:
+    db.add(CourseOfficialTag(
+        course_id=course_id, tag_id=tag_id, created_by=actor_id,
+    ))
+    db.flush()
+
+
+def list_course_official_tags(db: Session, course_id: int) -> list[TagResponse]:
+    rows = (
+        db.query(Tag, func.count(Question.id))
+        .join(CourseOfficialTag, CourseOfficialTag.tag_id == Tag.id)
+        .outerjoin(QuestionTag, QuestionTag.tag_id == Tag.id)
+        .outerjoin(
+            Question,
+            (Question.id == QuestionTag.question_id)
+            & (Question.course_id == course_id)
+            & Question.deleted_at.is_(None)
+            & Question.is_hidden.is_(False),
+        )
+        .filter(CourseOfficialTag.course_id == course_id)
+        .group_by(Tag.id)
+        .order_by(Tag.id.asc())
+        .all()
+    )
+    return [
+        TagResponse(id=tag.id, name=tag.name, type=tag.type, question_count=count)
+        for tag, count in rows
+    ]
+
+
 def get_bound_tag_ids(db: Session, question_id: int) -> list[int]:
     """查询问题已绑定的标签 id（E-03 判重与上限计算用）。"""
     rows = db.query(QuestionTag.tag_id).filter(QuestionTag.question_id == question_id).all()
@@ -875,6 +949,81 @@ def moderation_get_target(
     if for_update:
         query = query.with_for_update().populate_existing()
     return query.first()
+
+
+def moderation_target_course_ids(
+    db: Session, target_refs: set[tuple[str, int]],
+) -> dict[tuple[str, int], int]:
+    """批量解析治理目标所属课程（包含已隐藏/软删目标，供教师范围过滤）。"""
+    result: dict[tuple[str, int], int] = {}
+    question_ids = [target_id for kind, target_id in target_refs if kind == "question"]
+    if question_ids:
+        result.update({
+            ("question", question_id): course_id
+            for question_id, course_id in db.query(Question.id, Question.course_id)
+            .filter(Question.id.in_(question_ids))
+            .all()
+        })
+    answer_ids = [target_id for kind, target_id in target_refs if kind == "answer"]
+    if answer_ids:
+        result.update({
+            ("answer", answer_id): course_id
+            for answer_id, course_id in db.query(Answer.id, Question.course_id)
+            .join(Question, Answer.question_id == Question.id)
+            .filter(Answer.id.in_(answer_ids))
+            .all()
+        })
+    comment_ids = [target_id for kind, target_id in target_refs if kind == "comment"]
+    if comment_ids:
+        result.update({
+            ("comment", comment_id): course_id
+            for comment_id, course_id in db.query(Comment.id, Question.course_id)
+            .outerjoin(Answer, Comment.answer_id == Answer.id)
+            .join(
+                Question,
+                or_(Comment.question_id == Question.id, Answer.question_id == Question.id),
+            )
+            .filter(Comment.id.in_(comment_ids))
+            .all()
+        })
+    return result
+
+
+def moderation_target_refs_by_courses(
+    db: Session, course_ids: list[int] | None,
+) -> dict[str, list[int]]:
+    """批量列出课程范围内可作为治理目标的问题/回答/评论 id。"""
+    question_query = db.query(Question.id)
+    answer_query = db.query(Answer.id).join(Question, Answer.question_id == Question.id)
+    comment_query = (
+        db.query(Comment.id)
+        .outerjoin(Answer, Comment.answer_id == Answer.id)
+        .join(
+            Question,
+            or_(Comment.question_id == Question.id, Answer.question_id == Question.id),
+        )
+    )
+    if course_ids is not None:
+        if not course_ids:
+            return {}
+        question_query = question_query.filter(Question.course_id.in_(course_ids))
+        answer_query = answer_query.filter(Question.course_id.in_(course_ids))
+        comment_query = comment_query.filter(Question.course_id.in_(course_ids))
+    question_ids = [row[0] for row in question_query.all()]
+    answer_ids = [
+        row[0]
+        for row in answer_query.all()
+    ]
+    comment_ids = [
+        row[0]
+        for row in comment_query.all()
+    ]
+    return {
+        "question": question_ids,
+        "answer": answer_ids,
+        "comment": comment_ids,
+    }
+
 
 # 正文与可见性在同一查询中读取，避免只检查目标自身而泄漏不可见父级的下属内容。
 def moderation_get_content(

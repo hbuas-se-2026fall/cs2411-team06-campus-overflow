@@ -56,8 +56,11 @@ class PublicReputationResponse(BaseModel):
     user_id: int
     username: str
     reputation_score: int
-    question_count: int
-    answer_count: int
+    question_count: int = 0
+    answer_count: int = 0
+    accepted_answer_count: int = 0
+    acceptance_rate: float = 0.0
+    week_delta: int
 
 
 class RankCandidateData(BaseModel):
@@ -71,6 +74,10 @@ class RankItem(BaseModel):
     user_id: int
     username: str
     score: int
+    question_count: int = 0
+    answer_count: int = 0
+    accepted_answer_count: int = 0
+    acceptance_rate: float = 0.0
 
 
 class RankResponse(BaseModel):

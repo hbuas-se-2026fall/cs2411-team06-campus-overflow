@@ -14,6 +14,7 @@ def _course(course_id: int, teacher_id: int) -> CourseResponse:
         code=f"CS{course_id}",
         description=None,
         semester="2025-2026-1",
+        status="active",
         teacher_id=teacher_id,
         created_at=now,
         updated_at=now,

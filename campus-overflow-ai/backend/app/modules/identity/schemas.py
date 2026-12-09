@@ -28,6 +28,9 @@ class UserUpdateRequest(BaseModel):
 class AdminUserBanRequest(BaseModel):
     """管理员封禁用户请求。"""
     reason: str = Field(..., max_length=200, description="封禁原因")
+    duration_days: int | None = Field(
+        None, ge=1, le=30, description="限时封禁天数；为空表示永久封禁",
+    )
 
 
 # ---------- 响应 Schema ----------
@@ -78,6 +81,18 @@ class ReputationRankItemInternal(BaseModel):
     user_id: int
     username: str
     score: int
+
+
+class RecentUserStatusEvent(BaseModel):
+    """管理端时间线使用的封禁审计摘要，不包含原因等自由文本。"""
+
+    id: int
+    actor_id: int
+    target_user_id: int
+    action: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
 
 
 class UserAuthInternal(UserResponse):
