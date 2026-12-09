@@ -1,15 +1,26 @@
 import { z } from "zod";
 import { executeApprovedAction, validateClaim, validateReceipt, type ExecutionClaim } from "./tools/approved-actions.js";
 import type { ExecutionWorkerClient } from "./scheduler/governance-executor.js";
+import type { SlotLeaseRef } from "./internal-client.js";
 
 export const createGovernanceWorkerClient = (options: {
   baseUrl: string; token: string; executorToken: string; signal?: AbortSignal; fetchImpl?: typeof fetch;
+  /** 审查 P0-2 复审：租约强制模式下执行器写请求同样需要槽位租约。 */
+  lease?: SlotLeaseRef;
 }): ExecutionWorkerClient<ExecutionClaim> => {
+  const leaseHeaders: Record<string, string> = options.lease
+    ? {
+        "X-Lease-Kind": options.lease.kind,
+        "X-Lease-No": String(options.lease.slotNo),
+        "X-Lease-Token": options.lease.fencingToken,
+      }
+    : {};
   const request = async (path: string, job?: ExecutionClaim, body?: unknown) => {
     if (!options.token || !options.executorToken || options.token === options.executorToken) throw new Error("executor_not_configured");
     const response = await (options.fetchImpl ?? fetch)(new URL(`/internal/agent/governance-executions${path}`, options.baseUrl), {
       method: body ? "POST" : "GET", redirect: "error",
       headers: { "Content-Type": "application/json", "X-Service-Token": options.token, "X-Executor-Token": options.executorToken,
+        ...leaseHeaders,
         ...(job ? { "X-Execution-Lease": job.lease, "X-Execution-Epoch": String(job.lease_epoch), "X-Trace-Id": job.trace_id } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(60_000)]) : AbortSignal.timeout(60_000),

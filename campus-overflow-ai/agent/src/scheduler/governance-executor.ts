@@ -9,6 +9,17 @@ export interface ExecutionWorkerClient<C extends { execution_id: string }> {
   report(claim: C, outcome: ContinuationOutcome): Promise<unknown>;
 }
 
+/** 带租约生命周期的执行器句柄：一次 tick 内持有槽位租约，结束后释放。 */
+export interface ExecutionWorkerHandle<C extends { execution_id: string }> {
+  client: ExecutionWorkerClient<C>;
+  release?: () => Promise<void>;
+}
+
+/** 兼容旧调用方：直接返回客户端时视为无生命周期句柄。 */
+export type ExecutionWorkerFactory<C extends { execution_id: string }> = (
+  signal: AbortSignal,
+) => ExecutionWorkerClient<C> | ExecutionWorkerHandle<C> | Promise<ExecutionWorkerClient<C> | ExecutionWorkerHandle<C>>;
+
 /** 仅恢复确定性的核对/反馈；不恢复模型栈，也不继承下一动作的批准。 */
 export const runGovernanceJob = async <C extends { execution_id: string }>(
   client: ExecutionWorkerClient<C>, options: { hooks?: SecurityHooks; signal?: AbortSignal; wait?: typeof waitForCheck } = {},
@@ -37,7 +48,7 @@ export const runGovernanceJob = async <C extends { execution_id: string }>(
 };
 
 export const startGovernanceExecutor = (
-  createClient: (signal: AbortSignal) => ExecutionWorkerClient<{ execution_id: string }>,
+  createClient: ExecutionWorkerFactory<{ execution_id: string }>,
   enabled = process.env.GOVERNANCE_EXECUTOR_ENABLED === "true",
 ): (() => void) => {
   if (!enabled) return () => {};
@@ -48,14 +59,22 @@ export const startGovernanceExecutor = (
     if (stopped) return;
     controller = new AbortController();
     const deadline = setTimeout(() => controller?.abort(), 180_000);
+    let release: (() => Promise<void>) | undefined;
     try {
       // 成功处理一单后立即继续认领，队列排空才进入下一次轮询等待
+      const acquired = await createClient(controller.signal);
+      const handle = "client" in acquired ? acquired : { client: acquired };
+      release = handle.release;
       let claimed = false;
       do {
-        claimed = await runGovernanceJob(createClient(controller.signal), { signal: controller.signal });
+        claimed = await runGovernanceJob(handle.client, { signal: controller.signal });
       } while (claimed && !stopped);
     } catch { console.error(JSON.stringify({ event: "governance_worker_pending_verification" })); }
-    finally { clearTimeout(deadline); if (!stopped) timer = setTimeout(() => void tick(), 5_000); }
+    finally {
+      clearTimeout(deadline);
+      await release?.().catch(() => undefined);
+      if (!stopped) timer = setTimeout(() => void tick(), 5_000);
+    }
   };
   void tick();
   return () => { stopped = true; clearTimeout(timer); controller?.abort(); };

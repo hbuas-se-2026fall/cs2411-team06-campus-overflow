@@ -15,6 +15,28 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml up -d --
 
 公网只映射 Nginx。backend、agent、MySQL 不直接暴露端口；`/internal/agent/**` 由 Nginx 返回 404。
 
+## 安全接线（P0 复核）
+
+生产态 `backend` 启动时会强制校验以下配置，缺失或使用默认值将直接启动失败：
+
+- `AGENT_READ_TOKEN` / `AGENT_WRITE_TOKEN`：两把独立内部凭证，各至少 32 字节，且不同于
+  `AGENT_SERVICE_TOKEN`；Compose 已把 `BACKEND_AGENT_READ_TOKEN`、`BACKEND_AGENT_WRITE_TOKEN`
+  注入 backend，Agent 侧分别读取 `AGENT_READ_TOKEN`、`AGENT_WRITE_TOKEN`。
+- `AGENT_LEASE_REQUIRED=true`：后台写请求必须携带槽位租约，防止过期/被接管的 worker
+  去掉租约头继续写入。
+- `AGENT_LEASE_CAPACITY_*`：服务端唯一容量事实源，必须与 Agent 的
+  `AGENT_GLOBAL_*_LIMIT` 一致；开启租约强制时 `qa` 与 `maintenance` 必须至少为 1。
+- `TRUSTED_PROXY_IPS`：登录 IP 限流只采信来自这些 IP/CIDR 的 `X-Forwarded-For`；
+  未配置时使用直连对端地址。开启 `LOGIN_IP_THROTTLE_ENABLED` 前必须先填可信反代。
+
+后台任务（周报、巡检、夜间整理、全量扫描、治理执行器）会在执行前申请对应槽位租约，
+容量已满时跳过本轮而不是无租约写入。真实 MySQL 并发计数测试需显式提供连接串：
+
+```sh
+BACKEND_TEST_MYSQL_URL="mysql+pymysql://root:密码@127.0.0.1:3306/campus_overflow_test" \
+  uv run --no-sync pytest tests/test_p0_login_throttle_mysql.py
+```
+
 ## 迁移、备份与恢复
 
 ```sh

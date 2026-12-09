@@ -50,3 +50,20 @@ it("执行器连续认领直到队列为空，空档才进入下一次轮询", a
   expect(vi.getTimerCount()).toBeGreaterThan(0);
   stop();
 });
+
+it("租约句柄在本轮结束后释放", async () => {
+  vi.useFakeTimers();
+  const client = {
+    claim: vi.fn(async () => null),
+    read: vi.fn(async () => ({ executed: false })),
+    execute: vi.fn(),
+    report: vi.fn(),
+  };
+  const release = vi.fn(async () => undefined);
+  const stop = startGovernanceExecutor(async () => ({ client, release }), true);
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(client.claim).toHaveBeenCalledTimes(1);
+  expect(release).toHaveBeenCalledTimes(1);
+  stop();
+});

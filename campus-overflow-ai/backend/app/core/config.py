@@ -48,6 +48,10 @@ class Settings(BaseSettings):
 
     # 服务间调用凭证（Agent 调用 /internal/agent/* 时校验，T-12 启用）
     agent_service_token: str = DEFAULT_AGENT_SERVICE_TOKEN
+    # 读写分权（审查 P0-1）：配置后读 token 只放行 GET 类内部接口，写 token 放行全部；
+    # 两者都未配置时回退 agent_service_token（仅本地开发；生产态强制配置且必须互不相同）。
+    agent_read_token: str = ""
+    agent_write_token: str = ""
     # JSON：[{key_hash: SHA256, user_id: 管理员ID, enabled: true}]；无默认授权。
     external_agent_keys: str = "[]"
     # GL：只有显式启用才接收v2申请，不影响旧工单。
@@ -70,6 +74,26 @@ class Settings(BaseSettings):
     run_control_enabled: bool = False
     # 暂停超时定时清理间隔（T-21D）；<=0 关闭定时清理，仅保留读时惰性判定
     run_control_cleanup_interval_seconds: int = 60
+
+    # 跨实例槽位容量（审查 P0-2）：服务端单一事实源，0 表示该类槽位未启用（claim 直接拒绝）。
+    # 调用方传入的 capacity 只作兼容字段，不再参与容量计算，避免多实例配置漂移。
+    agent_lease_capacity_governance: int = 0
+    agent_lease_capacity_qa: int = 0
+    # 夜间整理默认 1：跨实例互斥是正确性要求，容量为 0 会让整理永久拿不到租约。
+    agent_lease_capacity_maintenance: int = 1
+    # 租约强制（审查 P0-2）：携带租约头时一律校验；True 时 /internal/agent 写请求必须携带租约。
+    agent_lease_required: bool = False
+
+    # 登录限流（审查 P0-4）：账号维度失败计数与锁定；IP 维度默认关闭（需反代透传可信来源）
+    login_throttle_enabled: bool = True
+    login_max_failures: int = 5
+    login_lock_seconds: int = 900
+    login_window_seconds: int = 900
+    login_ip_throttle_enabled: bool = False
+    login_ip_max_failures: int = 30
+    # 可信反代（审查 P0-4 复审）：逗号分隔的 IP/CIDR 或主机名；只有直接对端命中时
+    # 才采信 X-Forwarded-For，否则一律使用对端地址，避免伪造头绕过或制造全局锁。
+    trusted_proxy_ips: str = ""
 
     # JWT 认证配置
     jwt_secret: str = DEFAULT_JWT_SECRET
@@ -94,11 +118,45 @@ class Settings(BaseSettings):
             or len(self.agent_service_token.encode("utf-8")) < 32
         ):
             problems.append("BACKEND_AGENT_SERVICE_TOKEN 必须是非默认值且至少 32 字节")
+        # 读写分权（审查 P0-1）：生产态必须显式配置两把独立凭证，缺一即启动失败，
+        # 避免"一个静态 token 撑起整个内部面"，也避免部署漏配后静默回退到未分权路径。
+        read_configured = len(self.agent_read_token.encode("utf-8")) >= 32
+        write_configured = len(self.agent_write_token.encode("utf-8")) >= 32
+        if not read_configured:
+            problems.append("BACKEND_AGENT_READ_TOKEN 必须配置且至少 32 字节")
+        if not write_configured:
+            problems.append("BACKEND_AGENT_WRITE_TOKEN 必须配置且至少 32 字节")
+        if read_configured and write_configured:
+            if self.agent_read_token == self.agent_write_token:
+                problems.append("BACKEND_AGENT_READ_TOKEN 与 BACKEND_AGENT_WRITE_TOKEN 必须不同")
+            if self.agent_service_token in {self.agent_read_token, self.agent_write_token}:
+                problems.append(
+                    "BACKEND_AGENT_READ_TOKEN / BACKEND_AGENT_WRITE_TOKEN "
+                    "不得与 BACKEND_AGENT_SERVICE_TOKEN 相同"
+                )
+        # 租约强制（审查 P0-2 复审）：开启后后台写请求必须携带租约，因此运维与夜间整理
+        # 必须至少各有一个槽位；缺失会让后台任务永久 409，与"开启强制"自相矛盾。
+        if self.agent_lease_required:
+            if self.agent_lease_capacity_qa < 1:
+                problems.append("开启租约强制时 BACKEND_AGENT_LEASE_CAPACITY_QA 必须至少为 1")
+            if self.agent_lease_capacity_maintenance < 1:
+                problems.append(
+                    "开启租约强制时 BACKEND_AGENT_LEASE_CAPACITY_MAINTENANCE 必须至少为 1"
+                )
+            if (
+                self.governance_executor_enabled or self.governance_workflow_enabled
+            ) and self.agent_lease_capacity_governance < 1:
+                problems.append(
+                    "开启治理执行器/工作流与租约强制时 "
+                    "BACKEND_AGENT_LEASE_CAPACITY_GOVERNANCE 必须至少为 1"
+                )
         if self.governance_executor_enabled or self.governance_workflow_enabled:
-            # 执行器凭证用于受控执行，必须独立于普通服务凭证，避免服务 token 越权执行
+            # 执行器凭证用于受控执行，必须独立于普通服务凭证（含读写分权后的两把），
+            # 避免任一服务 token 越权执行
             if (
                 len(self.governance_executor_token.encode("utf-8")) < 32
-                or self.governance_executor_token == self.agent_service_token
+                or self.governance_executor_token
+                in {self.agent_service_token, self.agent_read_token, self.agent_write_token}
             ):
                 problems.append(
                     "启用治理执行器或工作流时 BACKEND_GOVERNANCE_EXECUTOR_TOKEN 必须是"

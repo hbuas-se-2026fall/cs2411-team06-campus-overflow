@@ -16,7 +16,7 @@ export function Card({
     <div
       className={`rounded-lg border border-line bg-canvas ${isPadded ? "p-4" : ""} ${
         isHoverable
-          ? "cursor-pointer transition-colors duration-150 ease-standard hover:border-ink-subtle"
+          ? "cursor-pointer transition-[border-color,box-shadow,transform] duration-150 ease-standard hover:-translate-y-px hover:border-ink-subtle hover:shadow-[0_1px_2px_rgba(15,15,15,0.06)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           : ""
       } ${className}`}
     >

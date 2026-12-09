@@ -48,6 +48,13 @@
 - 2026-12-03 Agent BFF 上游 5xx 脱敏：`gatewayError` 抽到 `src/shared/utils/bff-gateway.ts` 供业务 BFF 与 Agent BFF 共用；Agent 上游 5xx 取消响应流并返回统一错误，503 保留状态，其余归 502。证据见 `docs/审查记录/AgentBFF-5xx脱敏/README.md`。
 - 2026-12-03 管理端性能收口：迁移 `t26_admin_perf_indexes` 补筛选/排序索引（EXPLAIN 前后对比见证据）；用户搜索 300ms 防抖；工单列表去大字段并新增详情接口；总览合并为 `GET /api/governance/overview` 加 30s 缓存；principal 增加 10s 进程内缓存与封禁/解禁显式失效。证据见 `docs/审查记录/管理端性能收口/README.md`。
 - 2026-12-03 治理速度收口：执行器成功一单后继续连抽，队列空才轮询；一轮先全部建单，再按共享节拍并行读取审批（任一失效即停止等待），轮询 5s→1s，状态机仍单 `pending_ref`；阶段耗时埋点并透传 `x-trace-id`；后端审批读取去行锁（过期关闭才加锁），认领按 approval→job 顺序加锁避免 ABBA 死锁。证据见 `docs/审查记录/治理速度收口/README.md`。
+- 2026-12-09 安全 P0 复审整改：生产强制读写分权 token 并补 Compose/.env 注入；token_version
+  改为每次读库，多 worker 强制下线立即生效；maintenance 租约容量默认 1；周报/巡检/夜间整理/
+  治理执行器/全量扫描执行前申请槽位租约；登录失败计数改为 SQL 原子递增，IP 限流只信任
+  可信反代；`.gitattributes` 统一 LF 并 renormalize。证据见 `docs/审查记录/安全P0复核修复/README.md`。
+- 2026-12-09 安全 P0 复审 P2 收口：登录限流阈值判定拆为第二条 UPDATE，修复 MySQL 左到右
+  求值导致第 4 次提前锁定，并补第 4/5 次边界测试（SQLite + 真实 MySQL）；后台租约按半 TTL
+  周期 `renew()`，续租失败中止并停止写入，补跨 TTL 测试。
 - 2026-12-03 边缘守卫角色判定收口：`proxy`/`guard` 只判断是否携带登录 Cookie，不再解码 JWT；`/admin`、`/teacher` 改为服务端 layout 读 HttpOnly Cookie 调后端 `/api/users/me` 验签后决定准入，登录/注册页已登录跳转同样改用验签身份。伪造 Cookie 中的 role 不再影响路由可见性；服务端身份查询加 10s 短 TTL 缓存与并发合并，避免每次渲染重复请求后端，并收紧多端 Cookie 兜底、登出按 Token 失效缓存。证据见 `docs/审查记录/边缘守卫/README.md`。
 - 2026-12-09 真实环境收口：独立 MySQL 完成迁移回滚/前滚与备份恢复；只读 API 41/41、业务 API 78/78、页面路由 44/44、严格权限/DB 副作用 12/12、新增闭环 39/39；三角色 10 条生产页面真实浏览器走查通过。最终 SHA `0505232` 关闭逐请求 Uvicorn access log 后完成 100 VU × 30 分钟：284,250 请求，P95 442.30 ms、P99 1,707.82 ms；119 个资源样本覆盖最多 8 个进程，CPU 均值 175.15%、RSS 776.0→729.4 MB。性能门禁通过。详见 `docs/答辩/真实环境验收执行手册.md` §16。
 

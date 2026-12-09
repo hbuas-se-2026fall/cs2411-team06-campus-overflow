@@ -133,3 +133,6 @@ campus-overflow-ai/tests/acceptance/*.log
 campus-overflow-ai/tests/acceptance/*.err
 campus-overflow-ai/tests/acceptance/*.bak-*
 campus-overflow-ai/tests/acceptance/__pycache__/
+
+# 本地审查报告，不入库（2026-12-09）
+campus-overflow-ai/frontend/前端组件审查报告.md

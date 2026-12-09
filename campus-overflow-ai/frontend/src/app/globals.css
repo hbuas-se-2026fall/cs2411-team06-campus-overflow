@@ -73,6 +73,95 @@
   }
 }
 
+/* 浮层进出场：遮罩淡入 + 面板位移/缩放（设计系统 §5：动效 150~300ms） */
+@keyframes co-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes co-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes co-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes co-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.co-overlay-in {
+  animation: co-fade-in 150ms var(--ease-standard) both;
+}
+
+.co-dialog-in {
+  animation: co-dialog-in 200ms var(--ease-standard) both;
+}
+
+.co-drawer-in {
+  animation: co-drawer-in 200ms var(--ease-standard) both;
+}
+
+.co-toast-in {
+  animation: co-toast-in 150ms var(--ease-standard) both;
+}
+
+@keyframes co-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.co-dropdown-in {
+  animation: co-dropdown-in 120ms var(--ease-standard) both;
+  transform-origin: top right;
+}
+
+.co-tooltip-in {
+  animation: co-fade-in 120ms var(--ease-standard) both;
+}
+
+/* 无障碍：用户要求减少动效时，浮层直接出现不做位移 */
+@media (prefers-reduced-motion: reduce) {
+  .co-overlay-in,
+  .co-dialog-in,
+  .co-drawer-in,
+  .co-toast-in,
+  .co-dropdown-in,
+  .co-tooltip-in {
+    animation: none;
+  }
+}
+
 /* 键盘焦点可见（交付前检查表：Focus states visible for keyboard navigation） */
 .co-focusable:focus-visible {
   outline: 2px solid var(--color-brand);

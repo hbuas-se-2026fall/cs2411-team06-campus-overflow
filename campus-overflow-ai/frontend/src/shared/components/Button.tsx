@@ -7,9 +7,10 @@ export type ButtonSize = "md" | "sm";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   // 设计系统 §2：primary 只用强调色；danger 用语义红
-  primary: "bg-brand text-white hover:bg-brand-strong",
-  ghost: "border border-line bg-canvas text-ink hover:bg-panel",
-  danger: "bg-danger text-white hover:opacity-90",
+  // active: 按下即时反馈（加深 + 1px 下沉），150ms 内完成，符合动效分寸
+  primary: "bg-brand text-white hover:bg-brand-strong active:translate-y-px active:bg-brand-strong",
+  ghost: "border border-line bg-canvas text-ink hover:bg-panel active:translate-y-px active:bg-panel",
+  danger: "bg-danger text-white hover:opacity-90 active:translate-y-px active:opacity-80",
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {

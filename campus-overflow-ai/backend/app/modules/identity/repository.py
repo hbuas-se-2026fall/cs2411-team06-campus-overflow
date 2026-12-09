@@ -1,13 +1,14 @@
 # identity 数据访问：查询与写入函数，仅被本模块 service 调用（架构规则 2.3-3）
 # 分层基线 D-2：本文件是模块内唯一允许 import models 的地方；出参一律 schemas。
 # 事务约定 D-8：本层只 flush 不 commit，事务边界（commit）在 service 用例层。
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, insert, or_, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.identity import domain
-from app.modules.identity.models import User, UserStatusAudit
+from app.modules.identity.models import LoginThrottle, User, UserStatusAudit
 from app.modules.identity.schemas import (
     RecentUserStatusEvent,
     ReputationRankItemInternal,
@@ -172,7 +173,12 @@ def update_profile(
 def set_banned(
     db: Session, user_id: int, reason: str | None, banned_until: datetime | None = None,
 ) -> UserResponse:
-    """状态迁移：active → banned，记录封禁原因与期限（banned_until=NULL 即永久）。"""
+    """状态迁移：active → banned，记录封禁原因与期限（banned_until=NULL 即永久）。
+
+    不在此处 +1 令牌版本：封禁期间由每次请求的状态复核阻断（403），
+    而封禁用户的申诉救济入口（US-16）必须仍然可用；需要让令牌彻底失效时
+    走管理员强制下线（revoke-sessions）。
+    """
     user = db.get(User, user_id)
     if user is None:
         raise domain.UserNotFoundError()
@@ -181,6 +187,16 @@ def set_banned(
     user.banned_until = banned_until
     db.flush()
     return _to_response(user)
+
+
+def bump_token_version(db: Session, user_id: int) -> int:
+    """令牌版本 +1（审查 P0-3）：使该账号已签发的全部令牌立即失效。"""
+    user = db.get(User, user_id)
+    if user is None:
+        raise domain.UserNotFoundError()
+    user.token_version = (user.token_version or 0) + 1
+    db.flush()
+    return user.token_version
 
 
 def set_active(db: Session, user_id: int) -> UserResponse:
@@ -239,3 +255,94 @@ def declare_postgraduate(db: Session, user_id: int) -> UserResponse:
         user.identity_type = domain.IDENTITY_POSTGRADUATE
         db.flush()
     return _to_response(user)
+
+
+# ---------- 登录限流（审查 P0-4） ----------
+
+
+def get_login_throttle(db: Session, key_hash: str) -> LoginThrottle | None:
+    """按主体哈希读取计数行；不存在返回 None。"""
+    return db.get(LoginThrottle, key_hash)
+
+
+def bump_login_throttle_atomic(
+    db: Session, key_hash: str, scope: str, max_failures: int,
+    window_seconds: int, lock_seconds: int, now: datetime,
+) -> None:
+    """原子递增失败计数（审查 P0-4 复审）：单条 UPDATE 内完成窗口重置与计数递增。
+
+    并发安全：先条件 UPDATE；行不存在再 INSERT。两个并发首次失败同时 INSERT 时，
+    主键冲突由 SAVEPOINT 回滚后重试 UPDATE，失败计数不会丢失，也不会冒泡成 500。
+    阈值判定单独一条 UPDATE（见下）：MySQL 的赋值从左到右生效，若在同一语句里
+    先写 failures 再按 failures+1 判锁，会把第 4 次误判成第 5 次；拆分后锁定判定
+    只读取已落库的新计数，MySQL/SQLite 语义一致。
+    """
+    window = timedelta(seconds=window_seconds)
+    cutoff = now - window
+    new_failures = case(
+        (LoginThrottle.window_started_at <= cutoff, 1),
+        else_=LoginThrottle.failures + 1,
+    )
+    counter_values = {
+        "failures": new_failures,
+        "window_started_at": case(
+            (LoginThrottle.window_started_at <= cutoff, now),
+            else_=LoginThrottle.window_started_at,
+        ),
+        "updated_at": now,
+    }
+    lock_value = case(
+        (LoginThrottle.failures >= max_failures, now + timedelta(seconds=lock_seconds)),
+        else_=LoginThrottle.locked_until,
+    )
+
+    def apply_lock() -> None:
+        """按已写入的新计数判定是否锁定；不参与计数递增，避免求值顺序问题。"""
+        db.execute(
+            update(LoginThrottle)
+            .where(LoginThrottle.key_hash == key_hash)
+            .values(locked_until=lock_value)
+            .execution_options(synchronize_session=False)
+        )
+
+    updated = db.execute(
+        update(LoginThrottle)
+        .where(LoginThrottle.key_hash == key_hash)
+        .values(**counter_values)
+        .execution_options(synchronize_session=False)
+    )
+    if updated.rowcount:
+        apply_lock()
+        db.flush()
+        return
+    try:
+        with db.begin_nested():
+            db.execute(
+                insert(LoginThrottle).values(
+                    key_hash=key_hash,
+                    scope=scope,
+                    failures=1,
+                    window_started_at=now,
+                    locked_until=now + timedelta(seconds=lock_seconds)
+                    if max_failures <= 1 else None,
+                    updated_at=now,
+                )
+            )
+    except IntegrityError:
+        # 另一个并发请求刚刚插入同一主体：回滚保存点后按已存在行递增。
+        db.execute(
+            update(LoginThrottle)
+            .where(LoginThrottle.key_hash == key_hash)
+            .values(**counter_values)
+            .execution_options(synchronize_session=False)
+        )
+    apply_lock()
+    db.flush()
+
+
+def delete_login_throttle(db: Session, key_hash: str) -> None:
+    """登录成功后清空该主体计数，避免历史失败持续累积。"""
+    row = db.get(LoginThrottle, key_hash)
+    if row is not None:
+        db.delete(row)
+        db.flush()

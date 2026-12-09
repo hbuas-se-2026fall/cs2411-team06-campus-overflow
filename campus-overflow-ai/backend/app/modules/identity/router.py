@@ -1,8 +1,12 @@
 # identity 路由层：入参出参校验、权限依赖注入、调 service、返回统一响应
 # 分层基线 D-2：本层不 import models、不触碰 ORM 对象。
-from fastapi import APIRouter, Depends, Query
+import ipaddress
+from functools import lru_cache
+
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.permissions import get_current_user, require_roles
 from app.core.response import ok
 from app.db.session import get_db
@@ -25,10 +29,64 @@ def register(req: UserRegisterRequest, db: Session = Depends(get_db)) -> dict:
     return ok(user.model_dump(), "注册成功")
 
 
+@lru_cache(maxsize=8)
+def _trusted_proxies(raw: str) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    """解析可信反代配置；非法项忽略，只有显式配置的地址才被信任。"""
+    networks = []
+    for entry in (item.strip() for item in raw.split(",")):
+        if not entry:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(entry, strict=False))
+        except ValueError:
+            continue
+    return tuple(networks)
+
+
+def _is_trusted_proxy(host: str) -> bool:
+    """对端是否为可信反代：优先按精确主机名（容器名等），再按 IP/CIDR。"""
+    raw = settings.trusted_proxy_ips
+    entries = {item.strip() for item in raw.split(",") if item.strip()}
+    if host in entries:
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return any(address in network for network in _trusted_proxies(raw))
+
+
+def _client_ip(request: Request) -> str | None:
+    """登录限流的 IP 维度输入：只采信可信反代透传的 X-Forwarded-For。
+
+    审查 P0-4 复审：X-Forwarded-For 可被客户端随意伪造，不能直接信任。
+    只有直连对端命中 BACKEND_TRUSTED_PROXY_IPS 时，才从右向左取第一个
+    非可信地址；否则一律使用直连对端地址。
+    """
+    peer = request.client.host if request.client else None
+    if not peer:
+        return None
+    if not _is_trusted_proxy(peer):
+        return peer
+    forwarded = request.headers.get("x-forwarded-for")
+    if not forwarded:
+        return peer
+    hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+    for hop in reversed(hops):
+        # 非法地址不采信，避免把畸形头写进计数键
+        if not _is_trusted_proxy(hop):
+            try:
+                ipaddress.ip_address(hop)
+            except ValueError:
+                return peer
+            return hop
+    return hops[0] if hops else peer
+
+
 @auth_router.post("/login")
-def login(req: UserLoginRequest, db: Session = Depends(get_db)) -> dict:
-    """用户登录：支持用户名或邮箱，返回 JWT token。"""
-    result = service.login(db, req.account, req.password)
+def login(req: UserLoginRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    """用户登录：支持用户名或邮箱，返回 JWT token；失败次数超限返回 429。"""
+    result = service.login(db, req.account, req.password, _client_ip(request))
     return ok(result.model_dump(), "登录成功")
 
 
@@ -118,3 +176,17 @@ def unban_user(
     """管理员：解禁用户。"""
     user = service.unban_user(db, user_id, admin.id)
     return ok(user.model_dump(), "用户已解禁")
+
+
+@users_router.post("/{user_id}/revoke-sessions")
+def revoke_sessions(
+    user_id: int,
+    admin=Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+) -> dict:
+    """管理员：强制下线（审查 P0-3）。令牌版本 +1，该账号已签发令牌立即失效。
+
+    用于凭证泄露后的止损：账号保持 active，被强制下线者重新登录即可继续使用。
+    """
+    version = service.revoke_sessions(db, user_id, admin.id)
+    return ok({"user_id": user_id, "token_version": version}, "该账号的登录状态已全部失效")

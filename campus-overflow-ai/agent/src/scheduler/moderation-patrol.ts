@@ -11,6 +11,7 @@ import { createLanguageModel } from "../config.js";
 import {
   InternalApiError,
   type PatrolContentItem,
+  type SlotLeaseRef,
   type UserInternalClient,
 } from "../internal-client.js";
 import { generateStructured } from "../loop/self-check.js";
@@ -52,9 +53,13 @@ export type PatrolVerdict = z.infer<typeof PatrolVerdictSchema>;
 const PATROL_SYSTEM = `你是高校课程问答平台的内容风险巡检助手。逐条评估给定内容是否存在辱骂攻击、垃圾广告、泄露隐私、违法违规等风险。只输出 riskLevel（low/medium/high）、shouldEscalate（是否建议人工复核）与简短中文理由。你不具有任何处置权限；理由中不得复述内容原文，不得出现密钥、口令、凭证类字样。`;
 
 export interface PatrolDeps {
-  createClient: () => UserInternalClient;
+  createClient: (signal?: AbortSignal) => UserInternalClient;
   getModel?: () => LanguageModel;
   hooks?: SecurityHooks;
+  /** 审查 P0-2 复审：租约强制模式下巡检建单/打标必须携带槽位租约。 */
+  acquireLease?: () => Promise<{
+    lease?: SlotLeaseRef; signal?: AbortSignal; release: () => Promise<void>;
+  } | null>;
 }
 
 export interface PatrolOutcome {
@@ -179,7 +184,20 @@ export const runModerationPatrol = async (deps: PatrolDeps): Promise<PatrolOutco
       reason: error instanceof Error ? error.name : "unknown" }));
     return { scanned: 0, escalated: 0, skipped: 0, failed: 0 };
   }
-  const client = deps.createClient();
+  let held: { lease?: SlotLeaseRef; signal?: AbortSignal; release: () => Promise<void> } | null = null;
+  if (deps.acquireLease) {
+    try {
+      held = await deps.acquireLease();
+    } catch {
+      held = null;
+    }
+    if (!held) {
+      console.log(JSON.stringify({ event: "patrol_skipped", reason: "lease_unavailable" }));
+      return { scanned: 0, escalated: 0, skipped: 0, failed: 0 };
+    }
+  }
+  const rawClient = deps.createClient(held?.signal);
+  const client = held?.lease ? rawClient.withLease(held.lease) : rawClient;
   const runId = randomUUID();
   const trace = randomUUID();
   try {
@@ -194,7 +212,13 @@ export const runModerationPatrol = async (deps: PatrolDeps): Promise<PatrolOutco
     });
     const outcome: PatrolOutcome = { scanned: contents.length, escalated: 0, skipped: 0, failed: 0 };
     const systemSuffix = await loadInjectedContext(client, trace);
+    let leaseLost = false;
     for (const content of contents) {
+      // 续租失败：立即停止后续评估与写入，避免持过期租约继续建单
+      if (held?.signal?.aborted) {
+        leaseLost = true;
+        break;
+      }
       const result = await evaluatePatrolContent(
         client, model, content, runId, deps.hooks, systemSuffix,
       );
@@ -202,15 +226,23 @@ export const runModerationPatrol = async (deps: PatrolDeps): Promise<PatrolOutco
       else if (result === "failed") outcome.failed += 1;
       else outcome.skipped += 1;
     }
-    await finishRun(client, runId, trace, "succeeded",
-      `扫描 ${outcome.scanned} 条，升级 ${outcome.escalated} 条，失败 ${outcome.failed} 条`);
+    await finishRun(client, runId, trace, leaseLost ? "failed" : "succeeded",
+      leaseLost
+        ? "租约续租失败，巡检提前停止"
+        : `扫描 ${outcome.scanned} 条，升级 ${outcome.escalated} 条，失败 ${outcome.failed} 条`);
     return outcome;
   } catch (error) {
     // 清单读取失败等整轮错误：终态 failed，下个周期重试（X-05）
-    await finishRun(client, runId, trace, "failed", "巡检清单读取失败");
+    // 续租丢失时收尾写入也可能失败，记录后不再向上抛，避免重复终态
+    await finishRun(client, runId, trace, "failed", "巡检清单读取失败")
+      .catch(() => undefined);
     console.error(JSON.stringify({ event: "patrol_cycle_failed",
       reason: error instanceof Error ? error.name : "unknown" }));
     return { scanned: 0, escalated: 0, skipped: 0, failed: 0 };
+  } finally {
+    await held?.release().catch(() => {
+      console.error(JSON.stringify({ event: "patrol_lease_release_failed" }));
+    });
   }
 };
 
