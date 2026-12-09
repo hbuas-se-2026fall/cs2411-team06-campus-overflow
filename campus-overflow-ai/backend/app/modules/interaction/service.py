@@ -198,7 +198,7 @@ def vote(
         target = qa_service.lock_vote_target(db, target_type, target_id)
         if target is None or not domain.is_visible(
             target.deleted_at, target.is_hidden
-        ):
+        ) or target.is_ai:  # AI 回答仅供参考，不可投票
             raise domain.VoteTargetNotFoundError()
         current = repository.lock_vote_value(db, target_type, target_id, user_id)
         action = domain.next_vote_action(current, value)

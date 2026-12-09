@@ -48,6 +48,8 @@ class Settings(BaseSettings):
 
     # 服务间调用凭证（Agent 调用 /internal/agent/* 时校验，T-12 启用）
     agent_service_token: str = DEFAULT_AGENT_SERVICE_TOKEN
+    # AI 回答自动编排：后端后台调用 Agent 任务接口的基地址（提问即自动 RAG 生成）
+    agent_base_url: str = "http://127.0.0.1:8787"
     # 读写分权（审查 P0-1）：配置后读 token 只放行 GET 类内部接口，写 token 放行全部；
     # 两者都未配置时回退 agent_service_token（仅本地开发；生产态强制配置且必须互不相同）。
     agent_read_token: str = ""

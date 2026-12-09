@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { recommendAnswer } from "@/api/answers";
 import { ApiError } from "@/api/client";
@@ -27,8 +27,8 @@ import { formatRelativeTime } from "@/shared/utils/format";
 import { SuggestTagsCard } from "@/features/agent-assist/SuggestTagsCard";
 
 import { AnswerCard } from "./AnswerCard";
-import { AnswerForm, type AnswerFormHandle } from "./AnswerForm";
-import { AnswerAssistCard } from "./AnswerAssistCard";
+import { AnswerForm } from "./AnswerForm";
+import { AiAnswerCard } from "./AiAnswerCard";
 import { CommentList } from "./CommentList";
 import { RelatedQuestions } from "./RelatedQuestions";
 import { VoteControl } from "./VoteControl";
@@ -56,7 +56,6 @@ export function QuestionDetailView({
   const currentUser = useSessionStore((state) => state.me);
   const assistantCourseIds = useSessionStore((state) => state.assistantCourseIds);
   const loadSession = useSessionStore((state) => state.loadMe);
-  const answerFormRef = useRef<AnswerFormHandle>(null);
 
   const [detail, setDetail] = useState<QuestionDetail | null>(null);
   const [courseName, setCourseName] = useState<string | null>(null);
@@ -406,15 +405,10 @@ export function QuestionDetailView({
             ) : null}
 
             {currentUser ? (
-              <AnswerAssistCard
-                questionTitle={detail.title}
-                questionBody={detail.body}
-                courseId={detail.course_id}
-                onInsertDraft={(text) => answerFormRef.current?.fill(text)}
-              />
+              <AiAnswerCard questionId={detail.id} />
             ) : null}
 
-            <AnswerForm ref={answerFormRef} onSubmit={handleCreateAnswer} />
+            <AnswerForm onSubmit={handleCreateAnswer} />
           </section>
 
           <CommentList

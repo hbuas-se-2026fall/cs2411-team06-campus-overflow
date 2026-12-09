@@ -86,6 +86,8 @@ class VoteTargetData(BaseModel):
     deleted_at: datetime | None
     course_id: int | None
     is_hidden: bool = False
+    # AI 回答不可投票（service 拦截）
+    is_ai: bool = False
 
 
 class ModerationContentData(BaseModel):
@@ -216,6 +218,11 @@ class AnswerResponse(BaseModel):
     is_hidden: bool = False
     created_at: datetime
     updated_at: datetime
+    # AI 回答展示位（需求语义：提问即自动 RAG 生成，独立卡片仅供参考）
+    is_ai: bool = False
+    ai_status: str = ""  # ""（人答）/ generating / ready / failed
+    ai_sources: list | dict | None = None
+    ai_note: str = ""
 
     model_config = {"from_attributes": True}
 

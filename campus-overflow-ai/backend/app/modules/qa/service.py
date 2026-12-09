@@ -166,6 +166,10 @@ def publish_question(
         course_id=course_id,
         author_id=user_id,
     )
+    # 提问即自动 RAG 生成 AI 回答：占位行随提问同事务入库（generating），
+    # 真正生成由路由层后台任务写回（不阻塞提问），独立卡片展示、不计入回答数
+    from app.modules.qa.ai_answer import ensure_ai_user
+    repository.create_ai_answer(db, question.id, ensure_ai_user(db))
     if tag_ids:
         resolved = _resolve_tag_refs(db, tag_ids)
         domain.ensure_not_already_bound([], resolved)
@@ -432,6 +436,9 @@ def prepare_answer_acceptance(
         raise domain.AnswerNotFoundError()
     if question is None or not domain.is_visible(question.deleted_at, question.is_hidden):
         raise domain.QuestionNotFoundError()
+    if answer.is_ai:
+        # AI 回答仅供参考（独立卡片）：不可采纳
+        raise domain.AcceptDeniedError("AI 回答仅供参考，不可采纳")
     domain.ensure_can_accept(question.author_id, user_id)
     domain.ensure_not_accepted(question.accepted_answer_id)
     repository.accept_answer(db, question.id, answer.id)
@@ -439,6 +446,46 @@ def prepare_answer_acceptance(
         question_id=question.id, answer_id=answer.id, author_id=answer.author_id,
         course_id=question.course_id
     )
+
+
+def is_ai_answer(db: Session, answer_id: int) -> bool:
+    """回答是否为 AI 回答（评论区即「追问」线程，路由据此触发续答）。"""
+    answer = repository.get_answer_by_id(db, answer_id)
+    return bool(answer is not None and answer.is_ai)
+
+
+def get_ai_answer_view(db: Session, question_id: int) -> dict:
+    """AI 回答卡片数据：独立于回答列表（不计入回答数、不可采纳/投票）。"""
+    question = _ensure_question_visible(db, question_id)
+    ai = repository.get_ai_answer_by_question(db, question_id)
+    if ai is None:
+        raise domain.AnswerNotFoundError()
+    return {
+        "answer_id": ai.id,
+        "question_id": question.id,
+        "status": ai.ai_status,
+        "body": ai.body,
+        "sources": ai.ai_sources or [],
+        "note": ai.ai_note,
+        "created_at": ai.created_at.isoformat(),
+    }
+
+
+def mark_ai_answer_generating(
+    db: Session, user_id: int, user_role: str, question_id: int
+) -> dict:
+    """重试生成：提问者/教师/管理员可触发；回到 generating，由路由后台任务写回。"""
+    question = _ensure_question_visible(db, question_id)
+    if user_role not in {"teacher", "admin"} and question.author_id != user_id:
+        raise domain.QuestionEditDeniedError()
+    ai = repository.get_ai_answer_by_question(db, question_id)
+    if ai is None:
+        from app.modules.qa.ai_answer import ensure_ai_user
+        ai = repository.create_ai_answer(db, question_id, ensure_ai_user(db))
+    else:
+        repository.update_ai_answer_result(db, ai.id, status="generating")
+    db.commit()
+    return {"answer_id": ai.id, "status": "generating"}
 
 
 def recommend_answer(db: Session, user_id: int, answer_id: int, recommended: bool) -> dict:
