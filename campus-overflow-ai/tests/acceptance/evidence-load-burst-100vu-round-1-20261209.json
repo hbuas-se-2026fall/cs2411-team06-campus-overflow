@@ -1,0 +1,159 @@
+{
+  "phase": "burst-1",
+  "concurrency": 100,
+  "planned_seconds": 120,
+  "actual_seconds": 120.38,
+  "requests": 16879,
+  "successful": 16879,
+  "error_count": 0,
+  "success_rate_percent": 100.0,
+  "statuses": {
+    "200": 16879
+  },
+  "p50_ms": 315.22,
+  "p95_ms": 545.61,
+  "p99_ms": 1819.71,
+  "max_ms": 2605.04,
+  "rps": 140.66,
+  "write_count": 0,
+  "write_ids": [],
+  "endpoint_metrics": {
+    "GET /api/courses": {
+      "count": 3401,
+      "p50_ms": 312.76,
+      "p95_ms": 984.84,
+      "p99_ms": 2324.58,
+      "statuses": {
+        "200": 3401
+      }
+    },
+    "GET /api/questions": {
+      "count": 3394,
+      "p50_ms": 321.11,
+      "p95_ms": 945.57,
+      "p99_ms": 1868.54,
+      "statuses": {
+        "200": 3394
+      }
+    },
+    "GET /api/search": {
+      "count": 3387,
+      "p50_ms": 326.17,
+      "p95_ms": 1183.9,
+      "p99_ms": 1820.87,
+      "statuses": {
+        "200": 3387
+      }
+    },
+    "GET /api/questions/{id}": {
+      "count": 3365,
+      "p50_ms": 317.7,
+      "p95_ms": 475.69,
+      "p99_ms": 1738.28,
+      "statuses": {
+        "200": 3365
+      }
+    },
+    "GET /api/users/me": {
+      "count": 3332,
+      "p50_ms": 301.64,
+      "p95_ms": 426.19,
+      "p99_ms": 1632.55,
+      "statuses": {
+        "200": 3332
+      }
+    }
+  },
+  "resource_samples": [
+    {
+      "timestamp": "2026-12-09T03:35:29.112144+00:00",
+      "backend_cpu_percent": 0.0,
+      "backend_rss_bytes": 725671936,
+      "backend_threads": 79,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:35:44.302385+00:00",
+      "backend_cpu_percent": 210.0,
+      "backend_rss_bytes": 754884608,
+      "backend_threads": 95,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:35:59.527091+00:00",
+      "backend_cpu_percent": 149.2,
+      "backend_rss_bytes": 747724800,
+      "backend_threads": 75,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:36:14.764650+00:00",
+      "backend_cpu_percent": 151.1,
+      "backend_rss_bytes": 750141440,
+      "backend_threads": 78,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:36:29.993935+00:00",
+      "backend_cpu_percent": 174.8,
+      "backend_rss_bytes": 755429376,
+      "backend_threads": 76,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:36:45.164356+00:00",
+      "backend_cpu_percent": 208.3,
+      "backend_rss_bytes": 765460480,
+      "backend_threads": 103,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:37:00.390604+00:00",
+      "backend_cpu_percent": 170.4,
+      "backend_rss_bytes": 767537152,
+      "backend_threads": 85,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:37:15.608101+00:00",
+      "backend_cpu_percent": 146.7,
+      "backend_rss_bytes": 762826752,
+      "backend_threads": 77,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    }
+  ],
+  "resource_summary": {
+    "samples": 8,
+    "monitor_available": true,
+    "process_count_max": 8,
+    "cpu_percent_avg": 151.31,
+    "cpu_percent_max": 210.0,
+    "rss_bytes_start": 725671936,
+    "rss_bytes_end": 762826752,
+    "rss_bytes_max": 767537152,
+    "rss_bytes_growth": 37154816
+  },
+  "stop_threshold_triggered": false,
+  "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+  "database": "campus_overflow_env_test@127.0.0.1:3308",
+  "backend_pid": 43424,
+  "http_client": {
+    "trust_env": false
+  },
+  "endpoint_mix": [
+    "GET /api/courses",
+    "GET /api/questions",
+    "GET /api/search",
+    "GET /api/questions/{id}",
+    "GET /api/users/me",
+    "POST /api/questions (one in every 250 requests per VU)"
+  ]
+}

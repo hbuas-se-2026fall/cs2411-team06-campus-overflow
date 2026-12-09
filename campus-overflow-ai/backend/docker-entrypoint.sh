@@ -42,4 +42,10 @@ fi
 
 echo "starting uvicorn with ${WEB_CONCURRENCY} worker(s)"
 alembic upgrade head
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers "$WEB_CONCURRENCY" --backlog 4096
+if [ "${UVICORN_ACCESS_LOG:-false}" = "true" ]; then
+  ACCESS_LOG_FLAG="--access-log"
+else
+  ACCESS_LOG_FLAG="--no-access-log"
+fi
+exec uvicorn app.main:app --host 0.0.0.0 --port 8000 \
+  --workers "$WEB_CONCURRENCY" --backlog 4096 "$ACCESS_LOG_FLAG"

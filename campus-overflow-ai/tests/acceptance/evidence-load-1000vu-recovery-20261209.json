@@ -1,0 +1,281 @@
+{
+  "phase": "steady",
+  "concurrency": 1,
+  "planned_seconds": 300,
+  "actual_seconds": 300.13,
+  "requests": 1084,
+  "successful": 1084,
+  "error_count": 0,
+  "success_rate_percent": 100.0,
+  "statuses": {
+    "200": 1084
+  },
+  "p50_ms": 17.73,
+  "p95_ms": 21.64,
+  "p99_ms": 24.15,
+  "max_ms": 141.92,
+  "rps": 3.61,
+  "write_count": 4,
+  "write_ids": [
+    {
+      "id": 3586,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-250-910f8ad8"
+    },
+    {
+      "id": 3587,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-500-961147ad"
+    },
+    {
+      "id": 3588,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-750-7a2ad396"
+    },
+    {
+      "id": 3589,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-1000-01566332"
+    }
+  ],
+  "endpoint_metrics": {
+    "GET /api/courses": {
+      "count": 213,
+      "p50_ms": 17.35,
+      "p95_ms": 19.94,
+      "p99_ms": 20.96,
+      "statuses": {
+        "200": 213
+      }
+    },
+    "GET /api/questions": {
+      "count": 217,
+      "p50_ms": 18.83,
+      "p95_ms": 22.19,
+      "p99_ms": 24.79,
+      "statuses": {
+        "200": 217
+      }
+    },
+    "GET /api/search": {
+      "count": 217,
+      "p50_ms": 20.18,
+      "p95_ms": 23.58,
+      "p99_ms": 25.69,
+      "statuses": {
+        "200": 217
+      }
+    },
+    "GET /api/questions/{id}": {
+      "count": 217,
+      "p50_ms": 17.15,
+      "p95_ms": 19.36,
+      "p99_ms": 20.79,
+      "statuses": {
+        "200": 217
+      }
+    },
+    "GET /api/users/me": {
+      "count": 216,
+      "p50_ms": 11.08,
+      "p95_ms": 12.34,
+      "p99_ms": 13.12,
+      "statuses": {
+        "200": 216
+      }
+    },
+    "POST /api/questions": {
+      "count": 4,
+      "p50_ms": 15.5,
+      "p95_ms": 16.66,
+      "p99_ms": 16.66,
+      "statuses": {
+        "200": 4
+      }
+    }
+  },
+  "resource_samples": [
+    {
+      "timestamp": "2026-12-09T03:56:06.923560+00:00",
+      "backend_cpu_percent": 0.0,
+      "backend_rss_bytes": 818143232,
+      "backend_threads": 606,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:56:22.028699+00:00",
+      "backend_cpu_percent": 4.1,
+      "backend_rss_bytes": 808423424,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:56:37.120451+00:00",
+      "backend_cpu_percent": 4.4,
+      "backend_rss_bytes": 808423424,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:56:52.202609+00:00",
+      "backend_cpu_percent": 4.9,
+      "backend_rss_bytes": 808423424,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:57:07.277745+00:00",
+      "backend_cpu_percent": 5.8,
+      "backend_rss_bytes": 808423424,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:57:22.379769+00:00",
+      "backend_cpu_percent": 4.3,
+      "backend_rss_bytes": 808435712,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:57:37.483579+00:00",
+      "backend_cpu_percent": 4.0,
+      "backend_rss_bytes": 808435712,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:57:52.578804+00:00",
+      "backend_cpu_percent": 4.3999999999999995,
+      "backend_rss_bytes": 808435712,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:58:07.658068+00:00",
+      "backend_cpu_percent": 4.5,
+      "backend_rss_bytes": 808435712,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:58:22.753576+00:00",
+      "backend_cpu_percent": 3.9000000000000004,
+      "backend_rss_bytes": 808435712,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:58:37.827246+00:00",
+      "backend_cpu_percent": 3.9,
+      "backend_rss_bytes": 808435712,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:58:52.920966+00:00",
+      "backend_cpu_percent": 3.6,
+      "backend_rss_bytes": 807145472,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:59:08.005957+00:00",
+      "backend_cpu_percent": 3.9,
+      "backend_rss_bytes": 807145472,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:59:23.107387+00:00",
+      "backend_cpu_percent": 3.5,
+      "backend_rss_bytes": 807145472,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:59:38.189864+00:00",
+      "backend_cpu_percent": 4.7,
+      "backend_rss_bytes": 807153664,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:59:53.264065+00:00",
+      "backend_cpu_percent": 3.5,
+      "backend_rss_bytes": 807153664,
+      "backend_threads": 403,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T04:00:08.350843+00:00",
+      "backend_cpu_percent": 5.3,
+      "backend_rss_bytes": 808468480,
+      "backend_threads": 411,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T04:00:23.481257+00:00",
+      "backend_cpu_percent": 4.6,
+      "backend_rss_bytes": 808468480,
+      "backend_threads": 411,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T04:00:38.565419+00:00",
+      "backend_cpu_percent": 4.5,
+      "backend_rss_bytes": 808366080,
+      "backend_threads": 406,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T04:00:53.687204+00:00",
+      "backend_cpu_percent": 4.6000000000000005,
+      "backend_rss_bytes": 808366080,
+      "backend_threads": 406,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    }
+  ],
+  "resource_summary": {
+    "samples": 20,
+    "monitor_available": true,
+    "process_count_max": 8,
+    "cpu_percent_avg": 4.12,
+    "cpu_percent_max": 5.8,
+    "rss_bytes_start": 818143232,
+    "rss_bytes_end": 808366080,
+    "rss_bytes_max": 818143232,
+    "rss_bytes_growth": -9777152
+  },
+  "stop_threshold_triggered": false,
+  "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+  "database": "campus_overflow_env_test@127.0.0.1:3308",
+  "backend_pid": 43424,
+  "http_client": {
+    "trust_env": false
+  },
+  "endpoint_mix": [
+    "GET /api/courses",
+    "GET /api/questions",
+    "GET /api/search",
+    "GET /api/questions/{id}",
+    "GET /api/users/me",
+    "POST /api/questions (one in every 250 requests per VU)"
+  ]
+}
