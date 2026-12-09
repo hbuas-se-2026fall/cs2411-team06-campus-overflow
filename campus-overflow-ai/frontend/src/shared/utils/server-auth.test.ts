@@ -150,7 +150,8 @@ describe("端口兜底与显式失效", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("仅有唯一 Token 候选时允许兜底（生产单端）", async () => {
+  it("URL 无显式端口（反代吃掉端口）时仅有唯一 Token 候选才兜底", async () => {
+    mocks.requestHeaders = new Map([["host", "campus.example.edu"]]);
     mocks.cookieList = [{ name: "co_token_8443", value: "only-token" }];
     fetchMock.mockResolvedValue(okUser({ id: 1, role: "admin" }));
 
@@ -161,6 +162,15 @@ describe("端口兜底与显式失效", () => {
         headers: expect.objectContaining({ authorization: "Bearer only-token" }),
       }),
     );
+  });
+
+  it("URL 带显式端口时唯一候选也不兜底，避免一端登录态串到其他端口", async () => {
+    // 复现线上故障：3000 已登录，浏览器只剩 co_token_3000，此时访问 3010
+    mocks.requestHeaders = new Map([["host", "127.0.0.1:3010"]]);
+    mocks.cookieList = [{ name: "co_token_3000", value: "student-token" }];
+
+    await expect(getServerMe()).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("invalidateServerMe 按 Token 失效，下次重新校验", async () => {
