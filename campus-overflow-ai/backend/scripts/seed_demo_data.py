@@ -735,6 +735,132 @@ def ensure_questions(
     return created
 
 
+# 演示用工作流 skill：只描述可复用路径（条件/步骤/要点/检查），不承载授权或角色提升
+SKILLS: tuple[dict, ...] = (
+    {
+        "name": "课程问答的教材取证路径",
+        "task_type": "chat",
+        "course_code": "CS101",
+        "content": {
+            "conditions": ["学生提问概念辨析或复杂度比较", "课程已导入教材并建好知识卡片"],
+            "steps": [
+                "先用检索工具在当前课程教材里查关键词，拿到章节路径与原文片段",
+                "按卡片 id 取回摘要，确认章节归属后再组织答案",
+                "答案按「结论 / 依据 / 适用边界」三段文字小标题展开，不使用链接",
+            ],
+            "tips": [
+                "复杂度结论至少给一句推导要点，不要只写结果",
+                "教材没有覆盖时明确说明缺失，再补通用知识并标注为一般经验",
+            ],
+            "checks": [
+                "每段结论都能对应到检索到的原文",
+                "没有出现超链接、图片或伪造的站内地址",
+            ],
+            "max_tokens": 1200,
+        },
+    },
+    {
+        "name": "教材缺失时的降级回答",
+        "task_type": "chat",
+        "course_code": None,
+        "content": {
+            "conditions": ["课程未导入教材", "检索结果为空或检索服务不可用"],
+            "steps": [
+                "先说明当前课程暂无可用教材依据",
+                "改用课程知识树或站内已发布问答作为参考",
+                "仍无依据时给通用解释，并明确标注未经验证",
+            ],
+            "tips": ["不要为了凑引用去编造章节号、页码或卡片标题"],
+            "checks": ["回答里没有把未验证内容说成课程教材结论"],
+            "max_tokens": 900,
+        },
+    },
+    {
+        "name": "相似问题检索的收敛策略",
+        "task_type": "similar_questions",
+        "course_code": None,
+        "content": {
+            "conditions": ["学生在提问前需要确认是否已有同类问题"],
+            "steps": [
+                "先按课程范围检索同义关键词，再按标签收紧范围",
+                "只保留标题语义确实重叠的条目，最多 5 条",
+                "按「问题—相同点—差异点」文字小标题说明为什么算相似",
+            ],
+            "tips": ["标题字面相近但考点不同的不算相似，宁少不滥"],
+            "checks": ["返回的问题 id 与标题都来自本次检索结果", "没有自造链接或拼接地址"],
+            "max_tokens": 800,
+        },
+    },
+    {
+        "name": "课程问答内容审核扫描",
+        "task_type": "moderation_scan",
+        "course_code": None,
+        "content": {
+            "conditions": ["教师或助教对批量问答发起审核扫描"],
+            "steps": [
+                "逐条判断是否离题、是否含人身攻击、是否泄露隐私",
+                "命中时给出问题代码与原文片段，不写处罚建议",
+                "无命中时明确输出通过，不要凑数报问题",
+            ],
+            "tips": ["技术争论不算违规；批评课程安排但没有攻击个人也不判违规"],
+            "checks": ["每条结论都能定位到具体问题 id", "没有替教师做封禁或删帖决定"],
+            "max_tokens": 1000,
+        },
+    },
+    {
+        "name": "每日问答巡检的优先级排序",
+        "task_type": "patrol_scan",
+        "course_code": None,
+        "content": {
+            "conditions": ["每天对在授课程做一次无人应答问题的巡检"],
+            "steps": [
+                "先统计超过 48 小时无人应答的问题",
+                "按报名人数与考试临近程度排优先级",
+                "输出「课程—待处理问题—建议动作」三段文字小标题",
+            ],
+            "tips": ["优先处理有争议标记或多次追问的问题"],
+            "checks": ["清单里的问题 id 与标题都来自真实检索", "没有替教师承诺具体答疑时间"],
+            "max_tokens": 1200,
+        },
+    },
+)
+
+
+def ensure_skills(
+    api: Api, ids: dict[str, int], password: str, dry_run: bool
+) -> None:
+    """管理员建 skill 草稿并发布：发布后才会被注入计划提示。"""
+    token = api.login("admin", password)
+    payload = api.call("GET", "/api/governance/skills?page_size=100", token=token)
+    known = {
+        str(item["name"]): (int(item["id"]), str(item["status"]))
+        for item in (payload.get("data") or {}).get("items") or []
+    }
+    created = published = 0
+    for spec in SKILLS:
+        code = spec["course_code"]
+        name = spec["name"]
+        if name in known:
+            skill_id, status = known[name]
+            if status == "active" or dry_run:
+                continue
+        else:
+            created += 1
+            if dry_run:
+                continue
+            body = {
+                "name": name,
+                "task_type": spec["task_type"],
+                "course_id": ids[code] if code else None,
+                "content": spec["content"],
+            }
+            data = api.call("POST", "/api/governance/skills", token=token, body=body)["data"]
+            skill_id = int(data["id"])
+        api.call("POST", f"/api/governance/skills/{skill_id}/publish", token=token, body={})
+        published += 1
+    print(f"skill 新建 {created} 个，发布 {published} 个（共 {len(SKILLS)} 个）")
+
+
 def report(engine: Engine | None, api: Api, password: str) -> None:
     if engine is None:
         report_via_api(api, password)
@@ -841,6 +967,7 @@ def main(argv: list[str] | None = None) -> int:
     enrolled = ensure_memberships(api, ids, password, args.dry_run)
     ensure_assistants(api, ids, password, args.dry_run)
     ensure_questions(api, engine, ids, enrolled, password, args.dry_run)
+    ensure_skills(api, ids, password, args.dry_run)
     report(engine, api, password)
     return 0
 
