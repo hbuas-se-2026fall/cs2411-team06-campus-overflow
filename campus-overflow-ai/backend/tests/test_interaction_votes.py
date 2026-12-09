@@ -319,7 +319,11 @@ def test_vote_outer_log_failure_rolls_back(client, db_session, monkeypatch,
         service.vote(db_session, voter, "answer", ctx["answer_id"], value)
     assert db_session.is_active
     assert repository.get_vote_value(db_session, "answer", ctx["answer_id"], voter) == initial
-    assert db_session.query(Answer.vote_score).scalar() == (initial or 0)
+    # 提问会随建 AI 回答占位行，这里只看目标回答的票数回滚
+    assert (
+        db_session.query(Answer.vote_score).filter(Answer.id == ctx["answer_id"]).scalar()
+        == (initial or 0)
+    )
     assert db_session.query(User.reputation_score).filter(User.id == author).scalar() == (
         10 if initial else 0
     )
