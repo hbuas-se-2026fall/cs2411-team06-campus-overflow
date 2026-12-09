@@ -123,9 +123,13 @@ async function proxy(
   const traceId = request.headers.get("x-trace-id") ?? crypto.randomUUID();
   headers.set("x-trace-id", traceId);
 
+  // 上传类请求（multipart）必须按二进制透传：先转 text 会破坏边界与字节
+  const textual = contentType === null || /json|text\/|x-www-form-urlencoded/i.test(contentType);
   const body = ["GET", "HEAD"].includes(request.method)
     ? undefined
-    : await request.text();
+    : textual
+      ? await request.text()
+      : await request.arrayBuffer();
 
   let resp: Response;
   try {

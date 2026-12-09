@@ -40,8 +40,11 @@ export async function apiFetchWithMessage<T>(
   init?: RequestInit,
 ): Promise<{ data: T; message: string }> {
   const headers = new Headers(init?.headers);
+  // FormData 由浏览器自动带 boundary，手动声明 JSON 会让后端解析失败
+  const isFormData =
+    typeof FormData !== "undefined" && init?.body instanceof FormData;
   // 只有带请求体时才声明 JSON，避免 GET 也携带无意义的 content-type
-  if (init?.body && !headers.has("content-type")) {
+  if (init?.body && !isFormData && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
   }
 

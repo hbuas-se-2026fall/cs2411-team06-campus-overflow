@@ -41,6 +41,18 @@ vi.mock("@/api/governance", () => ({
   fetchModerationCases: mocks.fetchModerationCases,
 }));
 
+// 课程条常驻渲染：课程列表与知识库概况都要隔离，否则失败态会插入额外 role="alert"
+vi.mock("@/api/courses", () => ({
+  fetchCourses: vi.fn(async () => ({ items: [], total: 0, page: 1, page_size: 50 })),
+  fetchCourseDetail: vi.fn(),
+}));
+
+vi.mock("@/api/materials", () => ({
+  fetchMaterialStats: vi.fn(async () => ({
+    course_id: 1, material_count: 0, chunk_count: 0, indexed_count: 0,
+  })),
+}));
+
 import { AssistantChatView } from "./AssistantChatView";
 import { clearMemoryEntries } from "@/shared/lib/browser-memory";
 

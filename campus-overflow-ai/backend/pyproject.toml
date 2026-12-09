@@ -26,6 +26,7 @@ dependencies = [
     "bcrypt>=4.1",
     "python-multipart>=0.0.9",     # 表单/文件上传
     "bleach>=6.4.0",
+    "pypdf>=4.2",                  # 教材 PDF 正文提取（扫描件仍需 OCR，暂不支持）
 ]
 
 [project.optional-dependencies]
@@ -82,6 +83,7 @@ type = "forbidden"
 source_modules = [
     "app.modules.identity.domain",
     "app.modules.courses.domain",
+    "app.modules.courses.materials_domain",
     "app.modules.qa.domain",
     "app.modules.interaction.domain",
     "app.modules.governance.domain",
@@ -96,6 +98,9 @@ source_modules = [
     "app.modules.identity.router",
     "app.modules.courses.service",
     "app.modules.courses.router",
+    "app.modules.courses.materials_service",
+    "app.modules.courses.router_materials",
+    "app.modules.courses.materials_catalog",
     "app.modules.qa.service",
     "app.modules.qa.router",
     "app.modules.interaction.service",
@@ -131,6 +136,7 @@ forbidden_modules = [
 ignore_imports = [
     "app.modules.identity.repository -> app.modules.identity.models",
     "app.modules.courses.repository -> app.modules.courses.models",
+    "app.modules.courses.materials_repository -> app.modules.courses.materials_models",
     "app.modules.qa.repository -> app.modules.qa.models",
     "app.modules.interaction.repository -> app.modules.interaction.models",
     "app.modules.governance.repository -> app.modules.governance.models",
@@ -147,6 +153,8 @@ source_modules = [
     "app.modules.identity.repository",
     "app.modules.courses.service",
     "app.modules.courses.repository",
+    "app.modules.courses.materials_service",
+    "app.modules.courses.materials_repository",
     "app.modules.qa.service",
     "app.modules.qa.repository",
     "app.modules.interaction.service",

@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     governance_executor_token: str = ""
     private_context_root: str = ""
 
+    # 教材知识库（KB）：上传原件落盘根目录；knowledge_root 与 Agent 的 KNOWLEDGE_ROOT
+    # 指向同一目录（卡片与正文由后端生成，Agent 只读扫描）。为空时只切分不建卡。
+    materials_root: str = "var/materials"
+    knowledge_root: str = ""
+    # 单份教材上传上限（字节）与单份教材最大切片数（防止误传超大文件拖垮索引）
+    materials_max_bytes: int = 8 * 1024 * 1024
+    materials_max_chunks: int = 600
+
     # 维护读模式（S2）：夜间知识快照构建期间只允许浏览与问答，写操作统一拒绝；默认关闭
     maintenance_read_only_enabled: bool = False
     maintenance_read_only_start: str = "01:00"
