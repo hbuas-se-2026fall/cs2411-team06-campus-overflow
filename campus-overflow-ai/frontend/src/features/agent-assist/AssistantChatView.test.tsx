@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     active: { id: "admin-session", title: "治理会话", messages: [] },
     sending: false,
     error: null,
+    steps: [] as Array<{ id: string; label?: string; detail?: string; status: "pending" | "running" | "done" | "failed" }>,
     send: vi.fn(),
     newSession: vi.fn(),
     selectSession: vi.fn(),
@@ -35,6 +36,13 @@ vi.mock("@/shared/stores/session-store", () => ({
 
 vi.mock("@/features/agent-chat/useServerChat", () => ({
   useServerChat: () => mocks.serverFlow,
+}));
+
+vi.mock("@/api/agent-sandboxes", () => ({
+  fetchAgentSandboxes: vi.fn(async () => ({
+    items: [{ key: "database-test", name: "测试数据库沙箱", purpose: "验证并发与迁移", boundary: "本机回环", mode: "manual" }],
+    online_probe: false,
+  })),
 }));
 
 vi.mock("@/api/governance", () => ({
@@ -109,6 +117,29 @@ describe("AssistantChatView AI 课程助手", () => {
     mocks.me.role = "student";
     render(<AssistantChatView />);
     expect(screen.queryByRole("button", { name: "展开治理工单报告" })).toBeNull();
+  });
+
+  it("运行步骤与沙箱挂在对话区：管理端按任务逐步展开，教学助手不显示沙箱", async () => {
+    mocks.me.role = "admin";
+    mocks.serverFlow.steps = [
+      { id: "plan", label: "拆解问题", detail: "1 个检索步骤", status: "done" },
+      { id: "a1-s1", label: "检索课程教材", detail: "searchKnowledge", status: "running" },
+    ];
+    const admin = render(<AssistantChatView />);
+    // 沙箱是治理助手的隔离运行环境，只在管理端出现
+    expect(await screen.findByText("测试数据库沙箱")).toBeInTheDocument();
+    expect(screen.getByText("拆解问题")).toBeInTheDocument();
+    // 摘要行与步骤行都会出现同一个动作名
+    expect(screen.getAllByText("检索课程教材").length).toBeGreaterThan(0);
+    expect(screen.getByText("searchKnowledge")).toBeInTheDocument();
+    expect(screen.getAllByText("进行中").length).toBeGreaterThan(0);
+    admin.unmount();
+
+    mocks.me.role = "teacher";
+    mocks.serverFlow.steps = [];
+    render(<AssistantChatView mode="teacher" />);
+    expect(await screen.findByLabelText("运行步骤")).toBeInTheDocument();
+    expect(screen.queryByText("测试数据库沙箱")).toBeNull();
   });
 
   it("点击加号创建独立会话，可以切回原会话且历史按账号保存", async () => {

@@ -76,7 +76,6 @@ export function AppealsAdminView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[22px] font-semibold text-ink">申诉处理</h2>
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-[160px]">

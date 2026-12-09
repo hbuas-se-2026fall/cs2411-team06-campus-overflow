@@ -140,7 +140,7 @@ export function GovernanceReportPanel({ onUseCase }: { onUseCase?: (prompt: stri
 
   if (!open) {
     return (
-      <div className="sticky top-0 flex h-[calc(100vh-96px)] shrink-0 items-start">
+      <div className="flex h-full shrink-0 items-start">
         <button
           type="button"
           aria-label="展开治理工单报告"
@@ -166,7 +166,7 @@ export function GovernanceReportPanel({ onUseCase }: { onUseCase?: (prompt: stri
   return (
     <aside
       aria-label="治理工单报告"
-      className="sticky top-0 flex h-[calc(100vh-96px)] w-[clamp(320px,24vw,420px)] shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-canvas shadow-sm"
+      className="flex h-full w-[clamp(320px,24vw,420px)] shrink-0 flex-col overflow-hidden rounded-lg border border-line bg-canvas shadow-sm"
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("text/plain")) event.preventDefault();
       }}

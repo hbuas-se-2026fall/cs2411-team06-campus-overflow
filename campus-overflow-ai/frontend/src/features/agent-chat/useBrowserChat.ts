@@ -11,6 +11,7 @@ import {
 } from "@/shared/lib/browser-memory";
 import { uid } from "@/shared/utils/uid";
 import { createBrowserSession, readBrowserSessions, saveBrowserSessions, type BrowserSession, type SessionMessage } from "./browser-sessions";
+import { upsertStep, type RunStep } from "./run-steps";
 import { revealText } from "./typewriter";
 
 function useChatCancellation(userId: number, setSending: Dispatch<SetStateAction<boolean>>) {
@@ -70,6 +71,8 @@ export function useBrowserChat(userId: number) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [memoryNotice, setMemoryNotice] = useState<string | null>(null);
+  // 本次运行的步骤清单：发问时重置，随后按 Agent 推送逐条展开
+  const [steps, setSteps] = useState<RunStep[]>([]);
   const { controllerRef, generationRef, cancel } = useChatCancellation(userId, setSending);
   const active = sessions.find(item => item.id === activeId) ?? sessions[0];
   usePersistSessions(userId, sessions, setError);
@@ -96,6 +99,7 @@ export function useBrowserChat(userId: number) {
     const isCurrent = () => generationRef.current === currentGeneration && !abort.signal.aborted;
     setError(null);
     setMemoryNotice(null);
+    setSteps([]);
     setSending(true);
     setSessions(previous => previous.map(item => item.id === active.id ? {
       ...item, title: item.messages.length ? item.title : message.slice(0, 36),
@@ -103,18 +107,21 @@ export function useBrowserChat(userId: number) {
     } : item));
     let answerText = "";
     try {
-      const result = await sendAgentChat(message, { onDelta: (text, replaceDraft) => {
-        answerText = replaceDraft ? text : answerText + text;
-        if (!isCurrent()) return;
-        updateMessages(active.id, previous => {
-          const next = [...previous];
-          const last = next[next.length - 1];
-          if (last?.role === "assistant") {
-            next[next.length - 1] = { ...last, text: (replaceDraft ? text : last.text + text).slice(0, 20_000) };
-          }
-          return next;
-        });
-      } }, { signal: abort.signal, sessionId: active.id, history: active.messages,
+      const result = await sendAgentChat(message, {
+        onDelta: (text, replaceDraft) => {
+          answerText = replaceDraft ? text : answerText + text;
+          if (!isCurrent()) return;
+          updateMessages(active.id, previous => {
+            const next = [...previous];
+            const last = next[next.length - 1];
+            if (last?.role === "assistant") {
+              next[next.length - 1] = { ...last, text: (replaceDraft ? text : last.text + text).slice(0, 20_000) };
+            }
+            return next;
+          });
+        },
+        onStep: (step) => { if (isCurrent()) setSteps(previous => upsertStep(previous, step)); },
+      }, { signal: abort.signal, sessionId: active.id, history: active.messages,
         learningContext: learningContext ? { ...learningContext,
           ...(learningContext.trusted_tag_ids?.length ? { learning_event_id: uid() } : {}) } : undefined });
       if (!result.finishReason) throw new AgentChatError("回复异常结束，请重试");
@@ -147,5 +154,5 @@ export function useBrowserChat(userId: number) {
       if (isCurrent()) { setSending(false); controllerRef.current = null; }
     }
   };
-  return { sessions, active, sending, error, memoryNotice, send, newSession, selectSession, clearSession };
+  return { sessions, active, sending, error, memoryNotice, steps, send, newSession, selectSession, clearSession };
 }

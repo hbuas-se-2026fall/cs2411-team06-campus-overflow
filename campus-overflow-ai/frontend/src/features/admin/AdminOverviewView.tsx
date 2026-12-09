@@ -16,9 +16,8 @@ import { AdminOverviewMetrics } from "./AdminOverviewMetrics";
 const QUICK_ENTRIES = [
   { label: "用户治理", description: "检索用户、封禁与解禁", href: "/admin/users" },
   { label: "课程治理", description: "查看与管理全站课程", href: "/admin/courses" },
-  { label: "审核队列", description: "处理人工举报与 AI 发起的工单", href: "/admin/moderation/cases" },
-  { label: "审批中心", description: "确认或驳回处置工单", href: "/admin/moderation/approvals" },
-  { label: "Agent Loop 治理", description: "查看治理闭环、dry-run 与隔离沙箱", href: "/admin/agent" },
+  { label: "内容治理", description: "审核队列、处置审批与申诉复核", href: "/admin/moderation/cases" },
+  { label: "治理助手", description: "与 AI 分析工单，实时查看运行步骤与沙箱", href: "/admin/agent/assistant" },
   { label: "MCP 调用审计", description: "检索外部 MCP 调用与拒绝记录", href: "/admin/agent/mcp" },
   { label: "外部 MCP 接入", description: "查看脱敏配置与高风险调用入口", href: "/admin/agent/mcp/upstream" },
   { label: "工作流 Skill", description: "编辑、发布、启停与回滚治理路径", href: "/admin/agent/skills" },

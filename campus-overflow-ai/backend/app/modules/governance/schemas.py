@@ -331,7 +331,8 @@ class ChatStreamEventCreateRequest(BaseModel):
     model_config = {"extra": "forbid"}
 
     seq: int = Field(..., ge=1, le=100_000)
-    event_type: Literal["meta", "delta", "notice", "done", "error"]
+    # step 只承载运行步骤元数据（工具名/状态），由 Agent 逐步追加，供前端渲染运行清单
+    event_type: Literal["meta", "step", "delta", "notice", "done", "error"]
     data: str = Field(..., min_length=1, max_length=200_000)
 
 

@@ -34,6 +34,11 @@ const TASK_HINTS: Record<RunTaskKind, string> = {
   knowledge_tree: "读取课程现有知识树，为教材大纲分析提供去重依据",
 };
 
+/** 规划与执行的进度通知：只含步骤标识与工具名，供 SSE 逐步展示运行过程。 */
+export type PlanProgress =
+  | { kind: "planned"; steps: readonly { stepId: string; objective: string; toolName: string }[] }
+  | { kind: "stepStarted"; stepId: string; toolName: string };
+
 interface PlanningContext {
   feedback?: readonly string[];
   audit?: PlanAudit;
@@ -43,6 +48,8 @@ interface PlanningContext {
   runControl?: RunControlGate;
   /** 工作流 skill 只读来源（T-22C）；缺省或关闭开关时不注入。 */
   internalClient?: SkillSource;
+  /** 进度回调：计划生成完以及每个步骤开始前各触发一次；不改变执行语义。 */
+  onProgress?: (event: PlanProgress) => void;
 }
 
 /** 任务范围由服务端输入确定，模型不能通过省略或改写参数扩大查询。 */
@@ -96,12 +103,17 @@ export const runPlannedTools = async (
     ], guidance, skills),
   });
   await context.audit?.recordPlan(plan);
+  context.onProgress?.({ kind: "planned", steps: plan.steps.map((step) => ({
+    stepId: step.stepId, objective: step.objective, toolName: step.toolName })) });
   if (plan.steps.some(step => step.toolName === "searchWeb" || step.toolName === "readWebPage")) context.runContext.evidence.markWebRetrieval();
   const execution = await executePlan(plan, {
     audit: context.audit,
     registry, input, toolContext: { ...context.runContext, source: kind === "moderation_scan" ? "patrol" : "chat" }, requiredTools,
     assertArgs: (tool, args) => assertTaskScope(kind, input, tool, args),
-    beforeStep: context.runControl ? () => context.runControl!.checkpoint() : undefined,
+    beforeStep: async (step) => {
+      context.onProgress?.({ kind: "stepStarted", stepId: step.stepId, toolName: step.toolName });
+      await context.runControl?.checkpoint();
+    },
     // 全局开关来自后端配置；读取失败按默认关闭（ADR-010）
     parallel: await readPlanParallelEnabled(context.runContext.traceId),
   });

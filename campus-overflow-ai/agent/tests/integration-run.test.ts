@@ -380,6 +380,12 @@ describe("跨服务集成：身份 → 计划 → 工具 → 总结 → 审计",
     expect(text).toContain("event: delta");
     expect(text).toContain("已核验的建议");
     expect(text).toContain("event: done");
+    // 运行步骤先于正文出现，且只带工具名/状态这类元数据，不含模型正文
+    expect(text).toContain("event: step");
+    expect(text.indexOf("event: step")).toBeLessThan(text.indexOf("event: delta"));
+    const stepLines = text.split("\n").filter((line) => line.startsWith('data: {"step"'));
+    expect(stepLines.length).toBeGreaterThan(0);
+    expect(stepLines.every((line) => !line.includes("已核验的建议"))).toBe(true);
     expect(text).not.toContain(USER_JWT);
     expect(text).not.toContain(SERVICE_TOKEN);
     assertCredentialsOnEveryCall();

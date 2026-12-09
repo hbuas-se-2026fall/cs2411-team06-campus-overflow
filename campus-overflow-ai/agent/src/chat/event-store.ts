@@ -24,6 +24,8 @@ export class ChatEventStore {
   private records: PersistedChatEvent[] = [];
   private closed = false;
   private readonly waiters = new Set<() => void>();
+  /** 追加串行队列：seq 必须在队列内分配，否则并发追加会拿到同一个序号并撞成 409。 */
+  private chain: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly client: UserInternalClient,
@@ -39,7 +41,14 @@ export class ChatEventStore {
     return this.closed;
   }
 
-  async append(eventType: ChatEventType, payload: Record<string, unknown>): Promise<number> {
+  append(eventType: ChatEventType, payload: Record<string, unknown>): Promise<number> {
+    const run = this.chain.then(() => this.write(eventType, payload));
+    // 失败不阻断后续排队，由各次调用自己的 reject 暴露错误
+    this.chain = run.catch(() => undefined);
+    return run;
+  }
+
+  private async write(eventType: ChatEventType, payload: Record<string, unknown>): Promise<number> {
     const next = this.seq + 1;
     const data = JSON.stringify(payload);
     try {

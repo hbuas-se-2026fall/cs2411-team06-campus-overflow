@@ -63,6 +63,6 @@ describe("AdminTopbar", () => {
   it("落在管理端菜单页时仍取菜单项名称", () => {
     mocks.pathname = "/admin/moderation/cases";
     render(<AdminTopbar />);
-    expect(screen.getByText("审核队列")).toBeTruthy();
+    expect(screen.getByText("内容治理")).toBeTruthy();
   });
 });

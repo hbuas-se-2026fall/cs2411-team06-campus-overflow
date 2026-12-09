@@ -157,6 +157,22 @@ describe("sendAgentChat SSE 流解析", () => {
     expect(result.finishReason).toBe("stop");
   });
 
+  it("step 事件只带步骤元数据并回调 onStep", async () => {
+    mocks.fetch.mockResolvedValue(sse([
+      ["meta", { agentRunId: "run-3", traceId: "t-3", ai: true }],
+      ["step", { step: { id: "plan", label: "拆解问题", status: "running" } }],
+      ["step", { step: { id: "plan", detail: "2 个检索步骤", status: "done" } }],
+      ["delta", { text: "回答" }],
+      ["done", { finishReason: "stop" }],
+    ]));
+    const steps: Array<{ id: string; status: string; detail?: string }> = [];
+    await sendAgentChat("q", { onStep: (step) => steps.push(step) });
+    expect(steps).toEqual([
+      { id: "plan", label: "拆解问题", status: "running" },
+      { id: "plan", detail: "2 个检索步骤", status: "done" },
+    ]);
+  });
+
   it("error 事件抛 AgentChatError（后端中文文案）", async () => {
     // 每次调用生成新 Response：同一 ReadableStream 只能被读取（锁定）一次
     mocks.fetch.mockImplementation(async () => sse([

@@ -16,10 +16,8 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { key: "users", label: "用户管理", href: "/admin/users" },
   { key: "courses", label: "课程管理", href: "/admin/courses" },
   { key: "assistant-certifications", label: "助教认证", href: "/admin/assistant-certifications" },
-  { key: "moderation-cases", label: "审核队列", href: "/admin/moderation/cases" },
-  { key: "moderation-approvals", label: "审批中心", href: "/admin/moderation/approvals" },
-  { key: "moderation-appeals", label: "申诉处理", href: "/admin/moderation/appeals" },
-  { key: "agent-loop", label: "Agent Loop 治理", href: "/admin/agent" },
+  // 审核队列 / 审批中心 / 申诉材料是同一模块的子页，用顶部标签切换
+  { key: "moderation", label: "内容治理", href: "/admin/moderation" },
   { key: "agent-mcp-calls", label: "MCP 调用与接入", href: "/admin/agent/mcp" },
   { key: "agent-skills", label: "工作流 Skill", href: "/admin/agent/skills" },
   { key: "agent-settings", label: "运行设置", href: "/admin/agent/settings" },

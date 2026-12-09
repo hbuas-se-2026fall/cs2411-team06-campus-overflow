@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 
+import { AdminMain } from "./AdminMain";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
 
@@ -34,7 +35,7 @@ export function AdminShell({
           {bareContent ? (
             <div className="min-w-0 flex-1">{children}</div>
           ) : (
-            <main className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-6">{children}</main>
+            <AdminMain>{children}</AdminMain>
           )}
         </div>
       </div>

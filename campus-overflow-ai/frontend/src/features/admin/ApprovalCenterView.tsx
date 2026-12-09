@@ -126,7 +126,6 @@ export function ApprovalCenterView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[22px] font-semibold text-ink">审批中心</h2>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section aria-label="审批队列" className="flex flex-col gap-3 lg:col-span-5">
