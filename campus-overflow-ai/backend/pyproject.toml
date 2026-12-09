@@ -61,6 +61,8 @@ select = ["E", "F", "I", "W"]
 # Alembic autogenerate 产物不做格式检查（行长/导入序由生成器决定）
 [tool.ruff.lint.per-file-ignores]
 "alembic/versions/*" = ["E501", "I001", "W291"]
+# 演示数据脚本内嵌 50 条问题正文，中文按语义断行后仍会超长，行长检查无意义
+"scripts/seed_demo_data.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

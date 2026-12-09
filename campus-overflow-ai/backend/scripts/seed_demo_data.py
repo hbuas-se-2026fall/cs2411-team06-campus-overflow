@@ -1,0 +1,697 @@
+#!/usr/bin/env python3
+"""演示数据播种：教师 3、学生 43（含 3 名助教）、课程 8、课程问题 50。
+
+设计要点：
+- 幂等：账号按用户名、课程按编码、问题按（课程 + 标题）去重，可反复执行。
+- 注册接口只产出学生，因此教师账号注册后用一次 SQL 改角色；助教保持 role=student，
+  通过「学生申请 + 课程教师审核」的正式链路授予，保证课程能力与审计数据真实。
+- 写入一律走 HTTP 接口（业务规则、清洗、通知都跑真实逻辑），只有角色修正与幂等检查读库。
+
+用法（在 backend 目录、backend.env 已加载的环境下）：
+    .venv/bin/python scripts/seed_demo_data.py --base-url http://127.0.0.1:8000
+    .venv/bin/python scripts/seed_demo_data.py --dry-run   # 只打印计划，不写数据
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+
+from sqlalchemy import bindparam, create_engine, text
+from sqlalchemy.engine import Engine
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from app.core.config import settings  # noqa: E402  必须放在 sys.path 调整之后
+
+DEMO_EMAIL_DOMAIN = "co-demo.cn"
+DEMO_SEMESTER = "2026秋"
+SECRET_PASSWORD_FILE = Path("/root/co-keep/secrets/demo_password")
+
+TEACHERS: tuple[str, ...] = ("teacher1", "teacher2", "teacher3")
+STUDENTS: tuple[str, ...] = tuple(f"student{i}" for i in range(1, 44))
+
+
+@dataclass(frozen=True)
+class CourseSpec:
+    """一门演示课程的静态定义。"""
+
+    name: str
+    code: str
+    teacher: str
+    description: str
+
+
+COURSES: tuple[CourseSpec, ...] = (
+    CourseSpec("数据结构", "CS101", "teacher1", "线性表、树、图与排序查找，配套教材知识库可检索"),
+    CourseSpec("操作系统", "CS102", "teacher1", "进程线程、内存管理、文件系统与同步机制"),
+    CourseSpec("计算机组成原理", "CS103", "teacher1", "数据表示、运算器、存储层次与流水线"),
+    CourseSpec("计算机网络", "CS104", "teacher2", "分层协议、TCP/IP、拥塞控制与网络安全"),
+    CourseSpec("软件工程", "SE201", "teacher2", "需求分析、设计模式、测试与项目过程管理"),
+    CourseSpec("模拟电路", "EE201", "teacher3", "放大电路、频率响应与反馈稳定性分析"),
+    CourseSpec("嵌入式系统原理", "EE202", "teacher3", "MCU 架构、外设驱动、实时调度与低功耗"),
+    CourseSpec("网络工程", "NE201", "teacher2", "综合布线、路由交换配置与网络运维排障"),
+)
+
+# 助教：3 名学生分别担任一门主干课的助教（助教本身仍是学生账号）
+ASSISTANTS: tuple[tuple[str, str], ...] = (
+    ("student2", "CS101"),
+    ("student3", "CS102"),
+    ("student4", "CS104"),
+)
+
+QUESTION_BANK: dict[str, tuple[tuple[str, str], ...]] = {
+    "CS101": (
+        (
+            "顺序表和链表在实际项目里该怎么选？",
+            "顺序表支持 O(1) 随机访问，但中间插入删除要搬移元素；链表插入删除 O(1)，"
+            "但访问要遍历、每个节点还有指针开销且缓存不友好。\n\n"
+            "我的理解是：读多写少、需要按下标访问时选顺序表，频繁在头部或中间插入删除才用链表。"
+            "想确认还有没有别的判断维度，比如内存碎片和缓存命中率。",
+        ),
+        (
+            "为什么快速排序在近乎有序的数据上会退化？",
+            "经典快排固定取首元素做基准，有序输入每次划分只减少一个元素，递归深度退化成 O(n)，"
+            "整体复杂度变成 O(n²)。\n\n"
+            "三数取中或随机基准能缓解，三路划分还能处理大量重复元素。"
+            "想确认工程里是不是直接用内省排序（introsort）兜底。",
+        ),
+        (
+            "哈希表冲突处理：链地址法和开放寻址法怎么选？",
+            "开放寻址法缓存友好、不需要额外指针，但删除要用墓碑标记，装载因子高时探测链变长；"
+            "链地址法删除简单，但节点分散在堆上。\n\n"
+            "Java 的 HashMap 用链表加红黑树，Python 的 dict 用开放寻址。"
+            "想确认删除频繁的场景是不是应该偏向链地址法。",
+        ),
+        (
+            "二叉搜索树、AVL 树、红黑树该怎么取舍？",
+            "AVL 严格平衡，查询更快但插入删除旋转多；红黑树近似平衡，插删代价低，"
+            "适合写多的场景（如 std::map）。\n\n"
+            "如果数据基本静态，直接用有序数组加二分可能更好。想确认实际工程里红黑树是不是默认选择。",
+        ),
+        (
+            "B+ 树为什么比 B 树更适合做数据库索引？",
+            "B+ 树只有叶子节点存数据，非叶节点只存键，同样一个磁盘页能放更多键，树高更低、"
+            "磁盘 IO 更少；叶子节点还用链表串起来，范围查询顺着叶子扫即可。\n\n"
+            "B 树做范围查询要中序遍历回跳。想确认 InnoDB 聚簇索引的叶子节点存的是整行还是主键。",
+        ),
+        (
+            "堆排序建堆为什么是 O(n) 而不是 O(n log n)？",
+            "自底向上从最后一个非叶节点开始下沉，大部分节点在底层、可下沉高度很小，"
+            "求和后总代价是 O(n)；而逐个插入建堆才是 O(n log n)。\n\n"
+            "但堆排序整体仍是 O(n log n)，因为每次取堆顶后都要重新调整。想确认这个推导是否严谨。",
+        ),
+        (
+            "邻接矩阵和邻接表分别适合什么稠密度的图？",
+            "邻接矩阵固定 O(V²) 空间，判断两点是否相邻是 O(1)，适合稠密图；"
+            "邻接表 O(V+E)，遍历邻居高效，适合稀疏图。\n\n"
+            "像路网这种稀疏图基本都用邻接表。想确认带权图用邻接表时是不是常写 "
+            "vector<vector<pair<int,int>>>。",
+        ),
+        (
+            "Dijkstra 为什么不能处理负权边？",
+            "Dijkstra 的正确性依赖「已确定的最短距离不会再被更新」这个贪心前提；"
+            "负权边会让后加入的点反过来缩短已确定点的距离，前提失效。\n\n"
+            "有负权要用 Bellman-Ford 或 SPFA，存在负环则最短路无定义。想确认 SPFA 在稠密图上的最坏情况。",
+        ),
+        (
+            "KMP 的 next 数组到底在优化什么？",
+            "next 记录模式串自身的最长相等前后缀，失配时利用已经匹配过的信息直接右移模式串，"
+            "主串指针不用回退，把暴力 O(nm) 降到 O(n+m)。\n\n"
+            "想确认 next 数组和前缀函数 pi 是不是同一个东西，只是下标定义差一位。",
+        ),
+        (
+            "递归一定可以用栈改写成非递归吗？",
+            "理论上任何递归都能用显式栈模拟调用栈，因为递归本质就是栈；"
+            "尾递归可以直接改成循环，编译器还能做尾调用优化。\n\n"
+            "但像二叉树后序遍历这种，显式栈写起来更绕。想确认 C++ 里尾递归优化是否有语言级保证。",
+        ),
+        (
+            "并查集的路径压缩和按秩合并能同时用吗？",
+            "可以，两者结合后单次操作的均摊复杂度是 O(α(n))，几乎等同于常数。"
+            "按秩合并保证树高不失控，路径压缩把访问过的节点直接挂到根上。\n\n"
+            "想确认只做路径压缩、不做按秩合并时复杂度是多少。",
+        ),
+        (
+            "Trie 适合前缀检索，为什么不适合全文检索？",
+            "Trie 按字符逐层展开，公共前缀共享节点，前缀匹配和自动补全很快；"
+            "但全文检索需要按词项做倒排，Trie 无法高效支持任意子串匹配和多词组合查询，空间也不划算。\n\n"
+            "想确认中文场景是不是要先分词再建 Trie。",
+        ),
+        (
+            "跳表相比平衡树有什么工程优势？",
+            "跳表实现简单、不需要旋转，插入删除只改指针；并发场景可以用原子操作做无锁版本"
+            "（Redis 的 zset 就是跳表）。代价是空间开销更大。\n\n"
+            "想确认跳表的期望复杂度确实是 O(log n)，以及层数上限怎么定。",
+        ),
+        (
+            "拓扑排序检测到环时程序应该怎么处理？",
+            "Kahn 算法最后如果输出的顶点数小于总数，说明剩下的顶点入度都不为 0，也就是存在环。\n\n"
+            "这时应该明确报错并给出环上的节点，而不是静默返回部分序列。想确认怎么把具体的那条环定位出来。",
+        ),
+        (
+            "删除链表倒数第 k 个节点，双指针为什么可行？",
+            "快指针先走 k 步，然后快慢指针同步前进，快指针到尾时慢指针正好落在倒数第 k 个位置，"
+            "因为两者始终保持 k 步的间隔。\n\n"
+            "加一个哑节点可以统一删除头节点的边界情况。想确认 k 大于链表长度时应该返回什么。",
+        ),
+    ),
+    "CS102": (
+        (
+            "进程和线程的区别是什么，什么时候该用多进程？",
+            "进程有独立地址空间，隔离性好，一个崩溃不影响其他；线程共享地址空间，创建切换和通信开销小。\n\n"
+            "CPU 密集型任务、需要故障隔离，或者受 GIL 限制的 Python 场景，应该用多进程。"
+            "想确认多进程通信的代价主要在序列化还是上下文切换。",
+        ),
+        (
+            "多级页表和 TLB 是怎么配合的？",
+            "64 位下单级页表大到无法接受，多级页表可以按需分配各级页表；"
+            "但一次地址翻译要多次访存，TLB 缓存最近的页表项把常见情况压缩到一次访问。\n\n"
+            "想确认大页（huge page）为什么能显著降低 TLB miss。",
+        ),
+        (
+            "缺页中断的处理流程是怎样的？",
+            "CPU 访问的页不在内存 → 触发缺页异常 → 陷入内核 → 检查地址是否合法 → "
+            "从磁盘或交换区读入页面 → 更新页表 → 重新执行被中断的指令；非法访问则发 SIGSEGV。\n\n"
+            "想确认页面置换和脏页写回发生在这个流程的哪一步。",
+        ),
+        (
+            "死锁的四个必要条件，工程上怎么破坏？",
+            "互斥、占有并等待、不可剥夺、循环等待。工程上最容易破坏的是循环等待（统一加锁顺序）"
+            "和占有并等待（一次性申请全部资源），超时重试可以打破不可剥夺。\n\n"
+            "想确认数据库里死锁检测和锁超时哪种更常用。",
+        ),
+        (
+            "自旋锁和互斥锁的选择依据是什么？",
+            "自旋锁忙等不睡眠，适合临界区极短、确定不会被抢占的场景（内核、多核）；"
+            "互斥锁会让出 CPU，适合临界区长或可能阻塞的场景。单核上自旋基本没有意义。\n\n"
+            "想确认用户态自旋锁在什么情况下反而更慢。",
+        ),
+        (
+            "LRU 页面置换为什么在循环访问下表现很差？",
+            "顺序循环访问一个略大于内存的工作集时，每次要访问的页恰好是刚被淘汰的那个，命中率接近 0。\n\n"
+            "实际系统会用 LRU-K、CLOCK 或引入随机性来缓解。想确认 CLOCK 和严格 LRU 的命中率差距有多大。",
+        ),
+        (
+            "fork 之后写时复制是怎么工作的？",
+            "fork 时父子共享同一批物理页，页表都标记只读；任一方写入会触发保护异常，"
+            "内核复制该页再恢复可写。这样避免了立即复制整个地址空间，exec 场景几乎零成本。\n\n"
+            "想确认 COW 页的引用计数减到 1 时才真正独占，这个判断是怎么做的。",
+        ),
+        (
+            "用户态和内核态切换的开销主要在哪里？",
+            "主要来自保存恢复寄存器现场、切换内核栈、TLB 与缓存污染、权限与安全检查，"
+            "以及流水线冲刷，单次大约几百纳秒到几微秒。\n\n"
+            "逐字节读写这种频繁系统调用会把开销放大。想确认 mmap 是不是能有效减少这类切换。",
+        ),
+        (
+            "生产者消费者用条件变量为什么要配 while 而不是 if？",
+            "被唤醒不代表条件真的成立：可能存在虚假唤醒，也可能在重新拿到锁之前条件又被别的线程改变；"
+            "while 会重新检查条件，if 会直接往下执行导致越界或空取。\n\n"
+            "想确认 C++ 的 condition_variable 是否也允许虚假唤醒。",
+        ),
+        (
+            "磁盘 IO 调度算法 SCAN 和 SSTF 的差别？",
+            "SSTF 每次选距离最近的请求，吞吐高但远处请求可能饿死；SCAN 像电梯一样单向扫到底再折返，"
+            "保证公平但平均寻道不一定最优。\n\n"
+            "SSD 上这些机械寻道调度基本不重要了。想确认 CFQ 被移除后 Linux 默认用哪种调度器。",
+        ),
+        (
+            "线程池的队列该用有界还是无界？",
+            "无界队列会让任务无限堆积，最终 OOM 且延迟不可控；有界队列配合拒绝策略"
+            "（阻塞、丢弃、调用者执行）能形成背压。生产环境一般用有界队列。\n\n"
+            "想确认线程池大小对 CPU 密集和 IO 密集任务分别该怎么估。",
+        ),
+        (
+            "inode 用完了但磁盘还有空间，怎么排查？",
+            "用 df -i 看 inode 使用率。大量小文件（缓存、日志分片、会话文件）会耗尽 inode，"
+            "此时 df -h 显示还有空间，但创建新文件会报 No space left on device。\n\n"
+            "想确认 ext4 的 inode 数量是不是创建文件系统时就固定了。",
+        ),
+        (
+            "为什么上下文切换频繁会拖垮吞吐量？",
+            "每次切换都要保存恢复现场、切换地址空间导致 TLB 失效、破坏缓存局部性，纯开销不产出工作；"
+            "切换频率高通常说明锁竞争严重或线程数远超核数。\n\n"
+            "想确认 vmstat 里的 cs 指标多少算异常。",
+        ),
+    ),
+    "CS103": (
+        (
+            "Cache 的三种映射方式各自的冲突特征是什么？",
+            "直接映射实现简单，但同一索引的块会互相替换，冲突缺失多；全相联最灵活但比较器多、成本高；"
+            "组相联折中，组内全相联、组间直接映射。\n\n"
+            "想确认为什么 L1 常用 8 路组相联而不是更高。",
+        ),
+        (
+            "写回和写直达在一致性上有什么区别？",
+            "写直达每次写都同步到内存，实现简单、一致性容易保证，但写流量大；"
+            "写回只写 cache，块被替换时才写回内存，减少访存但需要脏位，多核下还要处理缓存一致性。\n\n"
+            "想确认写回配合写分配是不是常见组合。",
+        ),
+        (
+            "为什么 CPI 不能单独用来衡量 CPU 性能？",
+            "执行时间 = 指令数 × CPI × 时钟周期。CPI 只反映平均每条指令占用的周期数，"
+            "如果指令集更复杂导致指令数少但 CPI 高，单看 CPI 会误判。\n\n"
+            "想确认 SPEC 基准测试是怎么把这些指标综合起来的。",
+        ),
+        (
+            "指令流水线的数据冒险有哪几种解决办法？",
+            "转发（旁路）把结果直接送进执行级，减少停顿；停顿插入气泡兜底；"
+            "编译器调度插入无关指令；寄存器重命名解决名称相关。RAW 靠转发，load-use 冒险仍需停一拍。\n\n"
+            "想确认结构化冒险在现代 CPU 里还存在吗。",
+        ),
+        (
+            "分支预测失败为什么要清空流水线？",
+            "预测失败时已经按错误路径取指和译码，这些指令必须作废，流水线要回到分支点重新取指，"
+            "损失约等于流水线深度乘以时钟周期。\n\n"
+            "所以现代 CPU 用两级自适应预测器提高准确率。想确认推测执行和预测失败回滚的关系。",
+        ),
+        (
+            "定点数和浮点数的表示范围差异从何而来？",
+            "定点数小数点位置固定，范围由位宽决定、精度均匀；浮点数用阶码加尾数表示，"
+            "范围由阶码位宽决定，精度随数值大小变化（有效位数固定）。\n\n"
+            "同样 32 位，浮点范围大得多但大数附近精度差。想确认 IEEE 754 单精度有效位是 24 位二进制吗。",
+        ),
+        (
+            "补码为什么能把减法变成加法？",
+            "模 2^n 运算下，减去 a 等价于加上 a 的补数（2^n - a）。补码把符号位纳入同一个加法器，"
+            "硬件只需要一套加法电路，符号位自然参与运算且结果正确。\n\n"
+            "想确认溢出判断为什么可以看符号位进位是否一致。",
+        ),
+        (
+            "总线带宽怎么算，和内存频率是什么关系？",
+            "带宽 = 总线宽度（字节）× 频率 × 每周期传输次数（DDR 是 2）。"
+            "例如 64 位、1600 MHz 的 DDR 理论带宽是 64/8 × 1600 × 2 = 25.6 GB/s。\n\n"
+            "想确认实际带宽和理论值的差距主要来自哪里。",
+        ),
+        (
+            "中断和 DMA 在数据传输上是怎么分工的？",
+            "中断适合少量、偶发的数据，CPU 参与每次传输；DMA 由控制器直接搬运整块数据，"
+            "只在结束时中断一次，适合磁盘、网卡这类大批量传输，能显著降低 CPU 占用。\n\n"
+            "想确认 DMA 和 cache 的一致性怎么保证。",
+        ),
+        (
+            "为什么多核 CPU 需要缓存一致性协议？",
+            "每个核有私有 cache，同一地址可能在多个核里各有一份副本；一个核写入后其他核读到旧值就错了。"
+            "MESI 用状态机配合总线监听或目录维护一致性。\n\n"
+            "想确认伪共享为什么会严重拖慢性能，以及怎么避免。",
+        ),
+        (
+            "存储器层次结构里的局部性原理具体指什么？",
+            "时间局部性：刚访问过的数据很可能马上再被访问（循环变量、热点函数）；"
+            "空间局部性：相邻地址很可能接着被访问（数组、顺序执行的指令）。\n\n"
+            "Cache 和预取都建立在空间局部性上。想确认链表遍历比数组慢很多是不是主要因为这个。",
+        ),
+    ),
+    "CS104": (
+        (
+            "TCP 三次握手为什么不能是两次？",
+            "两次握手无法让服务端确认客户端收到了自己的 SYN-ACK，也无法阻止历史重复的连接请求"
+            "建立无效连接；三次能让双方都确认对方的收发能力和初始序列号。\n\n"
+            "想确认 SYN 洪泛攻击和半连接队列之间的关系。",
+        ),
+        (
+            "四次挥手为什么需要 TIME_WAIT 状态？",
+            "主动关闭方要保证最后的 ACK 能够到达（丢失时可重传），并让本次连接的残余报文在网络中消散，"
+            "避免影响使用相同四元组的新连接。TIME_WAIT 时长是 2MSL。\n\n"
+            "想确认服务端出现大量 TIME_WAIT 时该怎么优化。",
+        ),
+        (
+            "TCP 拥塞控制的慢启动和快恢复有什么区别？",
+            "慢启动每 RTT 拥塞窗口翻倍、指数增长，到阈值后进入拥塞避免线性增长；"
+            "超时重传把窗口降到 1 重新慢启动，收到三个重复 ACK 则快重传加快恢复，窗口减半后线性增长。\n\n"
+            "想确认除了 CUBIC 还有哪些算法在线上使用。",
+        ),
+        (
+            "为什么 TCP 会出现粘包，应用层怎么解？",
+            "TCP 是字节流，本身没有消息边界：多次 write 可能被合并成一个段，一次 write 也可能被拆成多段。\n\n"
+            "解决办法要靠应用层协议：长度前缀、分隔符或定长消息。想确认 HTTP 的 Content-Length 和 "
+            "chunked 编码就是干这个的吗。",
+        ),
+        (
+            "HTTP/1.1 的队头阻塞和 HTTP/2 多路复用是什么关系？",
+            "HTTP/1.1 同一条连接上请求必须串行，前一个响应慢会阻塞后面的，浏览器只能靠开多条连接缓解；"
+            "HTTP/2 用二进制分帧在同一连接上多路复用、按流标识交错传输。\n\n"
+            "但 TCP 层丢包仍会阻塞所有流。想确认 HTTP/3 换 QUIC 是不是就是为了解决这个问题。",
+        ),
+        (
+            "HTTPS 握手里对称和非对称加密各起什么作用？",
+            "非对称加密（RSA 或 ECDHE）用来协商会话密钥并验证证书，解决密钥分发问题；"
+            "握手完成后的大量数据用对称加密（如 AES-GCM）传输，因为对称加密快几个数量级。\n\n"
+            "想确认 ECDHE 的前向安全性是怎么保证的。",
+        ),
+        (
+            "NAT 环境下 P2P 打洞的原理是什么？",
+            "双方先通过信令服务器获知对方在公网上的映射地址，然后同时向对方发送 UDP 包，"
+            "在各自 NAT 上建立出向映射，之后对方的数据包就能通过该映射进入。\n\n"
+            "对称型 NAT 的端口映射与目标相关，打洞容易失败，需要中继。想确认 STUN 和 TURN 的分工。",
+        ),
+        (
+            "MTU 和 MSS 是什么关系，分片会带来什么问题？",
+            "MTU 是链路层能承载的最大帧负载（以太网 1500 字节），MSS = MTU - IP 头 - TCP 头 = 1460。"
+            "超过 MTU 会在 IP 层分片。\n\n"
+            "任一分片丢失整个报文都要重传，而且部分网络会丢弃分片，所以应该按 MSS 在 TCP 层分段。"
+            "想确认路径 MTU 发现是怎么工作的。",
+        ),
+        (
+            "为什么 ping 通但端口连不上？",
+            "ping 走 ICMP，只说明网络层可达。端口连不上可能是目标服务没监听、被防火墙 DROP 或 REJECT、"
+            "监听在 127.0.0.1 而不是 0.0.0.0，或者云上安全组没放行。\n\n"
+            "排查要用 nc/telnet 测端口、ss -lntp 看监听、iptables 看规则。"
+            "想确认 REJECT 和 DROP 在客户端表现上的差别。",
+        ),
+        (
+            "DNS 递归查询和迭代查询有什么区别？",
+            "递归查询是客户端问本地 DNS，本地 DNS 负责问到最终答案再返回；"
+            "迭代查询是本地 DNS 逐级询问根、顶级域和权威服务器，每次拿到下一跳地址。\n\n"
+            "客户端到本地 DNS 一般是递归，本地 DNS 对外一般用迭代。想确认 TTL 对切换 IP 的影响有多大。",
+        ),
+        (
+            "滑动窗口和流量控制是什么关系？",
+            "滑动窗口既是流量控制机制（接收方通过窗口字段告知还能接收多少，防止压垮接收端），"
+            "也决定管道利用率（带宽时延积决定需要多大窗口）；拥塞控制则根据网络状况调整发送速率。\n\n"
+            "想确认零窗口探测是怎么触发的。",
+        ),
+    ),
+}
+
+
+class ApiError(RuntimeError):
+    """接口返回非期望状态码。"""
+
+    def __init__(self, status: int, payload: dict) -> None:
+        super().__init__(f"HTTP {status}: {payload.get('message') or payload}")
+        self.status = status
+        self.payload = payload
+
+
+class Api:
+    """极简 JSON 客户端；只依赖标准库，便于在服务器上直接运行。"""
+
+    def __init__(self, base_url: str) -> None:
+        self.base_url = base_url.rstrip("/")
+        self._tokens: dict[str, str] = {}
+
+    def call(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: dict | None = None,
+        token: str | None = None,
+        allow: tuple[int, ...] = (200,),
+    ) -> dict:
+        data = None if body is None else json.dumps(body).encode("utf-8")
+        request = urllib.request.Request(f"{self.base_url}{path}", data=data, method=method)
+        if data is not None:
+            request.add_header("content-type", "application/json")
+        if token:
+            request.add_header("authorization", f"Bearer {token}")
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                status = response.status
+                raw = response.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as error:
+            status = error.code
+            raw = error.read().decode("utf-8", "replace")
+        payload: dict = {}
+        if raw.strip():
+            try:
+                payload = json.loads(raw)
+            except json.JSONDecodeError:
+                payload = {"message": raw[:200]}
+        if status not in allow:
+            raise ApiError(status, payload)
+        return payload
+
+    def register(self, username: str, password: str) -> None:
+        self.call(
+            "POST",
+            "/api/auth/register",
+            body={
+                "username": username,
+                "email": f"{username}@{DEMO_EMAIL_DOMAIN}",
+                "password": password,
+            },
+            allow=(200, 400, 409),
+        )
+
+    def login(self, account: str, password: str) -> str:
+        cached = self._tokens.get(account)
+        if cached:
+            return cached
+        payload = self.call(
+            "POST", "/api/auth/login", body={"account": account, "password": password}
+        )
+        token = str((payload.get("data") or {}).get("access_token") or "")
+        if not token:
+            raise RuntimeError(f"登录未返回 token：{account}")
+        self._tokens[account] = token
+        return token
+
+
+def username_set(engine: Engine) -> set[str]:
+    with engine.connect() as conn:
+        return {row[0] for row in conn.execute(text("select username from users"))}
+
+
+def promote_teachers(engine: Engine, dry_run: bool) -> None:
+    """注册接口固定产出学生，教师角色在这里一次性修正。"""
+    if dry_run:
+        print(f"[dry-run] 将把 {len(TEACHERS)} 个账号角色改为 teacher：{', '.join(TEACHERS)}")
+        return
+    with engine.begin() as conn:
+        conn.execute(
+            text("update users set role = 'teacher' where username in :names").bindparams(
+                bindparam("names", expanding=True)
+            ),
+            {"names": list(TEACHERS)},
+        )
+        conn.execute(
+            text("update users set role = 'student' where username in :names").bindparams(
+                bindparam("names", expanding=True)
+            ),
+            {"names": list(STUDENTS)},
+        )
+
+
+def course_ids(engine: Engine) -> dict[str, int]:
+    with engine.connect() as conn:
+        return {row[1]: int(row[0]) for row in conn.execute(text("select id, code from courses"))}
+
+
+def ensure_courses(api: Api, engine: Engine, password: str, dry_run: bool) -> dict[str, int]:
+    existing = course_ids(engine)
+    created: list[str] = []
+    for spec in COURSES:
+        if spec.code in existing:
+            continue
+        created.append(spec.code)
+        if dry_run:
+            continue
+        token = api.login(spec.teacher, password)
+        payload = api.call(
+            "POST",
+            "/api/courses",
+            token=token,
+            body={
+                "name": spec.name,
+                "code": spec.code,
+                "description": spec.description,
+                "semester": DEMO_SEMESTER,
+            },
+        )
+        existing[spec.code] = int((payload.get("data") or {})["id"])
+    if created:
+        print(f"新建课程 {len(created)} 门：{', '.join(created)}")
+    # 已有课程（如首发时用管理员创建的数据结构）把负责教师补齐，避免列表页显示异常
+    if not dry_run:
+        with engine.begin() as conn:
+            for spec in COURSES:
+                conn.execute(
+                    text(
+                        "update courses set teacher_id = "
+                        "(select id from users where username = :teacher) "
+                        "where code = :code"
+                    ),
+                    {"teacher": spec.teacher, "code": spec.code},
+                )
+    return existing
+
+
+def plan_memberships() -> dict[str, set[str]]:
+    """每个学生轮转加入 3 门课，保证 8 门课都有十余人、且分布不集中在少数课。"""
+    codes = [spec.code for spec in COURSES]
+    mapping: dict[str, set[str]] = {}
+    for index, username in enumerate(STUDENTS):
+        mapping[username] = {codes[(index * 3 + step) % len(codes)] for step in range(3)}
+    for username, code in ASSISTANTS:
+        mapping[username].add(code)
+    return mapping
+
+
+def ensure_memberships(
+    api: Api, ids: dict[str, int], password: str, dry_run: bool
+) -> dict[str, list[str]]:
+    """加入课程；返回「课程编码 → 已加入学生」映射，供后续挑问题作者用。"""
+    memberships = plan_memberships()
+    enrolled: dict[str, list[str]] = {code: [] for code in ids}
+    for username in STUDENTS:
+        for code in sorted(memberships[username]):
+            enrolled.setdefault(code, []).append(username)
+            if dry_run:
+                continue
+            token = api.login(username, password)
+            api.call(
+                "POST",
+                f"/api/courses/{ids[code]}/join",
+                token=token,
+                allow=(200, 400),
+            )
+    if not dry_run:
+        print(f"课程成员关系已写入：{sum(len(v) for v in enrolled.values())} 条")
+    return enrolled
+
+
+def ensure_assistants(api: Api, ids: dict[str, int], password: str, dry_run: bool) -> None:
+    """助教走正式链路：学生申请 → 该课教师审核通过（重复申请/审核按 400 忽略）。"""
+    teachers = {spec.code: spec.teacher for spec in COURSES}
+    for username, code in ASSISTANTS:
+        if dry_run:
+            print(f"[dry-run] {username} 申请 {code} 助教并由 {teachers[code]} 审核通过")
+            continue
+        student_token = api.login(username, password)
+        api.call(
+            "POST",
+            f"/api/courses/{ids[code]}/assistant-applications",
+            token=student_token,
+            allow=(200, 400),
+        )
+        teacher_token = api.login(teachers[code], password)
+        api.call(
+            "POST",
+            f"/api/courses/{ids[code]}/assistant-applications/{_user_id(api, username, student_token)}"
+            "/review",
+            token=teacher_token,
+            body={"action": "approve", "comment": "演示数据：课程助教配置"},
+            allow=(200, 400),
+        )
+    if not dry_run:
+        print(f"助教已授予 {len(ASSISTANTS)} 人：{'、'.join(u for u, _ in ASSISTANTS)}")
+
+
+def _user_id(api: Api, username: str, token: str) -> int:
+    payload = api.call("GET", "/api/users/me", token=token)
+    return int((payload.get("data") or {})["id"])
+
+
+def ensure_questions(
+    api: Api, engine: Engine, ids: dict[str, int], enrolled: dict[str, list[str]], password: str,
+    dry_run: bool,
+) -> int:
+    with engine.connect() as conn:
+        existing = {
+            (int(row[0]), str(row[1]))
+            for row in conn.execute(text("select course_id, title from questions"))
+        }
+    created = 0
+    for code, items in QUESTION_BANK.items():
+        course_id = ids[code]
+        authors = enrolled.get(code) or list(STUDENTS)
+        for offset, (title, body) in enumerate(items):
+            if (course_id, title) in existing:
+                continue
+            created += 1
+            if dry_run:
+                continue
+            author = authors[offset % len(authors)]
+            token = api.login(author, password)
+            api.call(
+                "POST",
+                "/api/questions",
+                token=token,
+                body={"title": title, "body": body, "course_id": course_id},
+            )
+    print(f"新增问题 {created} 条（题库共 {sum(len(v) for v in QUESTION_BANK.values())} 条）")
+    return created
+
+
+def report(engine: Engine) -> None:
+    with engine.connect() as conn:
+        users = dict(conn.execute(text("select role, count(*) from users group by role")).all())
+        courses = conn.execute(text("select count(*) from courses")).scalar_one()
+        members = conn.execute(text("select count(*) from course_members")).scalar_one()
+        assistants = conn.execute(
+            text("select count(*) from course_assistants where status = 'approved'")
+        ).scalar_one()
+        questions = conn.execute(text("select count(*) from questions")).scalar_one()
+        per_course = conn.execute(
+            text(
+                "select c.name, count(q.id) from courses c left join questions q on q.course_id = c.id "
+                "group by c.id order by c.id"
+            )
+        ).all()
+    print("—— 当前数据 ——")
+    print(f"用户：admin {users.get('admin', 0)} / teacher {users.get('teacher', 0)} / "
+          f"student {users.get('student', 0)}")
+    print(f"课程 {courses} 门，成员关系 {members} 条，已通过助教 {assistants} 名，问题 {questions} 条")
+    for name, count in per_course:
+        print(f"  {name}：{count} 条问题")
+
+
+def resolve_password(cli_value: str | None) -> str:
+    if cli_value:
+        return cli_value
+    env_value = os.environ.get("DEMO_PASSWORD")
+    if env_value:
+        return env_value
+    if SECRET_PASSWORD_FILE.exists():
+        return SECRET_PASSWORD_FILE.read_text(encoding="utf-8").strip()
+    raise SystemExit("缺少密码：用 --password 或 DEMO_PASSWORD 传入演示账号统一密码")
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="播种演示数据（可重复执行）")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000", help="后端地址")
+    parser.add_argument("--password", default=None, help="演示账号统一密码")
+    parser.add_argument("--dry-run", action="store_true", help="只打印计划，不写数据")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    password = resolve_password(args.password)
+    engine = create_engine(settings.database_url, future=True)
+    api = Api(args.base_url)
+
+    known = username_set(engine)
+    missing_teachers = [name for name in TEACHERS if name not in known]
+    missing_students = [name for name in STUDENTS if name not in known]
+    print(f"待注册：教师 {len(missing_teachers)} 个，学生 {len(missing_students)} 个")
+    if not args.dry_run:
+        for name in (*missing_teachers, *missing_students):
+            api.register(name, password)
+    promote_teachers(engine, args.dry_run)
+
+    ids = ensure_courses(api, engine, password, args.dry_run)
+    if args.dry_run:
+        print(f"[dry-run] 课程编码：{', '.join(spec.code for spec in COURSES)}")
+        return 0
+
+    enrolled = ensure_memberships(api, ids, password, args.dry_run)
+    ensure_assistants(api, ids, password, args.dry_run)
+    ensure_questions(api, engine, ids, enrolled, password, args.dry_run)
+    report(engine)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
