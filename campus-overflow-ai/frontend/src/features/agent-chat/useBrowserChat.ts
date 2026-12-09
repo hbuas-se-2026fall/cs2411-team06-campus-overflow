@@ -9,6 +9,7 @@ import {
   MEMORY_CHANGED_EVENT,
   MEMORY_KEY_PREFIX,
 } from "@/shared/lib/browser-memory";
+import { uid } from "@/shared/utils/uid";
 import { createBrowserSession, readBrowserSessions, saveBrowserSessions, type BrowserSession, type SessionMessage } from "./browser-sessions";
 
 function useChatCancellation(userId: number, setSending: Dispatch<SetStateAction<boolean>>) {
@@ -112,7 +113,7 @@ export function useBrowserChat(userId: number) {
         });
       } }, { signal: abort.signal, sessionId: active.id, history: active.messages,
         learningContext: learningContext ? { ...learningContext,
-          ...(learningContext.trusted_tag_ids?.length ? { learning_event_id: crypto.randomUUID() } : {}) } : undefined });
+          ...(learningContext.trusted_tag_ids?.length ? { learning_event_id: uid() } : {}) } : undefined });
       if (!result.finishReason) throw new AgentChatError("回复异常结束，请重试");
       // M-03：回答完成后按账号开关请求 AI 记忆候选并写入浏览器；
       // 失败静默忽略，不影响已完成的回答。

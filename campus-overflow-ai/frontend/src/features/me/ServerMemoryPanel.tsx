@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button, ConfirmDialog } from "@/shared/components";
 import { MEMORY_CHANGED_EVENT, listMemoryEntries, isSensitiveContent } from "@/shared/lib/browser-memory";
 import { createServerContextStore, type ServerMemory } from "@/features/agent-chat/server-sessions";
+import { uid } from "@/shared/utils/uid";
 
 export function ServerMemoryPanel({ ownerId }: { ownerId: number }) {
   const [document, setDocument] = useState<ServerMemory | null>(null);
@@ -31,7 +32,7 @@ export function ServerMemoryPanel({ ownerId }: { ownerId: number }) {
     const content = draft.trim();
     if (!content || content.length > 500 || isSensitiveContent(content)) { setError("内容为空、过长或包含敏感信息"); return; }
     if (document?.entries.some(entry => entry.content === content)) { setError("该记忆已存在"); return; }
-    void update([...(document?.entries ?? []), { id: crypto.randomUUID(), content, created_at: new Date().toISOString() }]);
+    void update([...(document?.entries ?? []), { id: uid(), content, created_at: new Date().toISOString() }]);
   };
   const legacy = listMemoryEntries(ownerId);
   const importLegacy = () => {

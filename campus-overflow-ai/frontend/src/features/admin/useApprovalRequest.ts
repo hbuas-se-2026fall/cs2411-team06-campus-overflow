@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { uid } from "@/shared/utils/uid";
 import { approvalRequest, readApprovalRecord, saveApprovalRecord,
   type ApprovalDraft, type ApprovalPreview, type ApprovalRecord, type ApprovalWait } from "./approval-request-client";
 
@@ -38,7 +39,7 @@ export function useApprovalRequest(userId: number) {
   });
   const submit = () => perform(async (signal, current) => {
     if (!preview?.can_request_approval) return;
-    const requestId = pendingIdRef.current ?? crypto.randomUUID();
+    const requestId = pendingIdRef.current ?? uid();
     pendingIdRef.current = requestId;
     const pending = { request_id: requestId };
     saveApprovalRecord(userId, pending); setRecord(pending); setWait(null);

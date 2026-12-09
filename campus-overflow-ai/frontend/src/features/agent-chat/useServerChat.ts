@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { sendAgentChat } from "@/api/agent-chat";
 import { MEMORY_CHANGED_EVENT } from "@/shared/lib/browser-memory";
+import { uid } from "@/shared/utils/uid";
 import { createServerContextStore, type ServerSession } from "./server-sessions";
 import type { SessionMessage } from "./browser-sessions";
 
@@ -15,7 +16,7 @@ interface LoadState {
 }
 function useServerSessionLoad(ownerId: number, state: LoadState) {
   const { setSessions, setActiveId, setError, setSending, generation, controller } = state;
-  const initialKey = useRef(crypto.randomUUID());
+  const initialKey = useRef(uid());
   useEffect(() => {
     const abort = new AbortController();
     const invalidate = () => { generation.current++; controller.current?.abort(); };

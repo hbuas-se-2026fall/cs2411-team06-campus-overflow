@@ -5,6 +5,7 @@
 import { prepareProgressiveMemory } from "@/features/agent-chat/progressive-memory";
 import { historyForRequest, type SessionMessage } from "@/features/agent-chat/browser-sessions";
 import { useSessionStore } from "@/shared/stores/session-store";
+import { uid } from "@/shared/utils/uid";
 
 export interface AgentChatMeta {
   agentRunId: string;
@@ -152,10 +153,10 @@ export async function sendAgentChat(
   };
   assertCurrent();
   const memory = userId !== undefined ? await prepareProgressiveMemory(
-    userId, options.sessionId ?? crypto.randomUUID(), message, options.signal, assertCurrent,
+    userId, options.sessionId ?? uid(), message, options.signal, assertCurrent,
   ) : [];
   assertCurrent();
-  const requestId = crypto.randomUUID();
+  const requestId = uid();
   const state: StreamState = { finishReason: "", sawDone: false, lastSeq: 0 };
   const cancelRemote = () => {
     // 取消必须独立于用户信号，否则请求会在发出前被同一 AbortSignal 终止。
