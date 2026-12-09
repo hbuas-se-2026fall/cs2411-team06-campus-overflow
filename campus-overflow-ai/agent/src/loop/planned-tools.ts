@@ -16,19 +16,21 @@ const TASK_TOOLS: Record<RunTaskKind, readonly string[]> = {
   chat: READ_TOOLS,
   suggest_tags: ["fetchTags"],
   similar_questions: ["searchCourses", "searchQuestions"],
+  answer_assist: ["searchCourses", "searchQuestions", "searchKnowledge"],
   doc_draft: ["searchCourses", "searchQuestions"],
   moderation_scan: ["fetchModerationTarget"],
   knowledge_tree: ["fetchKnowledgeTree"],
 };
 const REQUIRED_TOOLS: Record<RunTaskKind, readonly string[]> = {
   chat: [], suggest_tags: ["fetchTags"], similar_questions: ["searchQuestions"],
-  doc_draft: ["searchQuestions"], moderation_scan: ["fetchModerationTarget"],
+  answer_assist: ["searchQuestions"], doc_draft: ["searchQuestions"], moderation_scan: ["fetchModerationTarget"],
   knowledge_tree: ["fetchKnowledgeTree"],
 };
 const TASK_HINTS: Record<RunTaskKind, string> = {
   chat: "回答用户的课程学习问题，课程教材问题优先用 searchKnowledge 检索取证，再按需展开卡片或正文；站内资料和公开网络来源都要在权限内使用，网络搜索只发送公开关键词，不发送私人或受限正文",
   suggest_tags: "检索词表，为用户的问题推荐标签",
   similar_questions: "为用户的问题检索站内相似问题",
+  answer_assist: "为用户的问题检索站内历史问题与课程资料，撰写参考答案草稿",
   doc_draft: "为课程讲解草稿收集站内参考问题",
   moderation_scan: "读取请求指定的正文，为内容风险评估提供依据",
   knowledge_tree: "读取课程现有知识树，为教材大纲分析提供去重依据",
@@ -56,9 +58,13 @@ interface PlanningContext {
 const assertTaskScope = (
   kind: RunTaskKind, input: Record<string, unknown>, tool: string, args: Readonly<Record<string, unknown>>,
 ): void => {
-  if ((kind === "doc_draft" || kind === "similar_questions") && tool === "searchQuestions"
+  if ((kind === "doc_draft" || kind === "similar_questions" || kind === "answer_assist") && tool === "searchQuestions"
     && input.courseId !== undefined && args.courseId !== input.courseId) {
     throw new PlanExecutionError("检索计划必须保留请求指定的课程范围");
+  }
+  if (kind === "answer_assist" && tool === "searchKnowledge"
+    && input.courseId === undefined) {
+    throw new PlanExecutionError("课程资料检索必须在请求课程范围内");
   }
   if (kind === "moderation_scan" && tool === "fetchModerationTarget"
     && (args.targetType !== input.targetType || args.targetId !== input.targetId)) {
