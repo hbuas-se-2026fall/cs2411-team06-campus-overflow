@@ -9,7 +9,7 @@ idempotent tail revision closes that upgrade gap.
 from alembic import op
 import sqlalchemy as sa
 
-revision = "sec03_reconcile_legacy_course_head"
+revision = "sec03_legacy_head"
 down_revision = "course01_status"
 branch_labels = None
 depends_on = None

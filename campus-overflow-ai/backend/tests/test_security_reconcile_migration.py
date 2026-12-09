@@ -19,7 +19,7 @@ def test_sec03_reconciles_legacy_course01_database(
 
     config = Config("alembic.ini")
     command.stamp(config, "course01_status")
-    command.upgrade(config, "sec03_reconcile_legacy_course_head")
+    command.upgrade(config, "sec03_legacy_head")
 
     inspector = inspect(engine)
     assert any(
@@ -30,5 +30,5 @@ def test_sec03_reconciles_legacy_course01_database(
     with engine.connect() as connection:
         assert connection.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar_one() == "sec03_reconcile_legacy_course_head"
+        ).scalar_one() == "sec03_legacy_head"
     engine.dispose()
