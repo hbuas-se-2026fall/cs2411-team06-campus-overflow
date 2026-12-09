@@ -162,4 +162,32 @@ describe("answer_assist（需求 5.7）", () => {
     expect(result.hasInSiteEvidence).toBe(false);
     expect(result.note).toContain("依据不足");
   });
+
+  it("模型漏写课程参数时服务端钉死检索范围（不按越界失败）", async () => {
+    const { client } = buildClientMock([{ id: 3, title: "链表真题", courseId: 1 }]);
+    const model = modelWithText(
+      ANSWER_PLAN_NO_COURSE,
+      JSON.stringify({
+        answerMarkdown: "参考：先走 k 步再同步走。",
+        citedQuestionIds: [3],
+        citedKnowledgeChunks: [],
+      }),
+    );
+    const context = buildContext(model, client);
+    const result = (await dispatchTask(
+      "answer_assist",
+      { questionTitle: "题目", questionBody: "正文", courseId: 1 },
+      context,
+    )) as { sources: Array<{ id?: number }>; hasInSiteEvidence: boolean };
+
+    // 检索按请求课程范围执行，而不是放开到全站
+    expect(client.searchQuestions).toHaveBeenCalledWith(
+      expect.objectContaining({ courseId: 1 }),
+      context.runContext.traceId,
+    );
+    expect(result.hasInSiteEvidence).toBe(true);
+    expect(result.sources).toEqual([
+      { kind: "question", id: 3, title: "链表真题", url: "/questions/3" },
+    ]);
+  });
 });

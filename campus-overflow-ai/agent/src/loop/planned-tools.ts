@@ -54,13 +54,19 @@ interface PlanningContext {
   onProgress?: (event: PlanProgress) => void;
 }
 
-/** 任务范围由服务端输入确定，模型不能通过省略或改写参数扩大查询。 */
+/** 任务范围由服务端输入确定，模型不能通过改写参数扩大查询；
+ * 漏写课程参数时由服务端直接钉死（缺省查询会扩大到全站，不能放行；显式改写仍按越界失败）。 */
 const assertTaskScope = (
   kind: RunTaskKind, input: Record<string, unknown>, tool: string, args: Readonly<Record<string, unknown>>,
 ): void => {
   if ((kind === "doc_draft" || kind === "similar_questions" || kind === "answer_assist") && tool === "searchQuestions"
     && input.courseId !== undefined && args.courseId !== input.courseId) {
-    throw new PlanExecutionError("检索计划必须保留请求指定的课程范围");
+    if (args.courseId === undefined) {
+      // args 由 resolveArgs 新建并会在断言后进入工具入参解析，这里补上即钉死检索范围
+      (args as Record<string, unknown>).courseId = input.courseId;
+    } else {
+      throw new PlanExecutionError("检索计划必须保留请求指定的课程范围");
+    }
   }
   if (kind === "answer_assist" && tool === "searchKnowledge"
     && input.courseId === undefined) {
