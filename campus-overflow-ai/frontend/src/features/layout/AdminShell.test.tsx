@@ -184,4 +184,18 @@ describe("AdminShell 整体", () => {
     );
     expect(screen.queryByText("admin01")).toBeNull();
   });
+
+  it("bareContent：公开页只借侧栏与顶栏，不再套内容区 <main>", () => {
+    mocks.pathname = "/me";
+    render(
+      <AdminShell bareContent>
+        <main>页面自带主地标</main>
+      </AdminShell>,
+    );
+
+    // 页内 <main> 是唯一主地标，避免 main 嵌套
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.getByRole("complementary", { name: "管理端导航" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "当前菜单" }).textContent).toContain("个人中心");
+  });
 });

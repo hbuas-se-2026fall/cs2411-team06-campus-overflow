@@ -3,8 +3,19 @@ import { Suspense, type ReactNode } from "react";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
 
-// 管理端 Shell（页面控件级设计说明 §1.3）：左侧栏 240px + 顶栏（面包屑 + 管理员身份）+ 内容区
-export function AdminShell({ children }: { children: ReactNode }) {
+/**
+ * 管理端 Shell（页面控件级设计说明 §1.3）：左侧栏 240px + 顶栏（面包屑 + 管理员身份）+ 内容区。
+ *
+ * bareContent：公开 / 角色中性页面（(student) 路由组）自带 <main> 与内边距，
+ * 那里只借管理端的侧栏与顶栏，内容区不再套一层 <main>，避免嵌套主地标与双重留白。
+ */
+export function AdminShell({
+  children,
+  bareContent = false,
+}: {
+  children: ReactNode;
+  bareContent?: boolean;
+}) {
   return (
     <div className="flex min-h-screen bg-panel">
       <Suspense fallback={(
@@ -16,7 +27,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminTopbar />
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-6">{children}</main>
+        {bareContent ? (
+          <div className="min-w-0 flex-1">{children}</div>
+        ) : (
+          <main className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-6">{children}</main>
+        )}
       </div>
     </div>
   );
