@@ -8,6 +8,7 @@
   WEB_CONCURRENCY（显式覆盖 worker 数）
   BACKEND_DB_POOL_SIZE / BACKEND_DB_POOL_MAX_OVERFLOW / DB_CONNECTION_BUDGET
   WORKER_MAX（进一步封顶）
+  UVICORN_ACCESS_LOG（默认 false；访问日志由 Nginx 承担）
 """
 
 import os
@@ -38,8 +39,8 @@ def main() -> None:
         port=int(os.environ.get("APP_PORT", "8000")),
         workers=max(1, workers),
         backlog=4096,
-        # 压测时关闭访问日志，避免长时间运行把执行器输出撑爆
-        access_log=os.environ.get("UVICORN_ACCESS_LOG", "true").lower() != "false",
+        # 访问日志默认由 Nginx 承担，避免逐请求写盘造成高并发长尾。
+        access_log=os.environ.get("UVICORN_ACCESS_LOG", "false").lower() == "true",
     )
 
 
