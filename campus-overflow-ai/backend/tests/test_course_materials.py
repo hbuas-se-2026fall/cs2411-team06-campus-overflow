@@ -244,3 +244,28 @@ def test_plain_text_uses_pseudo_headings(client: TestClient, db_session: Session
     assert response.status_code == 200, response.text
     headings = [chunk["heading_path"] for chunk in response.json()["data"]["chunks"]]
     assert any("第1章 操作系统概述" in item for item in headings)
+
+
+def test_reimport_after_delete_reuses_tag(client: TestClient, db_session: Session, kb_root):
+    """删除后重新导入同名教材：必须复用已有标签，且不能被标签侧的 rollback 吞掉切片。"""
+    teacher = _user(db_session, "kb_reimport", "teacher")
+    course = _course(db_session, "CS111", teacher.id)
+    body = CHAPTER.encode("utf-8")
+
+    first = _upload(client, teacher, course.id, "数据结构.md", body)
+    assert first.status_code == 200, first.text
+    material_id = first.json()["data"]["material"]["id"]
+    tag_id = first.json()["data"]["material"]["tag_id"]
+    assert tag_id is not None
+
+    removed = client.delete(
+        f"/api/courses/{course.id}/materials/{material_id}", headers=_auth(teacher)
+    )
+    assert removed.status_code == 200
+
+    second = _upload(client, teacher, course.id, "数据结构.md", body)
+    assert second.status_code == 200, second.text
+    data = second.json()["data"]
+    assert data["material"]["tag_id"] == tag_id
+    assert data["material"]["chunk_count"] == first.json()["data"]["material"]["chunk_count"]
+    assert data["material"]["status"] == "indexed"

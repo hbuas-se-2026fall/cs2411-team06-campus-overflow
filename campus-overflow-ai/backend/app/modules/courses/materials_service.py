@@ -91,14 +91,24 @@ def _tag_name(course_code: str, title: str) -> str:
 
 def _bind_tag(db: Session, role: str, user_id: int, course_id: int,
               course_code: str, title: str, material_id: int) -> int | None:
-    """建一个教材标签并登记为课程可信词表（textbook 来源，带教材 id 依据）。"""
+    """复用或新建教材标签，并登记为课程可信词表（textbook 来源，带教材 id 依据）。
+
+    先查同名课程标签再决定是否新建：qa 的 create_course_official_tag 在重复时会
+    rollback 整个事务，重传同名教材会把已写入的教材与切片一起回滚掉，因此必须避开。
+    """
     name = _tag_name(course_code, title)
     try:
-        tag = qa_service.create_course_official_tag(db, user_id, role, course_id, name)
-        governance_learning.maintain_source(
-            db, user_id, course_id, tag.id, "textbook", True, f"material:{material_id}",
+        existing = next(
+            (tag for tag in qa_service.list_course_tags(db, course_id) if tag.name == name),
+            None,
         )
-        return tag.id
+        tag_id = existing.id if existing is not None else qa_service.create_course_official_tag(
+            db, user_id, role, course_id, name,
+        ).id
+        governance_learning.maintain_source(
+            db, user_id, course_id, tag_id, "textbook", True, f"material:{material_id}",
+        )
+        return tag_id
     except DomainError as error:
         # 词表绑定失败不应阻断教材导入：卡片 tag_ids 留空仍可被课程范围检索命中
         logger.warning("教材词表绑定失败 course_id=%s material_id=%s: %s",
@@ -238,13 +248,17 @@ def import_material(
     )
     prefix = materials_catalog.catalog_prefix(course.code, material.id)
     try:
-        tag_id = _bind_tag(db, role, user_id, course_id, course.code, material_title, material.id)
+        # 顺序很重要：先把教材与切片落库，再做词表绑定（其中会 commit/可能 rollback），
+        # 否则标签侧的失败会把教材行一起回滚，最终只剩一条引用不存在教材的切片写入错误。
         materials_repository.replace_chunks(
             db, material.id, course_id, _chunk_rows(chunks, material.id),
         )
         material = materials_repository.update_material(
-            db, material.id, chunk_count=len(chunks), tag_id=tag_id, catalog_prefix=prefix,
+            db, material.id, chunk_count=len(chunks), catalog_prefix=prefix,
         )
+        db.commit()
+        tag_id = _bind_tag(db, role, user_id, course_id, course.code, material_title, material.id)
+        material = materials_repository.update_material(db, material.id, tag_id=tag_id)
         preview = materials_repository.list_chunks(db, material.id, 0, _CHUNKS_PREVIEW)
         # 建卡必须覆盖全部切片，展示只取前 50 条
         all_chunks = materials_repository.list_chunks(
