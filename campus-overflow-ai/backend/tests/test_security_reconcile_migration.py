@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 
 from alembic import command
@@ -18,6 +19,9 @@ def test_sec03_reconciles_legacy_course01_database(
         connection.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY)"))
 
     config = Config("alembic.ini")
+    heads = ScriptDirectory.from_config(config).get_heads()
+    assert heads == ["sec03_legacy_head"]
+    assert all(len(revision) <= 32 for revision in heads)
     command.stamp(config, "course01_status")
     command.upgrade(config, "sec03_legacy_head")
 
