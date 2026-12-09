@@ -1,14 +1,23 @@
 """course official tags
 
 Revision ID: qa01_course_official_tags
-Revises: t26_admin_perf_indexes
+Revises: sec02_login_throttle
+
+串行合并说明（2026-12-09）：
+本迁移与 sec01_token_version 原本都以 t26_admin_perf_indexes 为父节点，
+形成两条分支，导致 Alembic 出现多个 head，`upgrade head` 直接报错
+（tests/test_patrol_workflow_migration.py、tests/test_wf04_case_default_migration.py 失败）。
+现改为接在 sec02_login_throttle 之后，把两条链串成单 head：
+    t26 -> sec01 -> sec02 -> qa01 -> course01
+串行后操作不同表（sec01/sec02 建 token_version / login_throttles，本迁移建 course_official_tags），
+互不冲突；本迁移仍保留建表前的存在性判断，已执行过的库不受影响。
 """
 from alembic import op
 import sqlalchemy as sa
 
 
 revision = "qa01_course_official_tags"
-down_revision = "t26_admin_perf_indexes"
+down_revision = "sec02_login_throttle"
 branch_labels = None
 depends_on = None
 

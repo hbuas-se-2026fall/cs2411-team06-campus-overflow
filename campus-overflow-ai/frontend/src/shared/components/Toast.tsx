@@ -21,7 +21,7 @@ export function Toast({
   return (
     <div
       role="status"
-      className={`flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-[13px] ${TONE_MAP[tone]}`}
+      className={`co-toast-in flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-[13px] ${TONE_MAP[tone]}`}
     >
       <span>{message}</span>
       {onClose ? (

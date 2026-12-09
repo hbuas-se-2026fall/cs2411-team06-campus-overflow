@@ -48,7 +48,7 @@ export function Drawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/30"
+      className="co-overlay-in fixed inset-0 z-50 flex justify-end bg-black/30"
       onClick={(event) => {
         if (dismissible && event.target === event.currentTarget) onClose();
       }}
@@ -59,7 +59,7 @@ export function Drawer({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`flex h-full w-[400px] max-w-[90vw] flex-col overflow-y-auto border-l border-line bg-canvas p-6 outline-none ${className}`}
+        className={`co-drawer-in flex h-full w-[400px] max-w-[90vw] flex-col overflow-y-auto border-l border-line bg-canvas p-6 outline-none ${className}`}
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[16px] font-semibold text-ink">{title}</h2>

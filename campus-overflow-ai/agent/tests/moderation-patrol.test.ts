@@ -160,4 +160,37 @@ describe("静默巡检调度器", () => {
     expect(outcomes.scanned).toBe(0);
     expect(client.audit.createRun).not.toHaveBeenCalled();
   });
+
+  it("租约强制：申请后台租约并用带租约客户端写入", async () => {
+    const base = fixtureClient();
+    const bound = fixtureClient();
+    const lease = { kind: "governance" as const, slotNo: 1, fencingToken: "f" };
+    (base as unknown as { withLease: unknown }).withLease = vi.fn(() => bound);
+    const release = vi.fn().mockResolvedValue(undefined);
+    const acquireLease = vi.fn().mockResolvedValue({ lease, release });
+    const generate = vi.fn().mockResolvedValue(generated(verdict()));
+
+    await runModerationPatrol({
+      createClient: () => base,
+      getModel: () => new MockLanguageModelV4({ doGenerate: generate }),
+      acquireLease,
+    });
+
+    expect(acquireLease).toHaveBeenCalledTimes(1);
+    expect((base as unknown as { withLease: ReturnType<typeof vi.fn> }).withLease)
+      .toHaveBeenCalledWith(lease);
+    expect(bound.audit.createRun).toHaveBeenCalled();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("租约不可用时跳过本轮，不发任何后端写入", async () => {
+    const createClient = vi.fn();
+    const outcomes = await runModerationPatrol({
+      createClient,
+      getModel: () => new MockLanguageModelV4({ doGenerate: vi.fn() }),
+      acquireLease: vi.fn().mockResolvedValue(null),
+    });
+    expect(outcomes).toEqual({ scanned: 0, escalated: 0, skipped: 0, failed: 0 });
+    expect(createClient).not.toHaveBeenCalled();
+  });
 });

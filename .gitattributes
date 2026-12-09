@@ -1,5 +1,12 @@
+# 默认文本统一 LF：Windows core.autocrlf 曾把 CRLF 写进索引，导致 git diff --check
+# 把每一行都报成行尾空白。仓库内文本一律 LF，检出行为由各工具自行兼容。
+* text=auto eol=lf
+
 # 行尾锁定：bash 脚本与钩子必须 LF，否则 Git Bash 执行报错（\r 混入命令）
 *.sh text eol=lf
 *.ps1 text eol=crlf
 # 变异 patch 必须 LF：CRLF 会导致 git apply 匹配失败（drill 依赖）
 *.patch text eol=lf
+# 归档 patch/diff 含统一 diff 的空上下文的单个空格，不参与行尾空白检查
+*.patch whitespace=-blank-at-eol
+*.diff whitespace=-blank-at-eol

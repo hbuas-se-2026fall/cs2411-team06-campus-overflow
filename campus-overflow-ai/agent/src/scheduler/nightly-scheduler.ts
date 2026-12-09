@@ -1,6 +1,6 @@
 // 夜间离线整理定时器：每日固定时刻触发一次，默认关闭。
 // 进程内单定时器 + 运行互斥；失败只记录日志，次日继续（不立即重试）。
-import type { UserInternalClient } from "../internal-client.js";
+import type { SlotLeaseRef, UserInternalClient } from "../internal-client.js";
 import type { KnowledgeCatalog } from "../knowledge/catalog.js";
 import { recordSnapshotEvent } from "../knowledge/snapshot-metrics.js";
 import { runPatrolConsolidation } from "./nightly-consolidation.js";
@@ -37,10 +37,14 @@ export const nextNightlyOccurrence = (config: NightlyConfig, from: Date): Date =
 
 export interface NightlyLease {
   release: () => Promise<void>;
+  /** 审查 P0-2 复审：租约强制模式下夜间整理写请求必须携带槽位租约。 */
+  lease?: SlotLeaseRef;
+  /** 续租失败时中止；整理任务据此提前结束，避免持过期租约继续写入。 */
+  signal?: AbortSignal;
 }
 
 export interface NightlyDeps {
-  createClient: () => UserInternalClient;
+  createClient: (signal?: AbortSignal) => UserInternalClient;
   getCatalog?: () => KnowledgeCatalog | undefined;
   syncQaSnapshot?: () => Promise<{ version: string; items: number }>;
   /** P0-1：跨实例互斥租约；返回 null 表示其他实例正在执行，本次跳过。 */
@@ -140,8 +144,10 @@ export const startNightlyConsolidationScheduler = (deps: NightlyDeps): (() => vo
             }));
           }
         }
+        const rawClient = deps.createClient(lease?.signal);
+        const client = lease?.lease ? rawClient.withLease(lease.lease) : rawClient;
         const outcome = await runPatrolConsolidation({
-          client: deps.createClient(), days: config.days,
+          client, days: config.days,
         });
         console.log(JSON.stringify({ event: "nightly_consolidation_done", ...outcome }));
         }

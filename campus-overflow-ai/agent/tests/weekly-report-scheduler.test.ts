@@ -155,10 +155,12 @@ describe("runWeeklyReports 逐课程生成", () => {
     const outcomes = await runWeeklyReports({ createClient: () => client,
       getModel: () => new MockLanguageModelV4({ doGenerate: generate }) });
     expect(outcomes.every((item) => item.status === "succeeded")).toBe(true);
-    const prompt = JSON.parse(String(generate.mock.calls[0][0].prompt.find((message) => message.role === "user")?.content[0].text));
+    const prompt = JSON.parse(String(generate.mock.calls[0][0].prompt.find(
+      (message: { role: string; content: Array<{ text: string }> }) => message.role === "user",
+    )?.content[0].text));
     expect(prompt.repeated_tags).toEqual([{ tag_id: 7, tag_name: "并发", question_count: 2, question_ids: [11, 12] }]);
     expect(prompt.questions[0].tags).toEqual(tags);
-    const report = client.saveWeeklyReport.mock.calls[0][0];
+    const report = vi.mocked(client.saveWeeklyReport).mock.calls[0][0];
     expect(report.content).toContain("并发：2 个不同问题");
     expect(report.content).toContain("教学侧重点：用线程交错执行例题对比两者，安排随堂练习。");
     expect(report.content.length).toBeLessThanOrEqual(20_000);
@@ -174,7 +176,7 @@ describe("runWeeklyReports 逐课程生成", () => {
       uncovered_suggestions: [{ topic: "内存置换算法", suggestion: "建议补充例题" }],
       summary: "并发主题提问集中。",
     };
-    const generate = vi.fn(async () => generated(analysis));
+    const generate = vi.fn(async (_options: { prompt: unknown }) => generated(analysis));
     const outcomes = await runWeeklyReports({
       createClient: () => client,
       getModel: () => new MockLanguageModelV4({ doGenerate: generate }),
@@ -185,9 +187,9 @@ describe("runWeeklyReports 逐课程生成", () => {
     // 每课程一次审计创建 + 保存 + 成功终态
     expect(client.audit.createRun).toHaveBeenCalledTimes(2);
     expect(client.saveWeeklyReport).toHaveBeenCalledTimes(2);
-    expect(client.audit.finishRun.mock.calls.every((call) => call[1].status === "succeeded")).toBe(true);
+    expect(vi.mocked(client.audit.finishRun).mock.calls.every((call) => call[1].status === "succeeded")).toBe(true);
 
-    const body = client.saveWeeklyReport.mock.calls[0][0];
+    const body = vi.mocked(client.saveWeeklyReport).mock.calls[0][0];
     expect(body.course_id).toBe(7);
     expect(body.week_start).toBe("2026-10-19");
     expect(body.week_end).toBe("2026-10-25");
@@ -196,7 +198,7 @@ describe("runWeeklyReports 逐课程生成", () => {
       topic: "内存置换算法", question_count: 1, suggestion: "建议补充例题",
     });
     expect(body.heatmap).toEqual([{ node_id: 1, node_name: "进程", question_count: 1 }]);
-    expect(body.agent_run_id).toEqual(client.audit.createRun.mock.calls[0][0].agent_run_id);
+    expect(body.agent_run_id).toEqual(vi.mocked(client.audit.createRun).mock.calls[0][0].agent_run_id);
     // 分析提示含树与问题、不含凭证
     const prompt = JSON.stringify(generate.mock.calls[0][0].prompt);
     expect(prompt).toContain("进程调度问题");
@@ -232,8 +234,8 @@ describe("runWeeklyReports 逐课程生成", () => {
     });
     expect(outcomes[0]).toMatchObject({ courseId: 7, status: "failed", summary: "模型或后端故障" });
     expect(outcomes[1]).toMatchObject({ courseId: 8, status: "succeeded" });
-    expect(client.audit.finishRun.mock.calls[0][1]).toMatchObject({ status: "failed" });
-    expect(client.audit.finishRun.mock.calls[1][1]).toMatchObject({ status: "succeeded" });
+    expect(vi.mocked(client.audit.finishRun).mock.calls[0][1]).toMatchObject({ status: "failed" });
+    expect(vi.mocked(client.audit.finishRun).mock.calls[1][1]).toMatchObject({ status: "succeeded" });
   });
 
   it("无树课程防御性跳过（E-19），不调用模型与保存", async () => {
@@ -246,7 +248,7 @@ describe("runWeeklyReports 逐课程生成", () => {
     expect(outcomes.every((item) => item.status === "skipped")).toBe(true);
     expect(generate).not.toHaveBeenCalled();
     expect(client.saveWeeklyReport).not.toHaveBeenCalled();
-    expect(client.audit.finishRun.mock.calls.every((call) => call[1].status === "succeeded")).toBe(true);
+    expect(vi.mocked(client.audit.finishRun).mock.calls.every((call) => call[1].status === "succeeded")).toBe(true);
   });
 
   it("模型未配置时整轮跳过，不产生运行记录", async () => {
@@ -257,5 +259,41 @@ describe("runWeeklyReports 逐课程生成", () => {
     });
     expect(outcomes).toEqual([]);
     expect(client.fetchKnowledgeTreeCourses).not.toHaveBeenCalled();
+  });
+
+  it("租约强制：申请后台租约并用带租约客户端读取课程", async () => {
+    const base = fixtureClient({ fetchKnowledgeTreeCourses: vi.fn().mockResolvedValue([]) });
+    const bound = fixtureClient({ fetchKnowledgeTreeCourses: vi.fn().mockResolvedValue([]) });
+    const lease = { kind: "maintenance" as const, slotNo: 1, fencingToken: "f" };
+    (base as unknown as { withLease: unknown }).withLease = vi.fn(() => bound);
+    const release = vi.fn().mockResolvedValue(undefined);
+    const acquireLease = vi.fn().mockResolvedValue({ lease, release });
+
+    const outcomes = await runWeeklyReports({
+      createClient: () => base,
+      getModel: () => new MockLanguageModelV4({
+        doGenerate: vi.fn(async () => generated({ mappings: [], uncovered_suggestions: [], summary: "" })),
+      }),
+      acquireLease,
+    });
+
+    expect(outcomes).toEqual([]);
+    expect((base as unknown as { withLease: ReturnType<typeof vi.fn> }).withLease)
+      .toHaveBeenCalledWith(lease);
+    expect(bound.fetchKnowledgeTreeCourses).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("租约不可用时跳过本轮，不读取后端", async () => {
+    const createClient = vi.fn();
+    const outcomes = await runWeeklyReports({
+      createClient,
+      getModel: () => new MockLanguageModelV4({
+        doGenerate: vi.fn(async () => generated({ mappings: [], uncovered_suggestions: [], summary: "" })),
+      }),
+      acquireLease: vi.fn().mockResolvedValue(null),
+    });
+    expect(outcomes).toEqual([]);
+    expect(createClient).not.toHaveBeenCalled();
   });
 });

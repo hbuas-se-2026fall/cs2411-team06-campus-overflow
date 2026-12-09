@@ -1,10 +1,10 @@
-# principal 短 TTL 缓存：命中减少查库，写路径必须显式失效，避免封禁/角色变更滞后。
+# 主体鉴权：token_version 与角色/状态每次从数据库读取，不依赖进程内缓存。
+# 保留本文件覆盖"直接改库后立即生效"与"封禁后旧令牌立即失效"。
 import secrets
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.principal_cache import invalidate_principal
 from app.core.security import create_access_token
 from app.modules.identity.models import User
 
@@ -26,21 +26,19 @@ def _auth(user: User) -> dict:
     return {"Authorization": f"Bearer {create_access_token(user.id, user.role)}"}
 
 
-def test_principal_cache_hit_and_explicit_invalidation(
+def test_principal_reflects_db_change_without_explicit_invalidation(
     client: TestClient, db_session: Session
 ) -> None:
+    """审查 P0-3 复审：鉴权不走进程内缓存，绕过服务直接改库后下一次请求立即生效。"""
     student = _user(db_session, "cache_student")
     headers = _auth(student)
     url = "/api/governance/overview"
 
     assert client.get(url, headers=headers).status_code == 403
 
-    # 绕过服务直接改库：缓存仍返回旧 principal，权限不变
+    # 绕过服务直接改库：不调用任何缓存失效钩子，下一次请求也必须读到新角色
     student.role = "admin"
     db_session.commit()
-    assert client.get(url, headers=headers).status_code == 403
-
-    invalidate_principal(student.id)
     assert client.get(url, headers=headers).status_code == 200
 
 
