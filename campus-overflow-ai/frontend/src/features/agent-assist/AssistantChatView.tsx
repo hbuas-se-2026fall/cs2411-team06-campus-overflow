@@ -19,6 +19,7 @@ import { LearningContextPicker, type LearningContext } from "@/features/agent-ch
 import { GovernanceReportPanel } from "@/features/admin/GovernanceReportPanel";
 import { RunStepList } from "./RunStepList";
 import { SandboxCards } from "./SandboxCards";
+import { busySandboxKeys } from "./sandbox-usage";
 
 const MESSAGE_MAX = 2000;
 
@@ -77,6 +78,8 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   const isAdmin = role === "admin";
   // 沙箱是治理助手的隔离运行环境，接口仅管理员可读
   const sandboxes = useAsyncData(() => (isAdmin ? fetchAgentSandboxes() : Promise.resolve(null)), [isAdmin]);
+  // 运行中的步骤点亮它占用的沙箱卡（编排步骤→ROUTER、工具步骤→MUL）
+  const sandboxBusyKeys = busySandboxKeys(steps);
 
   // 新消息后滚动到底部
   useEffect(() => {
@@ -244,7 +247,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           </div>
           <h2 className="text-[13px] font-semibold text-ink">对话记录</h2>
           {messageList}
-          <SandboxCards sandbox={sandboxes.data} />
+          <SandboxCards sandbox={sandboxes.data} busyKeys={sandboxBusyKeys} />
           {notices}
           {composer}
         </section>

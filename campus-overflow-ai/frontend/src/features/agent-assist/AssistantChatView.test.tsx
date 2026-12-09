@@ -41,9 +41,14 @@ vi.mock("@/features/agent-chat/useServerChat", () => ({
 vi.mock("@/api/agent-sandboxes", () => ({
   fetchAgentSandboxes: vi.fn(async () => ({
     items: [
-      { key: "database-test", name: "测试数据库沙箱", purpose: "验证并发与迁移", boundary: "本机回环", mode: "manual" },
-      { key: "router-agent-1", name: "ROUTER AGENT1", purpose: "治理路由沙箱", boundary: "只读", mode: "manual" },
-      { key: "mul-agent-5", name: "MUL AGENT5", purpose: "多智能体协作沙箱", boundary: "请求级只读工具", mode: "manual" },
+      ...[1, 2, 3].map((index) => ({
+        key: `router-agent-${index}`, name: `ROUTER AGENT${index}`,
+        purpose: "治理路由沙箱", boundary: "只读", mode: "manual" as const,
+      })),
+      ...[1, 2, 3, 4, 5].map((index) => ({
+        key: `mul-agent-${index}`, name: `MUL AGENT${index}`,
+        purpose: "多智能体协作沙箱", boundary: "请求级只读工具", mode: "manual" as const,
+      })),
     ],
     online_probe: false,
   })),
@@ -138,6 +143,9 @@ describe("AssistantChatView AI 课程助手", () => {
     expect(screen.getAllByText("检索课程教材").length).toBeGreaterThan(0);
     expect(screen.getAllByText("searchKnowledge").length).toBeGreaterThan(0);
     expect(screen.getAllByText("进行中").length).toBeGreaterThan(0);
+    // 8 张卡（ROUTER 1-3 / MUL 1-5）；工具步骤 a1-s1 运行中 → MUL AGENT1 使用中
+    expect(screen.getAllByText("空闲").length).toBe(7);
+    expect(screen.getAllByText("使用中").length).toBe(1);
     admin.unmount();
 
     mocks.me.role = "teacher";
@@ -145,6 +153,22 @@ describe("AssistantChatView AI 课程助手", () => {
     render(<AssistantChatView mode="teacher" />);
     expect(await screen.findByLabelText("运行步骤")).toBeInTheDocument();
     expect(screen.queryByText("ROUTER AGENT1")).toBeNull();
+  });
+
+  it("规划步骤运行中点亮 ROUTER 卡，步骤完成后沙箱回到空闲", async () => {
+    mocks.me.role = "admin";
+    mocks.serverFlow.steps = [{ id: "plan", label: "拆解问题", status: "running" }];
+    const admin = render(<AssistantChatView />);
+    expect(await screen.findByText("ROUTER AGENT1")).toBeInTheDocument();
+    expect(screen.getAllByText("使用中").length).toBe(1);
+    expect(screen.getAllByText("空闲").length).toBe(7);
+    admin.unmount();
+
+    mocks.serverFlow.steps = [{ id: "plan", label: "拆解问题", status: "done" }];
+    render(<AssistantChatView />);
+    expect(await screen.findByText("ROUTER AGENT1")).toBeInTheDocument();
+    expect(screen.queryByText("使用中")).toBeNull();
+    expect(screen.getAllByText("空闲").length).toBe(8);
   });
 
   it("点击加号创建独立会话，可以切回原会话且历史按账号保存", async () => {
