@@ -163,6 +163,56 @@ describe("answer_assist（需求 5.7）", () => {
     expect(result.note).toContain("依据不足");
   });
 
+  it("模型漏写检索词时服务端钉死（keyword/query 补自问题标题）", async () => {
+    const { client } = buildClientMock([{ id: 3, title: "链表真题", courseId: 1 }]);
+    // 计划漏写 searchQuestions.keyword 与 searchKnowledge.query：不能降级失败，也不能空检索
+    const model = modelWithText(
+      JSON.stringify({
+        steps: [
+          { stepId: "s1", objective: "检索站内历史问题", toolName: "searchQuestions", args: { courseId: "$input.courseId", limit: 5 } },
+          { stepId: "s2", objective: "检索课程资料", toolName: "searchKnowledge", args: { limit: 3 } },
+        ],
+      }),
+      JSON.stringify({
+        answerMarkdown: "参考：先走 k 步再同步走。",
+        citedQuestionIds: [3],
+        citedKnowledgeChunks: ["chunk-1"],
+      }),
+    );
+    const context = buildContext(model, client);
+    const knowledgeExecute = vi.fn(async () => ({
+      configured: true,
+      hits: [{ chunk_id: "chunk-1", title: "线性表", text: "顺序表支持 O(1) 随机访问。" }],
+    }));
+    context.toolRegistry?.registerTool({
+      name: "searchKnowledge",
+      description: "stub",
+      riskLevel: "low",
+      inputSchema: z.object({ query: z.string().optional(), limit: z.number().optional() }),
+      execute: knowledgeExecute,
+    });
+    const result = (await dispatchTask(
+      "answer_assist",
+      { questionTitle: "顺序表和链表分别适合什么场景", questionBody: "简要分析", courseId: 1 },
+      context,
+    )) as { sources: Array<{ id?: number; chunkId?: string }>; hasInSiteEvidence: boolean };
+
+    // 检索词按问题标题钉死，检索正常执行而不是降级进 failures
+    expect(client.searchQuestions).toHaveBeenCalledWith(
+      expect.objectContaining({ keyword: "顺序表和链表分别适合什么场景", courseId: 1 }),
+      context.runContext.traceId,
+    );
+    expect(knowledgeExecute).toHaveBeenCalledWith(
+      expect.objectContaining({ query: "顺序表和链表分别适合什么场景" }),
+      expect.anything(),
+    );
+    expect(result.hasInSiteEvidence).toBe(true);
+    expect(result.sources).toEqual([
+      { kind: "question", id: 3, title: "链表真题", url: "/questions/3" },
+      { kind: "knowledge", chunkId: "chunk-1", title: "线性表" },
+    ]);
+  });
+
   it("模型漏写课程参数时服务端钉死检索范围（不按越界失败）", async () => {
     const { client } = buildClientMock([{ id: 3, title: "链表真题", courseId: 1 }]);
     const model = modelWithText(

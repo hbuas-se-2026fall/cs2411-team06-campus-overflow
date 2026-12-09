@@ -54,23 +54,42 @@ interface PlanningContext {
   onProgress?: (event: PlanProgress) => void;
 }
 
-/** 任务范围由服务端输入确定，模型不能通过改写参数扩大查询；
- * 漏写课程参数时由服务端直接钉死（缺省查询会扩大到全站，不能放行；显式改写仍按越界失败）。 */
+/** 模型计划里「该写没写」的检索词：undefined/null/空白串都算漏写 */
+const isBlankArg = (value: unknown): boolean =>
+  value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+
+/** 任务范围与检索词由服务端输入确定，模型不能通过改写参数扩大查询；
+ * 漏写课程参数/检索词时由服务端直接钉死（缺省查询会扩大到全站、漏词会让必填校验降级成整轮失败，不能放行；
+ * 显式改写范围仍按越界失败）。 */
 const assertTaskScope = (
   kind: RunTaskKind, input: Record<string, unknown>, tool: string, args: Readonly<Record<string, unknown>>,
 ): void => {
-  if ((kind === "doc_draft" || kind === "similar_questions" || kind === "answer_assist") && tool === "searchQuestions"
-    && input.courseId !== undefined && args.courseId !== input.courseId) {
-    if (args.courseId === undefined) {
-      // args 由 resolveArgs 新建并会在断言后进入工具入参解析，这里补上即钉死检索范围
-      (args as Record<string, unknown>).courseId = input.courseId;
-    } else {
-      throw new PlanExecutionError("检索计划必须保留请求指定的课程范围");
+  if ((kind === "doc_draft" || kind === "similar_questions" || kind === "answer_assist") && tool === "searchQuestions") {
+    if (input.courseId !== undefined && args.courseId !== input.courseId) {
+      if (args.courseId === undefined) {
+        // args 由 resolveArgs 新建并会在断言后进入工具入参解析，这里补上即钉死检索范围
+        (args as Record<string, unknown>).courseId = input.courseId;
+      } else {
+        throw new PlanExecutionError("检索计划必须保留请求指定的课程范围");
+      }
+    }
+    // keyword 是 searchQuestions 必填：漏写会降级进 failures，对 answer_assist/similar_questions 就是整轮 500；
+    // 检索词可由任务标题（doc_draft 是 topic）钉死，模型显式写的关键词仍保留（允许提炼）
+    if (isBlankArg(args.keyword)) {
+      const seed = kind === "doc_draft" ? input.topic : input.questionTitle;
+      if (typeof seed === "string" && seed.trim() !== "") {
+        (args as Record<string, unknown>).keyword = seed.trim().slice(0, 100);
+      }
     }
   }
-  if (kind === "answer_assist" && tool === "searchKnowledge"
-    && input.courseId === undefined) {
-    throw new PlanExecutionError("课程资料检索必须在请求课程范围内");
+  if (kind === "answer_assist" && tool === "searchKnowledge") {
+    if (input.courseId === undefined) {
+      throw new PlanExecutionError("课程资料检索必须在请求课程范围内");
+    }
+    // query 缺参是软失败（空检索），钉死为问题标题让课程资料取证不因漏词落空
+    if (isBlankArg(args.query) && typeof input.questionTitle === "string" && input.questionTitle.trim() !== "") {
+      (args as Record<string, unknown>).query = input.questionTitle.trim().slice(0, 200);
+    }
   }
   if (kind === "moderation_scan" && tool === "fetchModerationTarget"
     && (args.targetType !== input.targetType || args.targetId !== input.targetId)) {
@@ -110,7 +129,7 @@ export const runPlannedTools = async (
       ...requiredTools.map((name) => `必须包含至少一次 ${name}`),
       "输入有 courseId 时，searchQuestions 必须保留该 courseId（可用 $input.courseId）",
       "moderation_scan 必须用原 targetType/targetId，可引用 $input.targetType/$input.targetId",
-      "关键词须符合工具长度约束，可提炼输入关键词；不得改变任务指定的课程或目标",
+      "searchQuestions 必须提供 keyword（可从输入标题提炼，须符合工具长度约束）；不得改变任务指定的课程或目标",
       ...(context.feedback?.length ? [`上一轮未通过：${context.feedback.join(",")}，请重新制定只读计划并修正结果`] : []),
     ], guidance, skills),
   });
