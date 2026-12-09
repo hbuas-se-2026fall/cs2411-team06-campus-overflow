@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getRank: vi.fn(),
   listCourses: vi.fn(),
-  fetchPublicReputation: vi.fn(),
   push: vi.fn(),
 }));
 
@@ -22,10 +21,6 @@ vi.mock("@/api/courses", () => ({
     code: `C${id}`,
   })),
 }));
-vi.mock("@/api/users", () => ({
-  fetchPublicReputation: mocks.fetchPublicReputation,
-}));
-
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, replace: vi.fn(), prefetch: vi.fn() }),
 }));
@@ -33,10 +28,22 @@ vi.mock("next/navigation", () => ({
 import { RankingsView } from "./RankingsView";
 
 const RANK_ITEMS = [
-  { user_id: 1, username: "alice", score: 320 },
-  { user_id: 2, username: "bob", score: 280 },
-  { user_id: 3, username: "carol", score: 210 },
-  { user_id: 4, username: "dave", score: 150 },
+  {
+    user_id: 1, username: "alice", score: 320, question_count: 1, answer_count: 11,
+    accepted_answer_count: 6, acceptance_rate: 54.5,
+  },
+  {
+    user_id: 2, username: "bob", score: 280, question_count: 2, answer_count: 12,
+    accepted_answer_count: 5, acceptance_rate: 41.7,
+  },
+  {
+    user_id: 3, username: "carol", score: 210, question_count: 3, answer_count: 13,
+    accepted_answer_count: 4, acceptance_rate: 30.8,
+  },
+  {
+    user_id: 4, username: "dave", score: 150, question_count: 4, answer_count: 14,
+    accepted_answer_count: 3, acceptance_rate: 21.4,
+  },
 ];
 
 const COURSES = {
@@ -53,13 +60,6 @@ describe("RankingsView", () => {
   beforeEach(() => {
     mocks.getRank.mockResolvedValue({ items: RANK_ITEMS });
     mocks.listCourses.mockResolvedValue(COURSES);
-    mocks.fetchPublicReputation.mockImplementation(async (userId: number) => ({
-      user_id: userId,
-      username: RANK_ITEMS.find((item) => item.user_id === userId)?.username ?? "",
-      reputation_score: RANK_ITEMS.find((item) => item.user_id === userId)?.score ?? 0,
-      question_count: userId,
-      answer_count: userId + 10,
-    }));
   });
 
   afterEach(() => {
@@ -83,7 +83,7 @@ describe("RankingsView", () => {
     expect(screen.queryByLabelText("选择课程")).toBeNull();
   });
 
-  it("用公开声誉接口补齐每行提问数/回答数，采纳率继续明确占位", async () => {
+  it("榜单响应直接提供每行提问数、回答数与采纳率，避免逐用户补查", async () => {
     render(<RankingsView initialTab="week" initialCourseId={null} />);
     const alice = await screen.findByText("alice");
     const row = alice.closest("tr");
@@ -92,32 +92,7 @@ describe("RankingsView", () => {
     const cells = row!.querySelectorAll("td");
     expect(cells[3].textContent).toBe("1");
     expect(cells[4].textContent).toBe("11");
-    expect(cells[5].textContent).toBe("—");
-    expect(mocks.fetchPublicReputation).toHaveBeenCalledTimes(RANK_ITEMS.length);
-  });
-
-  it("单个用户声誉读取失败只让该行计数占位，不拖垮排行榜", async () => {
-    mocks.fetchPublicReputation.mockImplementation(async (userId: number) => {
-      if (userId === 1) throw new Error("声誉接口失败");
-      return {
-        user_id: userId,
-        username: RANK_ITEMS.find((item) => item.user_id === userId)?.username ?? "",
-        reputation_score: RANK_ITEMS.find((item) => item.user_id === userId)?.score ?? 0,
-        question_count: userId,
-        answer_count: userId + 10,
-      };
-    });
-    render(<RankingsView initialTab="week" initialCourseId={null} />);
-
-    const aliceRow = (await screen.findByText("alice")).closest("tr");
-    const bobRow = screen.getByText("bob").closest("tr");
-    expect(aliceRow).not.toBeNull();
-    expect(bobRow).not.toBeNull();
-    expect(aliceRow!.querySelectorAll("td")[3].textContent).toBe("—");
-    expect(aliceRow!.querySelectorAll("td")[4].textContent).toBe("—");
-    expect(bobRow!.querySelectorAll("td")[3].textContent).toBe("2");
-    expect(bobRow!.querySelectorAll("td")[4].textContent).toBe("12");
-    expect(screen.queryByText("加载失败")).toBeNull();
+    expect(cells[5].textContent).toBe("54.5%");
   });
 
   it("切换月榜：以 period=month 重新请求并写回 URL", async () => {

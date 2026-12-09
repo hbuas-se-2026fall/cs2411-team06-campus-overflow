@@ -3,9 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 
+import {
+  fetchClassChanges,
+  fetchTeacherModerationCases,
+} from "@/api/governance";
 import { listCourses } from "@/api/courses";
 import { fetchUserAnswers } from "@/api/users";
-import { EmptyState, TabNav } from "@/shared/components";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  TabNav,
+} from "@/shared/components";
 import { USER_ROLE } from "@/shared/constants/domain";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import { useSessionStore } from "@/shared/stores/session-store";
@@ -27,6 +36,87 @@ const CASE_TABS = [
   { key: "history", label: "历史" },
 ];
 
+function ClassChangeNotices() {
+  const state = useAsyncData(() => fetchClassChanges("pending"), []);
+  const items = state.data?.items ?? [];
+  if (state.isLoading) return <LoadingSkeleton variant="list" count={2} />;
+  if (state.error !== null) {
+    return <ErrorState message={state.error} onRetry={state.reload} />;
+  }
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        title="暂无调课通知"
+        description="班级名单变更申请提交后会显示在这里，需教师确认后才会执行。"
+      />
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-2">
+      {items.slice(0, 5).map((item) => (
+        <li key={item.request_id}>
+          <Link
+            href={`/teacher/courses/${item.course_id}/class-changes`}
+            className="co-focusable flex items-center justify-between gap-3 rounded-md border border-line bg-canvas px-3 py-3 transition-colors duration-150 ease-standard hover:border-brand-line"
+          >
+            <span className="min-w-0">
+              <span className="block text-[14px] font-medium text-ink">
+                {item.course_name} · {item.action === "add" ? "加入" : "移出"} {item.student_count} 人
+              </span>
+              <span className="mt-1 block text-[12px] text-ink-subtle">
+                待确认，截止 {new Date(item.expires_at).toLocaleString("zh-CN")}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-ink-subtle">→</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TeacherCaseQueue({ status }: { status: string }) {
+  const state = useAsyncData(
+    () => fetchTeacherModerationCases({ status, page: 1, page_size: 5 }),
+    [status],
+  );
+  const items = state.data?.items ?? [];
+  if (state.isLoading) return <LoadingSkeleton variant="list" count={3} />;
+  if (state.error !== null) {
+    return <ErrorState message={state.error} onRetry={state.reload} />;
+  }
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        title={status === "pending" ? "暂无待处理工单" : "暂无已处理工单"}
+        description="本人负责课程内的问题、回答和评论处置会显示在这里。"
+      />
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-2">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link
+            href={`/teacher/moderation?case_id=${item.id}`}
+            className="co-focusable flex items-center justify-between gap-3 rounded-md border border-line px-3 py-3 transition-colors duration-150 ease-standard hover:border-brand-line"
+          >
+            <span className="min-w-0">
+              <span className="block text-[14px] font-medium text-ink">
+                工单 #{item.id} · {item.course_name}
+              </span>
+              <span className="mt-1 block truncate text-[12px] text-ink-subtle">
+                {item.target_type} #{item.target_id} · {item.reason}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-ink-subtle">→</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const METRIC_CARD_CLASS =
   "co-focusable flex items-center justify-between rounded-lg border border-line bg-canvas p-4 transition-colors duration-150 ease-standard hover:border-brand-line";
 
@@ -41,6 +131,12 @@ function TeacherMetricCards({ userId, isAssistant }: { userId: number; isAssista
     [userId, isAssistant],
   );
   const answers = useAsyncData(() => fetchUserAnswers(userId, 1), [userId]);
+  const pendingCases = useAsyncData(
+    () => isAssistant
+      ? Promise.resolve({ items: [], total: 0, page: 1, page_size: 1 })
+      : fetchTeacherModerationCases({ status: "pending", page: 1, page_size: 1 }),
+    [isAssistant],
+  );
   const cards = METRIC_CARDS
     .filter(
       (card) =>
@@ -57,6 +153,12 @@ function TeacherMetricCards({ userId, isAssistant }: { userId: number; isAssista
       }
       if (card.label === "我的回答") {
         return { ...card, value: answers.data === null ? "—" : String(answers.data.total) };
+      }
+      if (card.label === "待处理工单") {
+        return {
+          ...card,
+          value: pendingCases.data === null ? "—" : String(pendingCases.data.total),
+        };
       }
       return { ...card, value: "—" };
     });
@@ -127,23 +229,25 @@ export function TeacherWorkspaceView() {
 
       <TeacherMetricCards key={me.id} userId={me.id} isAssistant={isAssistant} />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <section className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4 lg:col-span-7">
-          <h3 className="text-[16px] font-semibold text-ink">工单区</h3>
-          <TabNav tabs={CASE_TABS} active={caseTab} onChange={setCaseTab} className="border-none" />
-          {/* 治理接口已实现但仅管理员可调；教师端无对应接口，两个 Tab 下均渲染同一空态 */}
-          <EmptyState
-            title="教师端工单接口尚未开放"
-            description="治理接口当前仅管理员可调；教师端队列待课程范围接口开放后展示。"
-          />
-        </section>
+      {isAssistant ? (
+        <EmptyState
+          title="认证助教工作区"
+          description="可查看获批课程并使用教学助手；治理工单和班级名单确认仅向课程负责教师开放。"
+        />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          <section className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4 lg:col-span-7">
+            <h3 className="text-[16px] font-semibold text-ink">工单区</h3>
+            <TabNav tabs={CASE_TABS} active={caseTab} onChange={setCaseTab} className="border-none" />
+            <TeacherCaseQueue status={caseTab === "pending" ? "pending" : "resolved"} />
+          </section>
 
-        <section className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4 lg:col-span-5">
-          <h3 className="text-[16px] font-semibold text-ink">动态调课信息</h3>
-          {/* 调课通知后端暂无对应接口，先渲染空态 */}
-          <EmptyState title="暂无调课通知" />
-        </section>
-      </div>
+          <section className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4 lg:col-span-5">
+            <h3 className="text-[16px] font-semibold text-ink">动态调课信息</h3>
+            <ClassChangeNotices />
+          </section>
+        </div>
+      )}
 
       {/* 助教认证审核仅教师可见；管理员入口已迁到 /admin/assistant-certifications。 */}
       {me.role === USER_ROLE.teacher ? <AssistantCertReviewBoard /> : null}

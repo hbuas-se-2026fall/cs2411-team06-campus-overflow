@@ -1,0 +1,95 @@
+{
+  "phase": "burst",
+  "concurrency": 100,
+  "planned_seconds": 30,
+  "actual_seconds": 30.96,
+  "requests": 1726,
+  "successful": 1726,
+  "error_count": 0,
+  "success_rate_percent": 100.0,
+  "statuses": {
+    "200": 1726
+  },
+  "p50_ms": 1095.15,
+  "p95_ms": 2187.62,
+  "p99_ms": 2566.12,
+  "max_ms": 2816.72,
+  "rps": 57.53,
+  "write_count": 0,
+  "write_ids": [],
+  "endpoint_metrics": {
+    "GET /api/courses": {
+      "count": 400,
+      "p50_ms": 1121.92,
+      "p95_ms": 2544.1,
+      "p99_ms": 2751.55,
+      "statuses": {
+        "200": 400
+      }
+    },
+    "GET /api/questions": {
+      "count": 400,
+      "p50_ms": 1087.79,
+      "p95_ms": 1337.86,
+      "p99_ms": 1536.81,
+      "statuses": {
+        "200": 400
+      }
+    },
+    "GET /api/search": {
+      "count": 319,
+      "p50_ms": 1093.71,
+      "p95_ms": 1404.0,
+      "p99_ms": 1493.2,
+      "statuses": {
+        "200": 319
+      }
+    },
+    "GET /api/questions/{id}": {
+      "count": 307,
+      "p50_ms": 1139.81,
+      "p95_ms": 2241.11,
+      "p99_ms": 2294.0,
+      "statuses": {
+        "200": 307
+      }
+    },
+    "GET /api/users/me": {
+      "count": 300,
+      "p50_ms": 1062.24,
+      "p95_ms": 1370.65,
+      "p99_ms": 2152.66,
+      "statuses": {
+        "200": 300
+      }
+    }
+  },
+  "resource_samples": [
+    {
+      "timestamp": "2026-12-02T07:52:42.775184+00:00",
+      "backend_cpu_percent": 0.0,
+      "backend_rss_bytes": 5632000,
+      "backend_threads": 1,
+      "mysql_docker_stats": "0.75%|548MiB / 7.597GiB"
+    },
+    {
+      "timestamp": "2026-12-02T07:52:59.066395+00:00",
+      "backend_cpu_percent": 0.0,
+      "backend_rss_bytes": 5480448,
+      "backend_threads": 1,
+      "mysql_docker_stats": "0.73%|551.8MiB / 7.597GiB"
+    }
+  ],
+  "stop_threshold_triggered": false,
+  "head": "e772c5f10e45e14c7d0f2c434eff2989f9be8321",
+  "database": "campus_overflow_test@127.0.0.1:3307",
+  "backend_pid": 22324,
+  "endpoint_mix": [
+    "GET /api/courses",
+    "GET /api/questions",
+    "GET /api/search",
+    "GET /api/questions/{id}",
+    "GET /api/users/me",
+    "POST /api/questions (one in every 250 requests per VU)"
+  ]
+}

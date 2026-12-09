@@ -284,7 +284,12 @@ export function QuestionDetailView({
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
-              <span className="text-ink-muted">{detail.author}</span>
+              <Link
+                href={`/users/${detail.author_id}`}
+                className="co-focusable text-ink-muted hover:text-brand"
+              >
+                {detail.author}
+              </Link>
               <span aria-hidden="true">·</span>
               <span>{formatRelativeTime(detail.created_at)}</span>
               <span aria-hidden="true">·</span>
@@ -413,9 +418,12 @@ export function QuestionDetailView({
         <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[280px]">
           <section className="rounded-lg border border-line bg-canvas p-4">
             <h2 className="text-[14px] font-semibold text-ink">提问者</h2>
-            <p className="mt-2 text-[13px] text-ink">{detail.author}</p>
-            {/* 详情接口未返回 author_id，暂无法跳转 /users/{id}；后端补字段后改为可点击 */}
-            <p className="mt-1 text-[11px] text-ink-subtle">（详情接口未返回作者 ID，暂无法跳转用户主页）</p>
+            <Link
+              href={`/users/${detail.author_id}`}
+              className="co-focusable mt-2 inline-block text-[13px] text-ink hover:text-brand"
+            >
+              {detail.author}
+            </Link>
           </section>
           <RelatedQuestions questionId={detail.id} />
         </aside>

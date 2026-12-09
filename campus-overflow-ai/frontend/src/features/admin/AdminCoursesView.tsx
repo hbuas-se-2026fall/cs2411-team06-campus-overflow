@@ -70,10 +70,14 @@ function AdminCoursesTable({
               <td className="py-3 pr-4 text-[13px] text-ink-muted">
                 {course.teacher_name || "待定"}
               </td>
-              {/* TODO(接口差异)：discovery GET /courses 条目无 semester 字段 → 学期列以"—"占位 */}
-              <td className="py-3 pr-4 text-[13px] text-ink-subtle">—</td>
-              {/* TODO(接口差异)：列表条目无 status 字段 → 状态列以"—"占位 */}
-              <td className="py-3 pr-4 text-[13px] text-ink-subtle">—</td>
+              <td className="py-3 pr-4 text-[13px] text-ink-subtle">
+                {course.semester || "—"}
+              </td>
+              <td className="py-3 pr-4 text-[13px] text-ink-subtle">
+                {course.status === "active"
+                  ? "进行中"
+                  : course.status === "closed" ? "已结课" : course.status || "—"}
+              </td>
               <td className="py-3 pr-4 text-[13px] text-ink-muted">{course.question_count}</td>
               <td className="py-3 pr-4">
                 <Button

@@ -117,6 +117,7 @@ APPROVAL_ACTION_TYPES = {
 # 风险等级白名单（plan §4）
 APPROVAL_RISK_LEVELS = {"low", "medium", "high", "critical"}
 CASE_SOURCE_AGENT = "agent"
+CASE_SOURCE_TEACHER = "teacher"
 CASE_STATUS_PENDING = "pending"
 
 # ---------- 敏感信息过滤（X-06 / C-07：记忆内容不落密钥类原文） ----------

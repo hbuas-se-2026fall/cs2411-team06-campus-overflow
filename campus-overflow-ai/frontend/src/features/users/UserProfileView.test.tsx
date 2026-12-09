@@ -45,6 +45,9 @@ const REPUTATION: PublicReputation = {
   reputation_score: 1240,
   question_count: 12,
   answer_count: 34,
+  accepted_answer_count: 17,
+  acceptance_rate: 50,
+  week_delta: 23,
 };
 
 function renderView(initialTab: "questions" | "answers" | "hot" = "questions") {
@@ -72,7 +75,10 @@ describe("UserProfileView", () => {
     expect(screen.getByText("加入于 2026-09")).toBeTruthy();
     expect(screen.getByText("当前声望")).toBeTruthy();
     expect(screen.getByText("1240")).toBeTruthy();
-    expect(screen.getByText("提问 12 · 回答 34")).toBeTruthy();
+    expect(screen.getByText("+23")).toBeTruthy();
+    expect(screen.getByText("50.0%")).toBeTruthy();
+    expect(screen.getByText(/提问 12 · 回答 34/)).toBeTruthy();
+    expect(screen.getByText(/被采纳 17/)).toBeTruthy();
     // 公开主页绝不出现邮箱/手机号
     expect(screen.queryByText("alice@example.com")).toBeNull();
   });
@@ -101,7 +107,10 @@ describe("UserProfileView", () => {
 
     expect(await screen.findByText("还没有回答")).toBeTruthy();
     rerender(<UserProfileView userId={7} initialTab="hot" />);
-    expect(screen.getByText("热门内容即将开放")).toBeTruthy();
+    expect(await screen.findByText("暂无热门内容")).toBeTruthy();
+    await waitFor(() => {
+      expect(mocks.fetchUserQuestions).toHaveBeenLastCalledWith(7, 1, "hot");
+    });
   });
 
   it("翻页后切换页签或用户，从第一页读取内容", async () => {
@@ -115,7 +124,7 @@ describe("UserProfileView", () => {
     await screen.findByRole("link", { name: "问题2" });
     expect(mocks.fetchUserAnswers).toHaveBeenLastCalledWith(7, 2);
     rerender(<UserProfileView userId={7} initialTab="questions" />);
-    await waitFor(() => expect(mocks.fetchUserQuestions).toHaveBeenLastCalledWith(7, 1));
+    await waitFor(() => expect(mocks.fetchUserQuestions).toHaveBeenLastCalledWith(7, 1, "latest"));
     rerender(<UserProfileView userId={8} initialTab="answers" />);
     await waitFor(() => expect(mocks.fetchUserAnswers).toHaveBeenLastCalledWith(8, 1));
   });

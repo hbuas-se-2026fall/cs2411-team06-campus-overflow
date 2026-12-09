@@ -218,6 +218,35 @@ def test_teacher_cannot_join_course(client: TestClient, db_session: Session) -> 
     assert resp.status_code == 403
 
 
+def test_teacher_removes_course_member_with_scope_check(
+    client: TestClient, db_session: Session,
+) -> None:
+    _create_user(db_session, "teacher_remove", role="teacher")
+    teacher_token = _login(client, "teacher_remove")
+    course = _create_course(client, teacher_token, "CS402")
+    student = _create_user(db_session, "student_remove")
+    student_token = _login(client, "student_remove")
+    assert _join(client, student_token, course["id"]).status_code == 200
+
+    forbidden = client.delete(
+        f"/api/courses/{course['id']}/members/{student.id}",
+        headers={"Authorization": f"Bearer {student_token}"},
+    )
+    assert forbidden.status_code == 403
+    removed = client.delete(
+        f"/api/courses/{course['id']}/members/{student.id}",
+        headers={"Authorization": f"Bearer {teacher_token}"},
+    )
+    assert removed.status_code == 200
+    assert removed.json()["data"] == {"removed": True}
+
+    missing = client.delete(
+        f"/api/courses/{course['id']}/members/{student.id}",
+        headers={"Authorization": f"Bearer {teacher_token}"},
+    )
+    assert missing.status_code == 400
+
+
 def test_join_course_not_found(client: TestClient, db_session: Session) -> None:
     """加入不存在的课程 → 404。"""
     _create_user(db_session, "student_tao")
@@ -243,6 +272,36 @@ def test_owner_teacher_update_course(client: TestClient, db_session: Session) ->
     assert data["name"] == "高级数据结构"
     assert data["description"] == "进阶班"
     assert data["code"] == "CS501"  # 编码不可编辑
+    closed = client.patch(
+        f"/api/courses/{course['id']}",
+        json={"status": "closed"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert closed.status_code == 200
+    assert closed.json()["data"]["status"] == "closed"
+
+
+def test_course_status_update_invalidates_list_cache(
+    client: TestClient, db_session: Session,
+) -> None:
+    """状态修改后课程列表立即返回新值，不等待缓存 TTL。"""
+    _create_user(db_session, "cache_owner", role="teacher")
+    token = _login(client, "cache_owner")
+    course = _create_course(client, token, "CS502")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    first = client.get("/api/courses", headers=headers)
+    assert first.status_code == 200
+    assert first.json()["data"]["items"][0]["status"] == "active"
+
+    assert client.patch(
+        f"/api/courses/{course['id']}",
+        json={"status": "closed"},
+        headers=headers,
+    ).status_code == 200
+    second = client.get("/api/courses", headers=headers)
+    assert second.status_code == 200
+    assert second.json()["data"]["items"][0]["status"] == "closed"
 
 
 def test_other_teacher_update_course_forbidden(

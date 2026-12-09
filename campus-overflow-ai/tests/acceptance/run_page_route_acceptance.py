@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-
 ROOT = Path(__file__).resolve().parent
-BASE = "http://127.0.0.1:3001"
+BASE = os.getenv("ACCEPTANCE_FRONTEND", "http://127.0.0.1:3001")
+OUT = ROOT / os.getenv("ACCEPTANCE_OUTPUT", "evidence-page-routes.json")
 ROUTES = [
     "/",
     "/search?q=acceptance",
+    "/assistant",
     "/courses",
     "/courses/2",
     "/questions/new",
@@ -38,7 +40,16 @@ ROUTES = [
     "/teacher/certify",
     "/teacher/assistant",
     "/teacher/moderation",
+    "/design",
     "/admin",
+    "/admin/agent",
+    "/admin/agent/assistant",
+    "/admin/agent/runs",
+    "/admin/agent/runs/1",
+    "/admin/agent/mcp",
+    "/admin/agent/mcp/upstream",
+    "/admin/agent/settings",
+    "/admin/agent/skills",
     "/admin/users",
     "/admin/courses",
     "/admin/moderation/cases",
@@ -51,6 +62,7 @@ PROTECTED = {
     "/me",
     "/questions/new",
     "/questions/2/edit",
+    "/assistant",
     "/teacher",
     "/teacher/courses",
     "/teacher/courses/2",
@@ -61,6 +73,14 @@ PROTECTED = {
     "/teacher/certify",
     "/teacher/assistant",
     "/teacher/moderation",
+    "/admin/agent",
+    "/admin/agent/assistant",
+    "/admin/agent/runs",
+    "/admin/agent/runs/1",
+    "/admin/agent/mcp",
+    "/admin/agent/mcp/upstream",
+    "/admin/agent/settings",
+    "/admin/agent/skills",
     "/admin",
     "/admin/users",
     "/admin/courses",
@@ -103,7 +123,7 @@ def check(route: str) -> dict:
 def main() -> None:
     rows = [check(route) for route in ROUTES]
     output = {"frontend": BASE, "routes": rows}
-    (ROOT / "evidence-page-routes.json").write_text(
+    OUT.write_text(
         json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     passed = sum(row["passed"] for row in rows)

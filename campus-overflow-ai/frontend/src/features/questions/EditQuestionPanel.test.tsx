@@ -50,6 +50,7 @@ const QUESTION: QuestionDetail = {
   title: "红黑树删除为什么要分四种情况？",
   body: "如题，教材只给了结论，求推导过程。",
   course_id: 3,
+  author_id: 6,
   author: "alice",
   tags: [
     { id: 10, name: "数据结构", type: "system" },

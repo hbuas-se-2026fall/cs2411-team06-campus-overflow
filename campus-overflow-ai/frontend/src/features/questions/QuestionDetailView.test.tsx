@@ -87,6 +87,7 @@ const DETAIL = {
   title: "二分查找边界怎么处理？",
   body: "我在写二分时总是死循环。",
   course_id: 1,
+  author_id: 6,
   author: "student01",
   tags: [{ id: 1, name: "红黑树", type: "tech" }],
   status: "resolved",
@@ -177,6 +178,9 @@ describe("QuestionDetailView", () => {
     fireEvent.click(link);
     profile.unmount();
     render(<QuestionDetailView questionId={4} />);
+    const authorLinks = await screen.findAllByRole("link", { name: "student01" });
+    expect(authorLinks).toHaveLength(2);
+    expect(authorLinks.every((link) => link.getAttribute("href") === "/users/6")).toBe(true);
     await screen.findByText("回答正文 25");
     expect(document.getElementById("answer-25")).toBeTruthy();
     expect(mocks.fetchAnswers).toHaveBeenCalledWith(4, "latest", 2, 20);

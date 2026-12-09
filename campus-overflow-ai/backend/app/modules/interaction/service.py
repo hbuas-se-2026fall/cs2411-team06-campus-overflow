@@ -1,6 +1,6 @@
 # interaction 业务层：投票 toggle、声誉写入（跨模块复用点）、声誉查询与榜单
 # 分层基线 D-1/D-2/D-3/D-7/D-8 同 qa：本层不碰 ORM models，不碰 HTTP 协议，写用例末尾显式 commit。
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -54,10 +54,11 @@ def list_questions(
 
 def list_user_questions(
     db: Session, user_id: int, page: int, page_size: int, viewer_id: int,
+    sort: str = "latest",
 ) -> tuple[list[QuestionListItemResponse], int]:
     identity_service.get_by_id(db, user_id)
     items, total = qa_service.list_questions(
-        db, page, page_size, None, "latest", False, None, author_id=user_id,
+        db, page, page_size, None, sort, False, None, author_id=user_id,
     )
     votes = get_my_vote_map(db, viewer_id, domain.TARGET_QUESTION, [item.id for item in items])
     for item in items:
@@ -301,12 +302,21 @@ def public_reputation(db: Session, user_id: int) -> PublicReputationResponse:
     """用户公开声誉（接口文档 §2：不含流水，E-11；用户不存在 → 404）。"""
     user = identity_service.get_public(db, user_id)
     counts = qa_service.get_public_content_counts(db, user_id)
+    week_delta = repository.get_reputation_delta_since(
+        db, user_id, datetime.now() - timedelta(days=7)
+    )
+    acceptance_rate = round(
+        counts.accepted_answer_count * 100 / counts.answer_count, 1
+    ) if counts.answer_count else 0.0
     return PublicReputationResponse(
         user_id=user.id,
         username=user.username,
         reputation_score=user.reputation_score,
         question_count=counts.question_count,
         answer_count=counts.answer_count,
+        accepted_answer_count=counts.accepted_answer_count,
+        acceptance_rate=acceptance_rate,
+        week_delta=week_delta,
     )
 
 
@@ -352,7 +362,27 @@ def _build_rank(db: Session, period: str, course_id: int | None) -> RankResponse
             last_score, last_user_id = candidates[-1].score, candidates[-1].user_id
             if len(candidates) < 100:
                 break
-    return RankResponse(items=items)
+    stats = (
+        qa_service.get_public_content_counts_by_user_ids(
+            db, [item.user_id for item in items]
+        )
+        if db is not None else {}
+    )
+    enriched = []
+    for item in items:
+        counts = stats.get(item.user_id)
+        answer_count = counts.answer_count if counts else 0
+        accepted_count = counts.accepted_answer_count if counts else 0
+        enriched.append(item.model_copy(update={
+            "question_count": counts.question_count if counts else 0,
+            "answer_count": answer_count,
+            "accepted_answer_count": accepted_count,
+            "acceptance_rate": (
+                round(accepted_count * 100 / answer_count, 1)
+                if answer_count else 0.0
+            ),
+        }))
+    return RankResponse(items=enriched)
 
 
 def get_my_vote_map(

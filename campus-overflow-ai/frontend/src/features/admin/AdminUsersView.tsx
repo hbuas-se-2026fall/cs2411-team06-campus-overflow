@@ -76,13 +76,20 @@ export function AdminUsersView() {
   const users: AdminUserRow[] = rawItems ?? [];
   const isReady = !listState.isLoading && listState.error === null;
 
-  async function handleBanConfirm(reason: string, note: string): Promise<void> {
+  async function handleBanConfirm(
+    reason: string,
+    note: string,
+    durationDays?: number,
+  ): Promise<void> {
     if (banTarget === null) return;
     setIsBanning(true);
     try {
-      await banUser(banTarget.id, buildBanReason(reason, note));
+      await banUser(banTarget.id, buildBanReason(reason, note), durationDays);
       setBanTarget(null);
-      setToast({ tone: "success", message: "已封禁该用户" });
+      setToast({
+        tone: "success",
+        message: durationDays ? `已限时封禁 ${durationDays} 天` : "已永久封禁该用户",
+      });
       setReloadToken((token) => token + 1);
     } catch (caught) {
       // 失败保留 Drawer 与已选内容，错误经 Toast 提示

@@ -225,6 +225,38 @@ def test_bind_permission_and_visibility(client: TestClient, db_session: Session)
     ).status_code == 401
 
 
+def test_course_teacher_creates_official_tag_and_it_appears_in_detail(
+    client: TestClient, db_session: Session,
+):
+    s = _setup(client, db_session, "tgo")
+    path = f"/api/courses/{s['course_id']}/official-tags"
+    first = client.post(
+        path, json={"name": "官方算法标签"}, headers=_auth(s["teacher_token"]),
+    )
+    assert first.status_code == 200
+    tag = first.json()["data"]
+    assert tag["name"] == "官方算法标签" and tag["type"] == "course"
+
+    duplicate = client.post(
+        path, json={"name": "官方算法标签"}, headers=_auth(s["teacher_token"]),
+    )
+    assert duplicate.status_code == 200
+    assert duplicate.json()["data"]["id"] == tag["id"]
+
+    forbidden = client.post(
+        path, json={"name": "学生标签"}, headers=_auth(s["asker_token"]),
+    )
+    assert forbidden.status_code == 403
+
+    detail = client.get(
+        f"/api/courses/{s['course_id']}", headers=_auth(s["asker_token"]),
+    ).json()["data"]
+    assert any(
+        item["id"] == tag["id"] and item["type"] == "course"
+        for item in detail["aggregates"]["tags"]
+    )
+
+
 def test_bind_exceeds_total_limit(client: TestClient, db_session: Session):
     """每问题标签总数上限 5（T-07 定案）：已绑 3 再增 3 → 400。"""
     s = _setup(client, db_session, "tg6")

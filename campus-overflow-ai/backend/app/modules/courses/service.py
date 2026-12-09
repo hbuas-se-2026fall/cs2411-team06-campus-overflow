@@ -85,6 +85,11 @@ def is_member(db: Session, course_id: int, user_id: int) -> bool:
     return repository.is_member(db, course_id, user_id)
 
 
+def list_owned_course_ids(db: Session, teacher_id: int) -> list[int]:
+    """跨模块公开函数：教师负责课程范围。"""
+    return repository.list_owned_course_ids(db, teacher_id)
+
+
 def create_course(
     db: Session, teacher_id: int, name: str, code: str,
     description: str | None, semester: str | None,
@@ -100,6 +105,7 @@ def create_course(
 def update_course(
     db: Session, user_role: str, user_id: int, course_id: int,
     name: str | None, description: str | None, semester: str | None,
+    status: str | None = None,
 ) -> CourseResponse:
     """编辑课程：仅负责教师与管理员（E-06，T-03 核心完成判定）。
 
@@ -109,8 +115,11 @@ def update_course(
     if course is None:
         raise domain.CourseNotFoundError()
     domain.ensure_can_manage(user_role, course.teacher_id, user_id)
-    updated = repository.update_course(db, course_id, name, description, semester)
+    updated = repository.update_course(
+        db, course_id, name, description, semester, status
+    )
     db.commit()
+    course_list_cache.clear()
     return updated
 
 
@@ -158,6 +167,8 @@ def list_courses(
             teacher_name=names.get(c.teacher_id, ""),
             member_count=counts.get(c.id, 0),
             joined=c.id in joined_ids,
+            semester=c.semester,
+            status=c.status,
             created_at=c.created_at,
         )
         for c in courses
@@ -183,6 +194,7 @@ def get_detail(db: Session, course_id: int, user_id: int) -> CourseDetailRespons
         code=course.code,
         description=course.description,
         semester=course.semester,
+        status=course.status,
         teacher_name=names.get(course.teacher_id, ""),
         joined=joined,
         is_owner=is_owner,
@@ -225,6 +237,24 @@ def list_members(
         for uid, joined_at in rows
     ]
     return items, total
+
+
+def remove_member(
+    db: Session, user_role: str, actor_id: int, course_id: int, member_id: int,
+) -> None:
+    """课程负责教师或管理员移出学生成员。"""
+    course = repository.get_by_id(db, course_id)
+    if course is None:
+        raise domain.CourseNotFoundError()
+    domain.ensure_can_manage(user_role, course.teacher_id, actor_id)
+    if not repository.is_member(db, course_id, member_id):
+        raise domain.CourseNotJoinedError()
+    try:
+        repository.leave_course(db, course_id, member_id)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
 
 # ---------- 知识树（KN-R01，Q-09 定案） ----------

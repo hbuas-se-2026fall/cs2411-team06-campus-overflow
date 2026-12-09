@@ -86,6 +86,8 @@ htmlcov/
 !/docs/decisions/**
 !/docs/审查记录/
 !/docs/审查记录/**
+!/docs/答辩/
+!/docs/答辩/**
 /my_engineer_docs/
 /.workbuddy/
 /_archive/

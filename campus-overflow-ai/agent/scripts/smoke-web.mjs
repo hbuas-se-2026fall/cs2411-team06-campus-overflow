@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { build, createNitro, prepare } from "nitro/builder";
 
 const artifact = await mkdtemp(join(tmpdir(), "campus-web-artifact-"));
@@ -14,10 +15,13 @@ try {
   const nitro = await createNitro({ output: { dir: ".output-web-smoke" }, buildDir: ".nitro-web-smoke",
     routes: { "/__web_probe": "./tests/fixtures/web-runtime/probe-route.ts" } });
   try { await prepare(nitro); await build(nitro); } finally { await nitro.close(); }
-  await cp(resolve(".output-web-smoke"), artifact, { recursive: true });
+  await cp(resolve(".output-web-smoke"), artifact, {
+    recursive: true,
+    dereference: true,
+  });
   const portServer = createServer(); portServer.listen(0, "127.0.0.1"); await once(portServer, "listening");
   const port = String(portServer.address().port); await new Promise(resolve => portServer.close(resolve));
-  child = spawn(process.execPath, ["--import", resolve("scripts/runtime-env.mjs"), join(artifact, "server/index.mjs")], {
+  child = spawn(process.execPath, ["--import", pathToFileURL(resolve("scripts/runtime-env.mjs")).href, join(artifact, "server/index.mjs")], {
     cwd: artifact, windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env,
       NODE_ENV: "production", AGENT_PORT: port, HOST: "127.0.0.1", NITRO_HOST: "127.0.0.1",
       KNOWLEDGE_ROOT: "", WEEKLY_REPORT_ENABLED: "false", MODERATION_PATROL_ENABLED: "false",

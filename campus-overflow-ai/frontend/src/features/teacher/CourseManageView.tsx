@@ -42,6 +42,7 @@ export function CourseManageView({ courseId }: { courseId: number }) {
   const [toast, setToast] = useState<{ tone: ToastTone; message: string } | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isStatusSaving, setIsStatusSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const detailState = useAsyncData(() => fetchCourseDetail(courseId), [courseId]);
@@ -65,6 +66,20 @@ export function CourseManageView({ courseId }: { courseId: number }) {
       setSaveError(toErrorMessage(caught));
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleStatusChange(status: "active" | "closed"): Promise<void> {
+    if (isStatusSaving || detail?.status === status) return;
+    setIsStatusSaving(true);
+    try {
+      await updateCourse(courseId, { status });
+      showToast("success", status === "active" ? "课程已重新开放" : "课程已结课");
+      detailState.reload();
+    } catch (caught) {
+      showToast("error", toErrorMessage(caught));
+    } finally {
+      setIsStatusSaving(false);
     }
   }
 
@@ -131,19 +146,32 @@ export function CourseManageView({ courseId }: { courseId: number }) {
           >
             跨端查看
           </Link>
-          {/* TODO(接口差异)：后端无 DELETE /api/courses/{id} → 禁用并说明，不做假成功 */}
-          <Button variant="danger" disabled title="删除课程接口待后端提供，暂不可用">
-            删除课程
-          </Button>
         </div>
       </div>
 
       <TabNav tabs={TABS} active={tab} onChange={setTab} />
 
-      {tab === "questions" ? <QuestionsTab courseId={courseId} /> : null}
-      {tab === "members" ? <MembersTab courseId={courseId} /> : null}
-      {tab === "tags" ? <TagsTab tags={detail.aggregates.tags} /> : null}
-      {tab === "settings" ? <SettingsTab detail={detail} /> : null}
+      {tab === "questions" ? (
+        <QuestionsTab courseId={courseId} showToast={showToast} />
+      ) : null}
+      {tab === "members" ? (
+        <MembersTab courseId={courseId} showToast={showToast} />
+      ) : null}
+      {tab === "tags" ? (
+        <TagsTab
+          courseId={courseId}
+          tags={detail.aggregates.tags}
+          showToast={showToast}
+          onCreated={detailState.reload}
+        />
+      ) : null}
+      {tab === "settings" ? (
+        <SettingsTab
+          detail={detail}
+          busy={isStatusSaving}
+          onStatusChange={(status) => void handleStatusChange(status)}
+        />
+      ) : null}
 
       <CourseFormModal
         open={isEditOpen}

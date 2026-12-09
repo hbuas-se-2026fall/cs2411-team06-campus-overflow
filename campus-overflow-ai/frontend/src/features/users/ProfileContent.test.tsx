@@ -22,7 +22,7 @@ describe("公开内容分页", () => {
     mocks.fetchUserQuestions.mockResolvedValue({ items: [{ id: 4, title: "我的提问", course_id: 99, course_name: "真实课程", author: "alice", tags: [], created_at: "2026-10-09" }], total: 1 });
     render(<ProfileContent userId={7} tab="questions" />);
     expect(await screen.findByText("真实课程")).toBeTruthy();
-    expect(mocks.fetchUserQuestions).toHaveBeenCalledWith(7, 1);
+    expect(mocks.fetchUserQuestions).toHaveBeenCalledWith(7, 1, "latest");
   });
 
   it("加载、错误重试与空态", async () => {

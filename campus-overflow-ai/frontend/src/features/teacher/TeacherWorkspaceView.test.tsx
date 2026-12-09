@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   listAssistantApplications: vi.fn(),
   listCourses: vi.fn(),
   fetchUserAnswers: vi.fn(),
+  fetchClassChanges: vi.fn(),
+  fetchTeacherModerationCases: vi.fn(),
 }));
 
 vi.mock("@/shared/stores/session-store", () => ({
@@ -26,6 +28,10 @@ vi.mock("@/api/courses", () => ({
   listCourses: mocks.listCourses,
   listAssistantApplications: mocks.listAssistantApplications,
   reviewCourseAssistant: vi.fn(),
+}));
+vi.mock("@/api/governance", () => ({
+  fetchClassChanges: mocks.fetchClassChanges,
+  fetchTeacherModerationCases: mocks.fetchTeacherModerationCases,
 }));
 
 import type { UserMe } from "@/shared/types/auth";
@@ -77,6 +83,13 @@ describe("TeacherWorkspaceView", () => {
       page: 1,
       page_size: 10,
     });
+    mocks.fetchClassChanges.mockReset().mockResolvedValue({ items: [] });
+    mocks.fetchTeacherModerationCases.mockReset().mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 5,
+    });
   });
 
   afterEach(() => {
@@ -92,7 +105,7 @@ describe("TeacherWorkspaceView", () => {
     expect(mocks.session.loadMe).not.toHaveBeenCalled();
   });
 
-  it("登录态渲染真实课程/回答总数，无聚合接口的指标继续占位", async () => {
+  it("登录态渲染真实课程/回答/待处理工单总数", async () => {
     render(<TeacherWorkspaceView />);
 
     const courseLink = linkByLabel(/我的课程/);
@@ -102,9 +115,10 @@ describe("TeacherWorkspaceView", () => {
     expect(linkByLabel(/我的回答/).getAttribute("href")).toBe("/users/7");
     expect(await within(courseLink).findByText("3")).toBeTruthy();
     expect(within(linkByLabel(/我的回答/)).getByText("12")).toBeTruthy();
+    expect(within(linkByLabel(/待处理工单/)).getByText("0")).toBeTruthy();
     expect(mocks.listCourses).toHaveBeenCalledWith({ mine: true, page: 1, page_size: 1 });
     expect(mocks.fetchUserAnswers).toHaveBeenCalledWith(7, 1);
-    expect(screen.getAllByText("—")).toHaveLength(2);
+    expect(screen.getAllByText("—")).toHaveLength(1);
   });
 
   it("单个指标请求失败只让该卡显示“—”，不拖垮其他真实指标", async () => {
@@ -114,7 +128,7 @@ describe("TeacherWorkspaceView", () => {
     expect(await within(linkByLabel(/我的回答/)).findByText("12")).toBeTruthy();
     expect(within(linkByLabel(/我的课程/)).getByText("—")).toBeTruthy();
     expect(screen.getByText("我的课程")).toBeTruthy();
-    expect(screen.getByText("教师端工单接口尚未开放")).toBeTruthy();
+    expect(await screen.findByText("暂无待处理工单")).toBeTruthy();
   });
 
   it("切换登录账号时不沿用上一账号的指标数字", async () => {
@@ -132,7 +146,7 @@ describe("TeacherWorkspaceView", () => {
     expect(screen.getAllByText("—")).toHaveLength(4);
   });
 
-  it("工单区 Tab 为组件状态切换：默认待处理，可切历史；空态文案固定", () => {
+  it("工单区 Tab 切换待处理与历史并重新读取课程范围队列", async () => {
     render(<TeacherWorkspaceView />);
 
     expect(tabByName("待处理").getAttribute("aria-selected")).toBe("true");
@@ -140,14 +154,37 @@ describe("TeacherWorkspaceView", () => {
     fireEvent.click(tabByName("历史"));
     expect(tabByName("历史").getAttribute("aria-selected")).toBe("true");
     expect(tabByName("待处理").getAttribute("aria-selected")).toBe("false");
-    // 治理接口仅管理员可调：教师端两个 Tab 下均为同一空态
-    expect(screen.getByText("教师端工单接口尚未开放")).toBeTruthy();
+    expect(await screen.findByText("暂无已处理工单")).toBeTruthy();
+    expect(mocks.fetchTeacherModerationCases).toHaveBeenLastCalledWith({
+      status: "resolved",
+      page: 1,
+      page_size: 5,
+    });
   });
 
-  it("动态调课区渲染空态", () => {
+  it("动态调课区渲染空态", async () => {
     render(<TeacherWorkspaceView />);
 
-    expect(screen.getByText("暂无调课通知")).toBeTruthy();
+    expect(await screen.findByText("暂无调课通知")).toBeTruthy();
+  });
+
+  it("动态调课区展示待确认名单变更并链接课程确认页", async () => {
+    mocks.fetchClassChanges.mockResolvedValue({
+      items: [{
+        request_id: "change-1",
+        course_id: 3,
+        course_name: "数据结构",
+        action: "add",
+        status: "pending",
+        student_count: 2,
+        expires_at: "2026-12-15T12:00:00",
+      }],
+    });
+    render(<TeacherWorkspaceView />);
+
+    const link = await screen.findByRole("link", { name: /数据结构 · 加入 2 人/ });
+    expect(link.getAttribute("href")).toBe("/teacher/courses/3/class-changes");
+    expect(mocks.fetchClassChanges).toHaveBeenCalledWith("pending");
   });
 
   // 评审要求：助教认证审核挪到所有教师都能到的工作台（后端 list/review 只要求 teacher 角色，与具体课程无关）
@@ -172,7 +209,8 @@ describe("TeacherWorkspaceView", () => {
     mocks.listCourses.mockResolvedValue({ items: [], total: 2, page: 1, page_size: 1 });
     render(<TeacherWorkspaceView />);
 
-    await screen.findByText("暂无调课通知");
+    expect(await screen.findByText("认证助教工作区")).toBeTruthy();
+    expect(screen.queryByText("暂无调课通知")).toBeNull();
     // 助教课程数来自服务端按 approved 关系筛选后的 total，而非全站课程总数
     expect(mocks.listCourses).toHaveBeenCalledWith({
       assistant_scope: "approved",

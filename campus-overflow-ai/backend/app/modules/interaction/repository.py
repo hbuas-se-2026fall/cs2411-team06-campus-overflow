@@ -116,6 +116,21 @@ def list_reputation_logs(
     ], total
 
 
+def get_reputation_delta_since(
+    db: Session, user_id: int, since: datetime,
+) -> int:
+    """某用户指定时间后的声誉净变化（主页周变动摘要）。"""
+    return int(
+        db.query(sa.func.coalesce(sa.func.sum(ReputationLog.delta), 0))
+        .filter(
+            ReputationLog.user_id == user_id,
+            ReputationLog.created_at >= since,
+        )
+        .scalar()
+        or 0
+    )
+
+
 def list_rank_candidate_batch(
     db: Session, period: str, course_id: int | None,
     last_score: int | None, last_user_id: int | None, as_of: datetime, limit: int = 100,

@@ -18,8 +18,14 @@ export interface UserAnswer {
   created_at: string;
 }
 
-export function fetchUserQuestions(id: number, page = 1) {
-  return apiFetch<Paged<QuestionListItem>>(`/users/${id}/questions${buildQuery({ page, page_size: 10 })}`);
+export function fetchUserQuestions(
+  id: number,
+  page = 1,
+  sort: "latest" | "hot" = "latest",
+) {
+  return apiFetch<Paged<QuestionListItem>>(
+    `/users/${id}/questions${buildQuery({ page, page_size: 10, sort })}`,
+  );
 }
 
 export function fetchUserAnswers(id: number, page = 1) {
@@ -59,10 +65,13 @@ export function listUsers(params: { page?: number; page_size?: number; keyword?:
 }
 
 /** 封禁用户（POST /api/users/{id}/ban，管理员）：写审计日志 */
-export function banUser(id: number, reason: string) {
+export function banUser(id: number, reason: string, durationDays?: number) {
   return apiFetch<null>(`/users/${id}/ban`, {
     method: "POST",
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({
+      reason,
+      ...(durationDays === undefined ? {} : { duration_days: durationDays }),
+    }),
   });
 }
 

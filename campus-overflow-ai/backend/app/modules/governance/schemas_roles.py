@@ -32,3 +32,13 @@ class ClassChangeOut(BaseModel):
     status: str
     trace_id: str
     expires_at: datetime
+
+
+class ClassChangeListItem(BaseModel):
+    request_id: str
+    course_id: int
+    course_name: str
+    action: str
+    status: str
+    student_count: int
+    expires_at: datetime

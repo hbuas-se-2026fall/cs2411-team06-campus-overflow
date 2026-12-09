@@ -34,6 +34,10 @@ class QuestionTagBindRequest(BaseModel):
     tag_ids: list[int | str] = Field(..., min_length=1, description="已有标签 id 或新自定义标签名")
 
 
+class CourseOfficialTagCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=50, description="官方标签名称")
+
+
 class QuestionUpdateRequest(BaseModel):
     """编辑问题请求：部分更新，None 表示不修改。"""
 
@@ -105,6 +109,7 @@ class AcceptedAnswerData(BaseModel):
 class PublicContentCounts(BaseModel):
     question_count: int
     answer_count: int
+    accepted_answer_count: int = 0
 
 
 # ---------- 响应 Schema ----------
@@ -184,6 +189,7 @@ class QuestionDetailResponse(BaseModel):
     body: str
     course_id: int
     course_name: str = ""  # 前端缺口第 1 条：详情页面包屑/课程名直接展示
+    author_id: int
     author: str
     tags: list[TagBrief] = []
     status: str

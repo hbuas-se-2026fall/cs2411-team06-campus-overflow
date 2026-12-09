@@ -294,6 +294,11 @@ def test_contract_smoke_user_questions(client: TestClient, db_session: Session) 
         "/api/votes", json={"target_type": "question", "target_id": q2, "value": 1},
         headers=headers,
     ).status_code == 200
+    for token in (ctx["asker_token"], ctx["teacher_token"]):
+        assert client.post(
+            "/api/votes", json={"target_type": "question", "target_id": q1, "value": 1},
+            headers=_auth(token),
+        ).status_code == 200
     path = f"/api/users/{asker_id}/questions"
     data = client.get(path, params={"page_size": 1}, headers=headers).json()["data"]
     assert data["total"] == 2 and data["page"] == 1 and data["page_size"] == 1
@@ -301,6 +306,8 @@ def test_contract_smoke_user_questions(client: TestClient, db_session: Session) 
     assert data["items"][0]["course_name"] == "课程C6"
     second = client.get(path, params={"page": 2, "page_size": 1}, headers=headers)
     assert second.json()["data"]["items"][0]["id"] == q1
+    hot = client.get(path, params={"sort": "hot"}, headers=headers).json()["data"]
+    assert hot["items"][0]["id"] == q1
     assert client.delete(
         f"/api/questions/{q2}", headers=_auth(ctx["asker_token"])
     ).status_code == 200

@@ -1,0 +1,535 @@
+{
+  "frontend": "http://127.0.0.1:8080",
+  "routes": [
+    {
+      "route": "/",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 190.28
+    },
+    {
+      "route": "/search?q=acceptance",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 286.87
+    },
+    {
+      "route": "/assistant",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fassistant",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 181.47
+    },
+    {
+      "route": "/courses",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 166.73
+    },
+    {
+      "route": "/courses/2",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 192.28
+    },
+    {
+      "route": "/questions/new",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fquestions%2Fnew",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 119.61
+    },
+    {
+      "route": "/questions/2",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 148.27
+    },
+    {
+      "route": "/questions/2/edit",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fquestions%2F2%2Fedit",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 149.11
+    },
+    {
+      "route": "/tags/1",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 152.21
+    },
+    {
+      "route": "/users/6",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 139.96
+    },
+    {
+      "route": "/me",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fme",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 134.75
+    },
+    {
+      "route": "/notifications",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fnotifications",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 122.95
+    },
+    {
+      "route": "/appeals/new",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fappeals%2Fnew",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 135.76
+    },
+    {
+      "route": "/rankings",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 166.46
+    },
+    {
+      "route": "/action-result",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 156.91
+    },
+    {
+      "route": "/auth/login",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 154.65
+    },
+    {
+      "route": "/auth/register",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 141.04
+    },
+    {
+      "route": "/403",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 147.61
+    },
+    {
+      "route": "/teacher",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 134.75
+    },
+    {
+      "route": "/teacher/courses",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fcourses",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 140.1
+    },
+    {
+      "route": "/teacher/courses/2",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fcourses%2F2",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 141.64
+    },
+    {
+      "route": "/teacher/courses/2/trusted-tags",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fcourses%2F2%2Ftrusted-tags",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 138.18
+    },
+    {
+      "route": "/teacher/courses/2/knowledge",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fcourses%2F2%2Fknowledge",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 139.12
+    },
+    {
+      "route": "/teacher/courses/2/experiences",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fcourses%2F2%2Fexperiences",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 140.93
+    },
+    {
+      "route": "/teacher/courses/2/class-changes",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fcourses%2F2%2Fclass-changes",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 155.24
+    },
+    {
+      "route": "/teacher/certify",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fcertify",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 138.58
+    },
+    {
+      "route": "/teacher/assistant",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fassistant",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 139.34
+    },
+    {
+      "route": "/teacher/moderation",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fteacher%2Fmoderation",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 129.06
+    },
+    {
+      "route": "/design",
+      "status": 200,
+      "location": null,
+      "expected_statuses": [
+        200
+      ],
+      "passed": true,
+      "elapsed_ms": 138.22
+    },
+    {
+      "route": "/admin",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 164.74
+    },
+    {
+      "route": "/admin/agent",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 170.08
+    },
+    {
+      "route": "/admin/agent/assistant",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent%2Fassistant",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 147.0
+    },
+    {
+      "route": "/admin/agent/runs",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent%2Fruns",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 212.21
+    },
+    {
+      "route": "/admin/agent/runs/1",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent%2Fruns%2F1",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 155.95
+    },
+    {
+      "route": "/admin/agent/mcp",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent%2Fmcp",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 151.09
+    },
+    {
+      "route": "/admin/agent/mcp/upstream",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent%2Fmcp%2Fupstream",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 156.58
+    },
+    {
+      "route": "/admin/agent/settings",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent%2Fsettings",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 151.8
+    },
+    {
+      "route": "/admin/agent/skills",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fagent%2Fskills",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 140.45
+    },
+    {
+      "route": "/admin/users",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fusers",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 125.58
+    },
+    {
+      "route": "/admin/courses",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fcourses",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 139.68
+    },
+    {
+      "route": "/admin/moderation/cases",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fmoderation%2Fcases",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 116.49
+    },
+    {
+      "route": "/admin/moderation/appeals",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fmoderation%2Fappeals",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 146.51
+    },
+    {
+      "route": "/admin/moderation/approvals",
+      "status": 307,
+      "location": "/auth/login?returnTo=%2Fadmin%2Fmoderation%2Fapprovals",
+      "expected_statuses": [
+        307,
+        308,
+        401,
+        403
+      ],
+      "passed": true,
+      "elapsed_ms": 140.25
+    },
+    {
+      "route": "/not-a-real-route",
+      "status": 404,
+      "location": null,
+      "expected_statuses": [
+        404
+      ],
+      "passed": true,
+      "elapsed_ms": 135.09
+    }
+  ]
+}

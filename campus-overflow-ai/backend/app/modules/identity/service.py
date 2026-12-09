@@ -12,6 +12,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.modules.identity import domain, repository
 from app.modules.identity.schemas import (
     LoginResponse,
+    RecentUserStatusEvent,
     ReputationRankItemInternal,
     UserPublicResponse,
     UserResponse,
@@ -82,6 +83,13 @@ def get_admin_ids(db: Session) -> list[int]:
     return repository.list_admin_ids(db)
 
 
+def list_recent_status_events(
+    db: Session, limit: int,
+) -> list[RecentUserStatusEvent]:
+    """跨模块公开函数（D-5）：最近封禁审计摘要，供治理总览时间线聚合。"""
+    return repository.list_recent_status_events(db, limit)
+
+
 def adjust_user_reputation(db: Session, user_id: int, delta: int) -> None:
     """内部积分协作函数：共用调用方 Session，由外层用例提交（D-8）。"""
     repository.adjust_user_reputation(db, user_id, delta)
@@ -118,12 +126,17 @@ def update_profile(
 
 def ban_user(
     db: Session, user_id: int, reason: str | None, actor_id: int,
+    duration_days: int | None = None,
 ) -> UserResponse:
-    """封禁状态与持久审计原子提交，操作者来自接口鉴权上下文。"""
+    """封禁状态与持久审计原子提交；duration_days 为空即永久封禁。"""
     try:
         previous = repository.get_for_status_update(db, user_id)
         domain.ensure_can_ban(previous.role)
-        banned = repository.set_banned(db, user_id, reason)
+        banned_until = (
+            datetime.now() + timedelta(days=duration_days)
+            if duration_days is not None else None
+        )
+        banned = repository.set_banned(db, user_id, reason, banned_until)
         repository.append_status_audit(db, actor_id, "ban", previous, banned)
         db.commit()
     except Exception:

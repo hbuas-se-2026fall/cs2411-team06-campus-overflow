@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { getUser, getUserReputation } from "@/api/users";
 import {
   Avatar,
-  EmptyState,
   ErrorState,
   LoadingSkeleton,
   TabNav,
@@ -40,13 +39,7 @@ export function formatJoinedMonth(iso: string): string {
 
 // 用户或页签变化时重挂载内容列表，分页从第一页开始。
 function ProfileTabContent({ tab, userId }: { tab: ProfileTab; userId: number }) {
-  if (tab !== "hot") return <ProfileContent key={`${userId}-${tab}`} userId={userId} tab={tab} />;
-  return (
-    <EmptyState
-      title="热门内容即将开放"
-      description="按用户查看热门内容的接口尚未开放，敬请期待。"
-    />
-  );
+  return <ProfileContent key={`${userId}-${tab}`} userId={userId} tab={tab} />;
 }
 
 // 用户公开主页（§2.11）：头卡（大头像/昵称/角色徽标/加入时间/声望摘要）+ 页内 Tab
@@ -111,7 +104,7 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
             ) : null}
           </div>
 
-          {/* 声望摘要块：周变动/采纳率后端暂无字段，占位展示（红↑绿↓随接口补充） */}
+          {/* 声望摘要块：周变动与采纳率均来自公开声誉接口 */}
           <div className="ml-auto flex gap-6 text-center">
             <div className="flex flex-col">
               <span className="text-[20px] font-semibold text-ink">
@@ -120,13 +113,25 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
               <span className="text-[12px] text-ink-subtle">当前声望</span>
             </div>
             <div className="flex flex-col">
-              {/* TODO(接口差异)：后端 PublicReputationResponse 无周变动字段，随接口补充回填 */}
-              <span className="text-[20px] font-semibold text-ink-subtle">—</span>
+              <span
+                className={`text-[20px] font-semibold ${
+                  (reputation?.week_delta ?? 0) > 0
+                    ? "text-success-ink"
+                    : (reputation?.week_delta ?? 0) < 0
+                      ? "text-danger-ink"
+                      : "text-ink"
+                }`}
+              >
+                {reputation
+                  ? `${reputation.week_delta > 0 ? "+" : ""}${reputation.week_delta}`
+                  : "—"}
+              </span>
               <span className="text-[12px] text-ink-subtle">周变动</span>
             </div>
             <div className="flex flex-col">
-              {/* TODO(接口差异)：后端无按用户聚合的采纳数/采纳率字段，随接口补充回填 */}
-              <span className="text-[20px] font-semibold text-ink-subtle">—</span>
+              <span className="text-[20px] font-semibold text-ink">
+                {reputation ? `${reputation.acceptance_rate.toFixed(1)}%` : "—"}
+              </span>
               <span className="text-[12px] text-ink-subtle">采纳率</span>
             </div>
           </div>
@@ -134,7 +139,8 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
 
         {reputation ? (
           <p className="mt-3 text-[12px] text-ink-subtle">
-            提问 {reputation.question_count} · 回答 {reputation.answer_count}
+            提问 {reputation.question_count} · 回答 {reputation.answer_count} ·
+            被采纳 {reputation.accepted_answer_count}
           </p>
         ) : null}
       </section>

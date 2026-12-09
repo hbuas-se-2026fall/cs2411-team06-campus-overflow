@@ -53,6 +53,7 @@ export interface QuestionDetail {
   body: string;
   course_id: number;
   course_name?: string;
+  author_id: number;
   author: string;
   tags: TagBrief[];
   status: QuestionStatus;

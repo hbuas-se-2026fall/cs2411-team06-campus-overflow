@@ -8,7 +8,6 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-
 BASE = os.getenv("ACCEPTANCE_BACKEND", "http://127.0.0.1:8001")
 ROOT = Path(__file__).resolve().parent
 PASSWORD = os.environ["ACCEPTANCE_TEST_PASSWORD"]
@@ -86,9 +85,9 @@ def main() -> None:
 
     add("PUBAPI-003", "student", "GET", "/api/users/me", {200})
     add("PUBAPI-004", "student", "PATCH", "/api/users/me", {200}, {"bio": "[ACCEPTANCE-SEED] browser api acceptance"})
-    add("PUBAPI-005", "student", "POST", "/api/users/me/assistant-certification/apply", {200, 400, 409})
-    add("PUBAPI-006", "teacher", "GET", "/api/users/assistant-certifications?page=1&page_size=20", {200})
-    add("PUBAPI-007", "teacher", "POST", "/api/users/14/assistant-certification/review", {200, 400, 404, 409}, {"decision": "approve"})
+    add("PUBAPI-005", "student", "POST", f"/api/courses/{ids['course']}/assistant-applications", {200, 400, 409})
+    add("PUBAPI-006", "teacher", "GET", "/api/courses/assistant-applications/inbox?page=1&page_size=20", {200})
+    add("PUBAPI-007", "teacher", "POST", f"/api/courses/{ids['course']}/assistant-applications/12/review", {200, 400, 404, 409}, {"action": "approve"})
     add("PUBAPI-008", "student", "GET", "/api/users/6", {200, 404})
     add("PUBAPI-009", "admin", "GET", "/api/users?page=1&page_size=20", {200})
     add("PUBAPI-010", "admin", "POST", "/api/users/16/ban", {200, 400, 404}, {"reason": "[ACCEPTANCE-SEED] test ban"})
@@ -162,7 +161,10 @@ def main() -> None:
     add("PUBAPI-071", "teacher", "GET", f"/api/learning/courses/{ids['course']}/feedback", {200, 403, 404})
 
     output = {"backend": BASE, "excluded": ["Agent", "concurrency", "deployment"], "cases": cases}
-    (ROOT / "evidence-full-business-api.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_path = ROOT / os.getenv(
+        "ACCEPTANCE_OUTPUT", "evidence-full-business-api.json"
+    )
+    out_path.write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")
     passed = sum(bool(row["passed"]) for row in cases)
     print(json.dumps({"cases": len(cases), "passed": passed, "failed": len(cases) - passed}, ensure_ascii=False))
     if passed != len(cases):

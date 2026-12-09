@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { getRank } from "@/api/reputation";
-import { fetchPublicReputation } from "@/api/users";
 import { CourseSelect } from "@/features/courses/CourseSelect";
 import {
   EmptyState,
@@ -72,30 +71,16 @@ export function RankingsView({
 
   const rankState = useAsyncData(
     async () => {
-      if (tab === "course" && effectiveCourseId === null) return [];
-      const result = await getRank({
+      if (tab === "course" && effectiveCourseId === null) return { items: [] };
+      return getRank({
         period: TAB_PERIOD[tab],
         course_id:
           tab === "course" && effectiveCourseId !== null ? effectiveCourseId : undefined,
       });
-      return Promise.all(
-        result.items.map(async (entry) => {
-          try {
-            const reputation = await fetchPublicReputation(entry.user_id);
-            return {
-              ...entry,
-              question_count: reputation.question_count,
-              answer_count: reputation.answer_count,
-            };
-          } catch {
-            return { ...entry, question_count: null, answer_count: null };
-          }
-        }),
-      );
     },
     [tab, effectiveCourseId],
   );
-  const entries = rankState.data ?? [];
+  const entries = rankState.data?.items ?? [];
   const isReady = !rankState.isLoading && rankState.error === null;
   const waitingForCourse = tab === "course" && effectiveCourseId === null;
 
@@ -150,7 +135,6 @@ export function RankingsView({
                 <th scope="col" className="py-3 pl-5 pr-4 font-medium">名次</th>
                 <th scope="col" className="py-3 pr-4 font-medium">用户</th>
                 <th scope="col" className="py-3 pr-4 font-medium">声望值</th>
-                {/* TODO(接口差异)：后端 rank 接口仅返回 user_id/username/score，提问数/回答数/采纳率待后端补充后渲染 */}
                 <th scope="col" className="py-3 pr-4 font-medium">提问数</th>
                 <th scope="col" className="py-3 pr-4 font-medium">回答数</th>
                 <th scope="col" className="py-3 pr-4 font-medium">采纳率</th>
@@ -183,12 +167,14 @@ export function RankingsView({
                     </td>
                     <td className="py-3 pr-4 text-[14px] font-medium text-ink">{entry.score}</td>
                     <td className="py-3 pr-4 text-[13px] text-ink-muted">
-                      {entry.question_count ?? "—"}
+                      {entry.question_count}
                     </td>
                     <td className="py-3 pr-4 text-[13px] text-ink-muted">
-                      {entry.answer_count ?? "—"}
+                      {entry.answer_count}
                     </td>
-                    <td className="py-3 pr-4 text-[13px] text-ink-muted">—</td>
+                    <td className="py-3 pr-4 text-[13px] text-ink-muted">
+                      {entry.acceptance_rate.toFixed(1)}%
+                    </td>
                   </tr>
                 );
               })}
