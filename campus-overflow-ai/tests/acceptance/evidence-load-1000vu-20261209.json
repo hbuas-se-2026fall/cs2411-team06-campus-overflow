@@ -1,0 +1,98 @@
+{
+  "phase": "burst",
+  "concurrency": 1000,
+  "planned_seconds": 120,
+  "actual_seconds": 21.32,
+  "requests": 2148,
+  "successful": 1867,
+  "error_count": 281,
+  "success_rate_percent": 86.9181,
+  "statuses": {
+    "200": 1867,
+    "503": 37,
+    "network_error": 244
+  },
+  "p50_ms": 7830.78,
+  "p95_ms": 14094.04,
+  "p99_ms": 14812.12,
+  "max_ms": 15162.9,
+  "rps": 17.9,
+  "write_count": 0,
+  "write_ids": [],
+  "endpoint_metrics": {
+    "GET /api/courses": {
+      "count": 1000,
+      "p50_ms": 9254.05,
+      "p95_ms": 14415.68,
+      "p99_ms": 14944.51,
+      "statuses": {
+        "200": 963,
+        "503": 37
+      }
+    },
+    "GET /api/questions": {
+      "count": 727,
+      "p50_ms": 4763.87,
+      "p95_ms": 6063.66,
+      "p99_ms": 6478.35,
+      "statuses": {
+        "200": 727,
+        "network_error": 201
+      }
+    },
+    "GET /api/search": {
+      "count": 177,
+      "p50_ms": 3167.67,
+      "p95_ms": 4247.64,
+      "p99_ms": 4483.35,
+      "statuses": {
+        "200": 177,
+        "network_error": 43
+      }
+    }
+  },
+  "resource_samples": [
+    {
+      "timestamp": "2026-12-09T03:55:11.682530+00:00",
+      "backend_cpu_percent": 0.0,
+      "backend_rss_bytes": 168218624,
+      "backend_threads": 61,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:55:28.065327+00:00",
+      "backend_cpu_percent": 219.9,
+      "backend_rss_bytes": 815222784,
+      "backend_threads": 960,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    }
+  ],
+  "resource_summary": {
+    "samples": 2,
+    "monitor_available": true,
+    "process_count_max": 8,
+    "cpu_percent_avg": 109.95,
+    "cpu_percent_max": 219.9,
+    "rss_bytes_start": 168218624,
+    "rss_bytes_end": 815222784,
+    "rss_bytes_max": 815222784,
+    "rss_bytes_growth": 647004160
+  },
+  "stop_threshold_triggered": true,
+  "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+  "database": "campus_overflow_env_test@127.0.0.1:3308",
+  "backend_pid": 43424,
+  "http_client": {
+    "trust_env": false
+  },
+  "endpoint_mix": [
+    "GET /api/courses",
+    "GET /api/questions",
+    "GET /api/search",
+    "GET /api/questions/{id}",
+    "GET /api/users/me",
+    "POST /api/questions (one in every 250 requests per VU)"
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+  "duration_seconds_per_tier": 600,
+  "tiers": [
+    {
+      "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+      "concurrency": 1,
+      "requests": 2172,
+      "success_rate_percent": 100.0,
+      "p95_ms": 23.81,
+      "p99_ms": 25.8,
+      "rps": 3.62,
+      "resource_summary": {
+        "samples": 40,
+        "monitor_available": true,
+        "process_count_max": 8,
+        "cpu_percent_avg": 4.0,
+        "cpu_percent_max": 5.5,
+        "rss_bytes_start": 580534272,
+        "rss_bytes_end": 188690432,
+        "rss_bytes_max": 589537280,
+        "rss_bytes_growth": -391843840
+      },
+      "evidence": "evidence-load-tier-1vu-20261209.json"
+    },
+    {
+      "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+      "concurrency": 5,
+      "requests": 10442,
+      "success_rate_percent": 99.8468,
+      "p95_ms": 40.64,
+      "p99_ms": 47.23,
+      "rps": 17.4,
+      "resource_summary": {
+        "samples": 40,
+        "monitor_available": true,
+        "process_count_max": 8,
+        "cpu_percent_avg": 16.26,
+        "cpu_percent_max": 26.1,
+        "rss_bytes_start": 192024576,
+        "rss_bytes_end": 267194368,
+        "rss_bytes_max": 388890624,
+        "rss_bytes_growth": 75169792
+      },
+      "evidence": "evidence-load-tier-5vu-20261209.json"
+    },
+    {
+      "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+      "concurrency": 10,
+      "requests": 20757,
+      "success_rate_percent": 99.7688,
+      "p95_ms": 48.68,
+      "p99_ms": 60.02,
+      "rps": 34.59,
+      "resource_summary": {
+        "samples": 40,
+        "monitor_available": true,
+        "process_count_max": 8,
+        "cpu_percent_avg": 29.69,
+        "cpu_percent_max": 37.1,
+        "rss_bytes_start": 271327232,
+        "rss_bytes_end": 410673152,
+        "rss_bytes_max": 410673152,
+        "rss_bytes_growth": 139345920
+      },
+      "evidence": "evidence-load-tier-10vu-20261209.json"
+    },
+    {
+      "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+      "concurrency": 25,
+      "requests": 49833,
+      "success_rate_percent": 99.7793,
+      "p95_ms": 70.87,
+      "p99_ms": 148.82,
+      "rps": 83.06,
+      "resource_summary": {
+        "samples": 40,
+        "monitor_available": true,
+        "process_count_max": 8,
+        "cpu_percent_avg": 73.42,
+        "cpu_percent_max": 88.5,
+        "rss_bytes_start": 361082880,
+        "rss_bytes_end": 459599872,
+        "rss_bytes_max": 459599872,
+        "rss_bytes_growth": 98516992
+      },
+      "evidence": "evidence-load-tier-25vu-20261209.json"
+    },
+    {
+      "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+      "concurrency": 50,
+      "requests": 88076,
+      "success_rate_percent": 99.7536,
+      "p95_ms": 123.52,
+      "p99_ms": 181.06,
+      "rps": 146.79,
+      "resource_summary": {
+        "samples": 40,
+        "monitor_available": true,
+        "process_count_max": 8,
+        "cpu_percent_avg": 118.32,
+        "cpu_percent_max": 146.5,
+        "rss_bytes_start": 461520896,
+        "rss_bytes_end": 576589824,
+        "rss_bytes_max": 674144256,
+        "rss_bytes_growth": 115068928
+      },
+      "evidence": "evidence-load-tier-50vu-20261209.json"
+    },
+    {
+      "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+      "concurrency": 75,
+      "requests": 89719,
+      "success_rate_percent": 99.7949,
+      "p95_ms": 255.84,
+      "p99_ms": 346.51,
+      "rps": 149.53,
+      "resource_summary": {
+        "samples": 40,
+        "monitor_available": true,
+        "process_count_max": 8,
+        "cpu_percent_avg": 131.49,
+        "cpu_percent_max": 168.5,
+        "rss_bytes_start": 578375680,
+        "rss_bytes_end": 616546304,
+        "rss_bytes_max": 666304512,
+        "rss_bytes_growth": 38170624
+      },
+      "evidence": "evidence-load-tier-75vu-20261209.json"
+    }
+  ]
+}
