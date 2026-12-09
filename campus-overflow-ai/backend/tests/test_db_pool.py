@@ -28,8 +28,8 @@ def test_build_engine_uses_configured_pool() -> None:
 def test_default_pool_matches_adr_012() -> None:
     engine = build_engine(_settings())
     try:
-        assert engine.pool.size() == 10
-        assert engine.pool._max_overflow == 10  # noqa: SLF001
+        assert engine.pool.size() == 8
+        assert engine.pool._max_overflow == 8  # noqa: SLF001
         assert engine.pool._timeout == 5.0  # noqa: SLF001
     finally:
         engine.dispose()

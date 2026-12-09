@@ -19,8 +19,8 @@ from app.core.workers import compute_workers
 
 
 def main() -> None:
-    pool_per_worker = int(os.environ.get("BACKEND_DB_POOL_SIZE", "10")) + int(
-        os.environ.get("BACKEND_DB_POOL_MAX_OVERFLOW", "10")
+    pool_per_worker = int(os.environ.get("BACKEND_DB_POOL_SIZE", "8")) + int(
+        os.environ.get("BACKEND_DB_POOL_MAX_OVERFLOW", "8")
     )
     workers = int(
         os.environ.get("WEB_CONCURRENCY")
