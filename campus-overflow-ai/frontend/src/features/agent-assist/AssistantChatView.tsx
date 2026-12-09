@@ -212,7 +212,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   if (isAdmin) {
     return (
       <div className="flex h-[calc(100vh-64px)] w-full gap-3 overflow-hidden px-4 py-3">
-        <aside aria-label="会话列表" className="flex w-[220px] shrink-0 flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-canvas p-3">
+        <aside aria-label="会话列表" className="hidden w-[220px] shrink-0 flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-canvas p-3 lg:flex">
           <h2 className="text-[15px] font-semibold text-ink">会话列表</h2>
           {sessionControls}
           <p className="text-[12px] text-ink-subtle">会话与个人记忆保存在服务器私人目录，和中台会话隔离。</p>
@@ -225,6 +225,10 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
             <p className="mt-1 text-[12px] text-ink-subtle">
               回答由 AI 生成、仅作治理参考；右侧工单可交给 AI 分析，实际处置仍须人工审批。
             </p>
+          </div>
+          <div className="lg:hidden">
+            <h2 className="mb-2 text-[13px] font-semibold text-ink">会话列表</h2>
+            {sessionControls}
           </div>
           <h2 className="text-[13px] font-semibold text-ink">对话记录</h2>
           {messageList}

@@ -105,7 +105,7 @@ describe("AssistantChatView AI 课程助手", () => {
     mocks.me.role = "admin";
 
     const admin = render(<AssistantChatView />);
-    expect(await screen.findByText("会话列表")).toBeInTheDocument();
+    expect((await screen.findAllByText("会话列表")).length).toBeGreaterThan(0);
     expect(screen.getByText("对话记录")).toBeInTheDocument();
     // 面板默认收起为导轨（入口常驻），展开后才渲染工单卡片
     fireEvent.click(screen.getByRole("button", { name: "展开治理工单报告" }));
