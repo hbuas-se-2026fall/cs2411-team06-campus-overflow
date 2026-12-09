@@ -143,7 +143,7 @@ def summarize_resources(samples: list[dict]) -> dict:
 
 
 async def run_phase(
-    phase: str, seconds: int, pid: int, question_ids: list[int],
+    phase: str, seconds: int, pid: int, question_ids: list[int], concurrency: int,
 ) -> dict:
     counts: Counter[str] = Counter()
     latencies: list[float] = []
@@ -156,7 +156,8 @@ async def run_phase(
     tokens: list[str] = []
     stopped_by_threshold = False
     async with httpx.AsyncClient(timeout=20, trust_env=False, limits=httpx.Limits(
-        max_connections=100, max_keepalive_connections=100,
+        max_connections=max(100, concurrency),
+        max_keepalive_connections=max(100, concurrency),
     )) as login_client:
         for account in ACCOUNTS:
             response = await login_client.post(
@@ -172,7 +173,7 @@ async def run_phase(
         timeout=20,
         trust_env=False,
         limits=httpx.Limits(max_connections=1, max_keepalive_connections=1),
-    ) for i in range(100)]
+    ) for i in range(concurrency)]
     deadline = time.monotonic() + seconds
     started_at = time.monotonic()
 
@@ -246,7 +247,7 @@ async def run_phase(
                      if status.isdigit() and 200 <= int(status) < 300)
     return {
         "phase": phase,
-        "concurrency": 100,
+        "concurrency": concurrency,
         "planned_seconds": seconds,
         "actual_seconds": round(elapsed_seconds, 2),
         "requests": total,
@@ -282,7 +283,10 @@ async def main() -> None:
     parser.add_argument("--phase", choices=["steady", "burst"], required=True)
     parser.add_argument("--round", type=int, default=0)
     parser.add_argument("--seconds", type=int, required=True)
+    parser.add_argument("--concurrency", type=int, default=100)
     args = parser.parse_args()
+    if args.concurrency < 1:
+        parser.error("--concurrency 必须大于 0")
     pid, database = check_isolation()
     raw_url = os.environ["TEST_DATABASE_URL"]
     engine = create_engine(raw_url)
@@ -303,6 +307,7 @@ async def main() -> None:
         args.seconds,
         pid,
         question_ids,
+        args.concurrency,
     )
     result["head"] = (await asyncio.to_thread(
         subprocess.run,
@@ -311,12 +316,14 @@ async def main() -> None:
     result["database"] = database
     result["backend_pid"] = pid
     result["http_client"] = {"trust_env": False}
-    result["endpoint_mix"] = ["GET /api/courses", "GET /api/questions", "GET /api/search",
-                              "GET /api/questions/{id}", "GET /api/users/me",
-                              "POST /api/questions (one in every 250 requests per VU)"]
+    result["endpoint_mix"] = [
+        "GET /api/courses", "GET /api/questions", "GET /api/search",
+        "GET /api/questions/{id}", "GET /api/users/me",
+        "POST /api/questions (one in every 250 requests per VU)",
+    ]
     out_path = ROOT / os.getenv(
         "ACCEPTANCE_OUTPUT",
-        f"evidence-load-100-mixed-{args.phase}"
+        f"evidence-load-{args.concurrency}-mixed-{args.phase}"
         f"{'-' + str(args.round) if args.round else ''}-20261202.json",
     )
     out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
