@@ -402,6 +402,25 @@ describe("跨服务集成：身份 → 计划 → 工具 → 总结 → 审计",
     expect(f.stream).toHaveBeenCalledTimes(1);
   });
 
+  it("聊天链路：模型中断时进行中的步骤先标记 failed 再下发 error", async () => {
+    const generate = vi.fn(async () => { throw new Error("Channel rate limit reached for model"); });
+    const stream = vi.fn(async () => ({ stream: simulateReadableStream({ chunks: [] }) }));
+    const app = createApp({ getModel: () => new MockLanguageModelV4({ doGenerate: generate, doStream: stream }) });
+    const response = await app.request("/agent/chat", {
+      method: "POST", headers: AUTH_HEADERS, body: JSON.stringify({ message: "解释线程" }),
+    });
+    expect(response.status).toBe(200);
+    const text = await response.text();
+    expect(text).toContain("event: error");
+    expect(text).toContain("模型通道繁忙");
+    // 「拆解问题」不再永远停在进行中：最后一条 step 必须是 plan=failed，且先于 error 事件
+    const stepLines = text.split("\n").filter((line) => line.startsWith('data: {"step"'));
+    const lastStep = stepLines.at(-1) ?? "";
+    expect(lastStep).toContain('"id":"plan"');
+    expect(lastStep).toContain('"status":"failed"');
+    expect(text.indexOf(lastStep)).toBeLessThan(text.indexOf("event: error"));
+  });
+
   it("后端拒绝用户凭证（401）：不创建运行、不生成任何计划", async () => {
     behavior.principal = 401;
     const f = modelFixture([searchPlan, draftOutput]);

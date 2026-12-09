@@ -5,7 +5,7 @@
 // 回复经 SSE 流式增量展示；AI 回答仅作建议参考（C-01 口径文案）。
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { Button, ForbiddenNotice, MarkdownView } from "@/shared/components";
+import { Button, ConfirmDialog, ForbiddenNotice, MarkdownView } from "@/shared/components";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import { listMemoryEntries } from "@/shared/lib/browser-memory";
 import { useSessionStore } from "@/shared/stores/session-store";
@@ -80,6 +80,19 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   const sandboxes = useAsyncData(() => (isAdmin ? fetchAgentSandboxes() : Promise.resolve(null)), [isAdmin]);
   // 运行中的步骤点亮它占用的沙箱卡（编排步骤→ROUTER、工具步骤→MUL）
   const sandboxBusyKeys = busySandboxKeys(steps);
+  // 删除服务器会话：居中组件按钮 + 二次确认对话框（删除类必须确认）
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  async function handleDeleteSession() {
+    if (!flow.deleteSession) return;
+    setDeleting(true);
+    try {
+      await flow.deleteSession();
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  }
 
   // 新消息后滚动到底部
   useEffect(() => {
@@ -120,11 +133,16 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         清空当前会话
       </button>
       {flow.deleteSession ? (
-        <button type="button" disabled={sending || !active.id} onClick={() => {
-          if (window.confirm("删除当前服务器会话？删除后不能恢复。")) void flow.deleteSession?.();
-        }} className="text-left text-sm text-red-600">
-          删除当前会话
-        </button>
+        <div className="flex justify-center">
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={sending || deleting || !active.id}
+            onClick={() => setConfirmDelete(true)}
+          >
+            删除当前会话
+          </Button>
+        </div>
       ) : null}
     </div>
   );
@@ -211,6 +229,19 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
     </>
   );
 
+  const deleteConfirm = (
+    <ConfirmDialog
+      open={confirmDelete}
+      title="删除当前服务器会话？"
+      description="删除后不能恢复，确认删除当前会话。"
+      confirmLabel="删除"
+      danger
+      busy={deleting}
+      onConfirm={() => { void handleDeleteSession(); }}
+      onCancel={() => setConfirmDelete(false)}
+    />
+  );
+
   // 治理助手占满整页：会话列表 / 对话区（含运行步骤与沙箱）/ 治理工单报告三栏
   if (isAdmin) {
     return (
@@ -253,6 +284,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         </section>
 
         <GovernanceReportPanel onUseCase={prefillPrompt} />
+        {deleteConfirm}
       </div>
     );
   }
@@ -279,6 +311,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
       {stepPanel}
       {notices}
       {composer}
+      {deleteConfirm}
     </div>
   );
 }

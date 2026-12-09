@@ -149,6 +149,8 @@ export function useBrowserChat(userId: number) {
     } catch (caught) {
       if (!isCurrent()) return;
       setError(caught instanceof AgentChatError ? caught.message : "AI 助手暂不可用，请稍后重试");
+      // 中断兜底：还没收到服务端 failed 标记的「进行中」步骤就地收口
+      setSteps(previous => previous.map(step => (step.status === "running" ? { ...step, status: "failed" as const } : step)));
       updateMessages(active.id, previous => previous.at(-1)?.text === "" ? previous.slice(0, -1) : previous);
     } finally {
       if (isCurrent()) { setSending(false); controllerRef.current = null; }

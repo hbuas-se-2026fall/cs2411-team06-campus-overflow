@@ -171,6 +171,21 @@ describe("AssistantChatView AI 课程助手", () => {
     expect(screen.getAllByText("空闲").length).toBe(8);
   });
 
+  it("删除当前会话是居中组件按钮，走 ConfirmDialog 二次确认", async () => {
+    mocks.me.role = "admin";
+    mocks.serverFlow.deleteSession = vi.fn(async () => {});
+    render(<AssistantChatView />);
+    const deleteButtons = await screen.findAllByRole("button", { name: "删除当前会话" });
+    expect(deleteButtons.length).toBeGreaterThan(0);
+    fireEvent.click(deleteButtons[0]);
+    // 居中确认对话框（role=dialog）而不是浏览器 window.confirm
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("删除当前服务器会话？");
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    await waitFor(() => expect(mocks.serverFlow.deleteSession).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("点击加号创建独立会话，可以切回原会话且历史按账号保存", async () => {
     mocks.send.mockImplementation(async (_message, handlers) => { handlers.onDelta?.("原回复"); return { finishReason: "stop" }; });
     render(<AssistantChatView />);

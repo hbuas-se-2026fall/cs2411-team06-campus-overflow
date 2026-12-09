@@ -166,7 +166,10 @@ const startChatRun = async (inputs: ChatRunInputs): Promise<void> => {
       // 运行步骤：只推工具名、条数与状态，不推模型正文；串行落库保证与 delta 同序。
       // 声明在 try 外，失败分支才能补一条「未通过自检」并等链条落完再写终态。
       let stepChain: Promise<void> = Promise.resolve();
+      const runningStepIds = new Set<string>();
       const pushStep = (step: RunStep) => {
+        if (step.status === "running") runningStepIds.add(step.id);
+        else runningStepIds.delete(step.id);
         stepChain = stepChain.then(() => appendOrLog(store, "step", { step }));
       };
       let checking = false;
@@ -262,6 +265,9 @@ const startChatRun = async (inputs: ChatRunInputs): Promise<void> => {
         });
       } catch (error) {
         if (checking) pushStep({ id: "check", detail: "未通过自检", status: "failed" });
+        // 运行中断：仍挂在「进行中」的步骤统一标记未通过，避免清单永远转圈
+        for (const id of [...runningStepIds]) pushStep({ id, status: "failed" });
+        runningStepIds.clear();
         await stepChain;
         const mapped = toErrorResponse(await audit.onFailure(error));
         await appendOrLog(store, "error", {

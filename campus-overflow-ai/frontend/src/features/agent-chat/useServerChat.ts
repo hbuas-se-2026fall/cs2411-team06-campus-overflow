@@ -98,7 +98,12 @@ export function useServerChat(ownerId: number) {
       const messages: SessionMessage[] = [...saved.messages, { role: "assistant", text }];
       const completed = await store.saveSession({ ...saved, messages });
       if (current()) replace(completed);
-    } catch (caught) { if (current()) setError(caught instanceof Error ? caught.message : "聊天或保存失败，请核对服务器状态"); }
+    } catch (caught) {
+      if (!current()) return;
+      // 中断兜底：还没收到服务端 failed 标记的「进行中」步骤就地收口
+      setSteps(previous => previous.map(step => (step.status === "running" ? { ...step, status: "failed" as const } : step)));
+      setError(caught instanceof Error ? caught.message : "聊天或保存失败，请核对服务器状态");
+    }
     finally { if (current()) { setSending(false); controller.current = null; } }
   };
   const deleteSession = async () => {
