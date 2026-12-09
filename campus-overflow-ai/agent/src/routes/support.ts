@@ -64,6 +64,11 @@ export const toErrorResponse = (error: unknown): { status: 400 | 401 | 403 | 408
     }));
     return { status: 500, message: "生成结果未通过自检，请重试" };
   }
+  // 上游模型通道限流是暂时性的，给用户明确文案而不是笼统的「处理失败」
+  if (error instanceof Error && /rate.?limit/i.test(error.message)) {
+    console.error(JSON.stringify({ event: "agent_upstream_rate_limited" }));
+    return { status: 503, message: "模型通道繁忙，请稍后再试" };
+  }
   // 未归类异常只留脱敏诊断：没有这条日志时前端只能看到「Agent 处理失败」，无法定位
   console.error(JSON.stringify({
     event: "agent_error_unmapped",
