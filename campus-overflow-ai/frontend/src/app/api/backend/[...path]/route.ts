@@ -119,13 +119,21 @@ async function proxy(
   // 从 HttpOnly Cookie 读 JWT 注入 Authorization
   const { token, malformed } = readToken(request);
   if (token) headers.set("authorization", `Bearer ${token}`);
+  // 乐观并发：删除/更新私人会话时后端要求 If-Match（版本号），
+  // 转发时必须按白名单带上，否则浏览器收到「header.If-Match Field required」。
+  const ifMatch = request.headers.get("if-match");
+  if (ifMatch) headers.set("if-match", ifMatch);
   // 链路追踪：透传或生成 x-trace-id
   const traceId = request.headers.get("x-trace-id") ?? crypto.randomUUID();
   headers.set("x-trace-id", traceId);
 
+  // 上传类请求（multipart）必须按二进制透传：先转 text 会破坏边界与字节
+  const textual = contentType === null || /json|text\/|x-www-form-urlencoded/i.test(contentType);
   const body = ["GET", "HEAD"].includes(request.method)
     ? undefined
-    : await request.text();
+    : textual
+      ? await request.text()
+      : await request.arrayBuffer();
 
   let resp: Response;
   try {

@@ -390,21 +390,24 @@ def resolve_appeal(
 
 RUN_STATUS_VALUES = ("running", "succeeded", "failed")
 
-AGENT_SANDBOXES = (
+AGENT_SANDBOXES = tuple(
     {
-        "key": "database-test",
-        "name": "测试数据库沙箱",
-        "purpose": "验证 MySQL 并发、迁移、故障注入与 Workflow 状态边界",
-        "boundary": "仅使用本机回环与隔离测试卷，不承载真实业务数据",
+        "key": f"router-agent-{index}",
+        "name": f"ROUTER AGENT{index}",
+        "purpose": "治理任务路由沙箱：只读观察、规划并给出受控动作建议",
+        "boundary": "无写权限；高风险动作必须转人工审批，由业务后端复核后执行",
         "mode": "manual",
-    },
+    }
+    for index in range(1, 4)
+) + tuple(
     {
-        "key": "mcp-isolated",
-        "name": "MCP 隔离沙箱",
-        "purpose": "验证只读 MCP 工具与外部客户端接入边界",
-        "boundary": "非 root、只读根文件系统、无数据库凭证，仅允许本机回环访问",
+        "key": f"mul-agent-{index}",
+        "name": f"MUL AGENT{index}",
+        "purpose": "多智能体协作沙箱：并行检索、交叉核对与结果复核",
+        "boundary": "仅使用请求级只读工具，不共享跨会话私人上下文",
         "mode": "manual",
-    },
+    }
+    for index in range(1, 6)
 )
 
 

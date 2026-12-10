@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/api/client";
 import {
@@ -24,6 +24,10 @@ import { isAuthorOf } from "@/shared/utils/ownership";
 
 type LoadStatus = "loading" | "ready" | "error";
 const PAGE_SIZE = 20;
+/** AI 回答线程（追问）里等 AI 续答的轮询间隔与上限（glm-5.3 全链路常超 3 分钟） */
+const AI_REPLY_POLL_MS = 25_000;
+const AI_REPLY_MAX_POLLS = 20;
+const AI_AUTHOR_NAME = "AI助手";
 
 function pageForTotal(total: number): number {
   return Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -34,11 +38,16 @@ export function CommentList({
   targetId,
   currentUsername,
   canModerate = false,
+  variant = "comment",
+  onPosted,
 }: {
   targetType: "question" | "answer";
   targetId: number;
   currentUsername?: string | null;
   canModerate?: boolean;
+  /** comment=普通评论；followup=AI 回答的评论线程（提问即追问，AI 自动续答） */
+  variant?: "comment" | "followup";
+  onPosted?: () => void;
 }) {
   const [items, setItems] = useState<CommentListItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -51,6 +60,10 @@ export function CommentList({
   const [pending, setPending] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  // 追问线程：等 AI 自动续答（回复落为二级回复），轮询到即消失
+  const [waitingAiReply, setWaitingAiReply] = useState(false);
+  const aiReplyPollsRef = useRef(0);
+  const postedAtRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +86,18 @@ export function CommentList({
         setItems(result.items);
         setTotal(result.total);
         setStatus("ready");
+        // 追问线程：AI 续答（AI助手的二级回复）到达即结束等待
+        if (waitingAiReply) {
+          const replied = result.items.some(
+            (comment) =>
+              comment.replies.some(
+                (reply) =>
+                  reply.author === AI_AUTHOR_NAME &&
+                  new Date(reply.created_at).getTime() >= postedAtRef.current - 5_000,
+              ),
+          );
+          if (replied) setWaitingAiReply(false);
+        }
       } catch {
         if (!cancelled) setStatus("error");
       }
@@ -80,7 +105,21 @@ export function CommentList({
     return () => {
       cancelled = true;
     };
-  }, [targetType, targetId, page, reloadToken]);
+  }, [targetType, targetId, page, reloadToken, waitingAiReply]);
+
+  // 追问线程：等待 AI 续答期间自动刷新，超时放弃等待（可手动刷新）
+  useEffect(() => {
+    if (!waitingAiReply) return;
+    if (aiReplyPollsRef.current >= AI_REPLY_MAX_POLLS) {
+      setWaitingAiReply(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      aiReplyPollsRef.current += 1;
+      setReloadToken((token) => token + 1);
+    }, AI_REPLY_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [waitingAiReply, reloadToken]);
 
   const reload = useCallback(() => setReloadToken((token) => token + 1), []);
 
@@ -91,17 +130,18 @@ export function CommentList({
     }
     setPending(true);
     setError(null);
+    let createdAt: string | null = null;
     try {
       if (targetType === "question") {
-        await createQuestionComment(targetId, {
+        createdAt = (await createQuestionComment(targetId, {
           body: text.trim(),
           ...(parentId ? { parent_id: parentId } : {}),
-        });
+        })).created_at;
       } else {
-        await createAnswerComment(targetId, {
+        createdAt = (await createAnswerComment(targetId, {
           body: text.trim(),
           ...(parentId ? { parent_id: parentId } : {}),
-        });
+        })).created_at;
       }
       if (parentId) {
         setReplyBody("");
@@ -113,6 +153,13 @@ export function CommentList({
         if (page === createdPage) reload();
         else setPage(createdPage);
       }
+      if (variant === "followup") {
+        // 提问即追问：等 AI 自动续答；以服务端创建时间判断后续回复是否属于本轮
+        postedAtRef.current = createdAt ? new Date(createdAt).getTime() : 0;
+        aiReplyPollsRef.current = 0;
+        setWaitingAiReply(true);
+      }
+      onPosted?.();
     } catch (caught) {
       // 400 空内容 / 400 父评论不合法（回复的回复）/ 403 封禁
       setError(caught instanceof ApiError ? caught.message : "提交失败，请稍后重试");
@@ -138,10 +185,10 @@ export function CommentList({
 
   return (
     <section
-      aria-label={targetType === "question" ? "问题评论" : "回答评论"}
+      aria-label={variant === "followup" ? "AI 回答追问" : targetType === "question" ? "问题评论" : "回答评论"}
       className="flex flex-col gap-3"
     >
-      <h2 className="text-[18px] font-semibold text-ink">{total} 条评论</h2>
+      <h2 className="text-[18px] font-semibold text-ink">{total} 条{variant === "followup" ? "追问" : "评论"}</h2>
 
       {status === "loading" ? <LoadingSkeleton variant="list" count={2} /> : null}
       {status === "error" ? (
@@ -149,7 +196,10 @@ export function CommentList({
       ) : null}
 
       {status === "ready" && items.length === 0 ? (
-        <EmptyState title="还没有评论" description="补充你的疑问或补充说明，帮后来的人看懂。" />
+        <EmptyState
+          title={variant === "followup" ? "还没有追问" : "还没有评论"}
+          description={variant === "followup" ? "继续向 AI 提出你的问题，AI 会基于站内资料续答。" : "补充你的疑问或补充说明，帮后来的人看懂。"}
+        />
       ) : null}
 
       {status === "ready" && items.length > 0 ? (
@@ -242,23 +292,26 @@ export function CommentList({
         }}
       >
         <label className="flex flex-col gap-1.5">
-          <span className="text-[14px] font-semibold text-ink">写评论</span>
+          <span className="text-[14px] font-semibold text-ink">{variant === "followup" ? "写追问" : "写评论"}</span>
           <textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
             rows={3}
             maxLength={COMMENT_MAX_LEN}
-            placeholder="补充说明，或询问细节（最多 1000 字）"
+            placeholder={variant === "followup" ? "继续向 AI 提问，AI 会基于站内资料续答（最多 1000 字）" : "补充说明，或询问细节（最多 1000 字）"}
             className="co-focusable w-full resize-y rounded-md border border-line bg-canvas px-3 py-2 text-[13px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
+        {waitingAiReply ? (
+          <p role="status" className="text-[12px] text-brand-strong">AI 正在根据站内资料续答，请稍候…</p>
+        ) : null}
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={pending}
             className="co-focusable cursor-pointer rounded-md bg-brand px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-subtle"
           >
-            {pending ? "提交中…" : "发表评论"}
+            {pending ? "提交中…" : variant === "followup" ? "发出追问" : "发表评论"}
           </button>
         </div>
       </form>

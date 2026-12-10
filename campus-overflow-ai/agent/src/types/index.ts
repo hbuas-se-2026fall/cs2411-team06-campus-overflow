@@ -14,6 +14,7 @@ export const asTraceId = (value: string): TraceId => value as TraceId;
 export const TaskTypeSchema = z.enum([
   "similar_questions",
   "suggest_tags",
+  "answer_assist",
   "moderation_scan",
   "doc_draft",
   "knowledge_tree",
@@ -103,6 +104,40 @@ export const SuggestTagsOutputSchema = z.object({
   basisNote: z.string().min(1),
 });
 export type SuggestTagsOutput = z.infer<typeof SuggestTagsOutputSchema>;
+
+/** answer_assist 任务入参（需求 5.7 AI 辅助回答：只产参考答案草稿，绝不自动发布） */
+export const AnswerAssistInputSchema = z.object({
+  questionTitle: z.string().min(1).max(100),
+  questionBody: z.string().min(1).max(20000),
+  courseId: z.number().int().positive().optional(),
+});
+export type AnswerAssistInput = z.infer<typeof AnswerAssistInputSchema>;
+
+/** answer_assist 模型自检 schema：模型只写参考答案正文与引用来源标识；
+ * 来源标题/链接由 handler 依据站内检索结果组装，模型无法编造站内不存在的来源 */
+export const AnswerAssistModelOutputSchema = z.object({
+  answerMarkdown: z.string().min(1).max(8000),
+  citedQuestionIds: z.array(z.number().int().positive()).max(5).default([]),
+  citedKnowledgeChunks: z.array(z.string().min(1).max(100)).max(5).default([]),
+});
+export type AnswerAssistModelOutput = z.infer<typeof AnswerAssistModelOutputSchema>;
+
+/** answer_assist 最终输出：参考答案 + 站内来源清单；无检索来源时 answerMarkdown 为空并说明依据不足 */
+export const AnswerAssistOutputSchema = z.object({
+  answerMarkdown: z.string().max(8000),
+  sources: z.array(
+    z.object({
+      kind: z.enum(["question", "knowledge"]),
+      id: z.number().int().positive().optional(),
+      chunkId: z.string().min(1).max(100).optional(),
+      title: z.string().min(1).max(200),
+      url: z.string().min(1).max(200).optional(),
+    }),
+  ).max(8),
+  hasInSiteEvidence: z.boolean(),
+  note: z.string().min(1).max(500),
+});
+export type AnswerAssistOutput = z.infer<typeof AnswerAssistOutputSchema>;
 
 /** moderation_scan 任务入参（US-13：内容风险扫描；处置动作一律走 T-15 审批工单） */
 export const ModerationScanInputSchema = z.object({

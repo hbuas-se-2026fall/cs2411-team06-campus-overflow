@@ -26,6 +26,26 @@ export interface StructuredCallOptions<T> {
   maxRetries?: number;
 }
 
+/** 结构化失败的成因：只取 zod 的错误码与字段路径，不回显模型原文（可能含用户内容） */
+const describeCause = (error: unknown): string => {
+  const cause = (error as { cause?: unknown }).cause;
+  if (!(cause instanceof Error)) return "no-cause";
+  const detail = /Error message:\s*([\s\S]*)$/.exec(cause.message)?.[1] ?? cause.name;
+  return detail.replace(/\s+/g, " ").slice(0, 200);
+};
+
+/** 自检失败的可观测描述：只带字段路径与错误码，不回显模型原文（可能含用户内容） */
+export const describeStructuredFailure = (error: unknown): string => {
+  if (NoObjectGeneratedError.isInstance(error)) return `no-object: ${describeCause(error)}`;
+  if (error instanceof z.ZodError) {
+    const issues = error.issues.slice(0, 3)
+      .map((issue) => `${issue.path.join(".") || "(root)"}:${issue.code}`);
+    return `zod ${issues.join(";")}`;
+  }
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  return String(error);
+};
+
 export const generateStructured = async <T>(options: StructuredCallOptions<T>): Promise<T> => {
   const maxRetries = options.maxRetries ?? 1;
   const call = async (attempt: number): Promise<T> => {
@@ -58,5 +78,5 @@ export const generateStructured = async <T>(options: StructuredCallOptions<T>): 
       if (attempt < maxRetries) options.repairBudget?.consume();
     }
   }
-  throw new SelfCheckError(lastError instanceof Error ? lastError.message : String(lastError));
+  throw new SelfCheckError(describeStructuredFailure(lastError));
 };

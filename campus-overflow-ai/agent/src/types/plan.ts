@@ -18,10 +18,21 @@ export const INPUT_REF_ID = "input";
  * 仅允许已执行步骤/输入 + 标识符字段 + 纯数字数组索引，函数调用与表达式一律不匹配 */
 export const STEP_REF_PATTERN = /^\$(?:s\d+|input)(?:(?:\.[A-Za-z_][A-Za-z0-9_]*)|(?:\[\d+\]))*$/;
 
+/** 模型偶尔在标识符里混入零宽/双向控制字符（例如工具名后跟 64 个 U+200B），
+ * 直接字符串比对会把合法工具误判成「未知工具」；标识符一律先净化再校验。 */
+const IDENTIFIER_INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g;
+
+export const sanitizeIdentifier = (value: string): string => value.replace(IDENTIFIER_INVISIBLE, "").trim();
+
+const cleanIdentifier = (max: number) => z.preprocess(
+  (value) => (typeof value === "string" ? sanitizeIdentifier(value) : value),
+  z.string().min(1).max(max),
+);
+
 export const PlanStepSchema = z.object({
-  stepId: z.string().regex(PLAN_STEP_ID_PATTERN, "步骤 ID 必须形如 s1、s2"),
+  stepId: cleanIdentifier(8).pipe(z.string().regex(PLAN_STEP_ID_PATTERN, "步骤 ID 必须形如 s1、s2")),
   objective: z.string().min(1).max(200),
-  toolName: z.string().min(1).max(50),
+  toolName: cleanIdentifier(50),
   args: z.record(z.string(), z.unknown()).default({}),
 });
 export type PlanStep = z.infer<typeof PlanStepSchema>;

@@ -11,13 +11,15 @@ import { acquireInflight } from "./inflight-limiter.js";
 import type { PlanAudit } from "../observability/persistent-audit.js";
 import type { ToolExecutionContext, ToolRegistry } from "../tools/registry.js";
 import type { PlanList, PlanStep } from "../types/plan.js";
-import { INPUT_REF_ID, MAX_PLAN_STEPS, MAX_TOOL_CALLS } from "../types/plan.js";
+import { INPUT_REF_ID, MAX_PLAN_STEPS, MAX_TOOL_CALLS, sanitizeIdentifier } from "../types/plan.js";
 import { PlanBudgetError, type ToolCallBudget } from "./run-budget.js";
 
 export { PlanBudgetError } from "./run-budget.js";
 
 export class PlanValidationError extends Error {
-  constructor(message: string) {
+  /** repairable：模型幻觉出未知工具属「换一个工具就能修好」的可返工失败；
+   * 缺必需步骤、越权身份字段等结构性失败不返工（明确失败）。 */
+  constructor(message: string, readonly repairable = false) {
     super(`plan invalid: ${message}`);
     this.name = "PlanValidationError";
   }
@@ -118,7 +120,7 @@ export interface PlanValidationOptions {
 
 const requireExecutableTool = (registry: ToolRegistry, name: string) => {
   const tool = registry.getTool(name);
-  if (!tool) throw new PlanValidationError(`计划使用了未知工具：${name}`);
+  if (!tool) throw new PlanValidationError(`计划使用了未知工具：${name}`, true);
   if (!tool.execute || tool.riskLevel !== "low") {
     throw new PlanValidationError(`工具不允许计划执行（需人工审批或未提供实现）：${name}`);
   }
@@ -133,6 +135,9 @@ export const validatePlan = (plan: PlanList, options: PlanValidationOptions): vo
   const seenStepIds = new Set<string>();
   const usedTools = new Set<string>();
   for (const step of plan.steps) {
+    // 防御性净化：计划也可能来自反序列化/返工通道，绕过 schema 的标识符净化时仍然能命中白名单。
+    step.stepId = sanitizeIdentifier(step.stepId);
+    step.toolName = sanitizeIdentifier(step.toolName);
     if (seenStepIds.has(step.stepId)) {
       throw new PlanValidationError(`步骤 ID 重复：${step.stepId}`);
     }
@@ -230,7 +235,7 @@ export interface ExecutePlanOptions extends PlanValidationOptions {
   assertArgs?: (toolName: string, args: Readonly<Record<string, unknown>>) => void;
   audit?: PlanAudit;
   /** 每次工具调用前的运行控制检查（T-21C）：暂停等待、取消退出，不改变步骤顺序。 */
-  beforeStep?: () => Promise<void>;
+  beforeStep?: (step: PlanStep) => Promise<void>;
   /** 并行开关覆盖；缺省读取 PLAN_PARALLEL_ENABLED（全局开关接线后由调用方传入）。 */
   parallel?: boolean;
 }
@@ -266,7 +271,7 @@ export const executePlan = async (
 
   /** 执行单个步骤；返回 true 表示该步骤要求后续停止（待人工确认）。 */
   const runStep = async (step: PlanStep): Promise<boolean> => {
-    await options.beforeStep?.();
+    await options.beforeStep?.(step);
     checkSignal(signal);
     const tool = requireExecutableTool(options.registry, step.toolName);
     const args = resolveArgs(step, stepResults, options.input);
@@ -275,13 +280,44 @@ export const executePlan = async (
     try {
       parsedArgs = tool.inputSchema ? tool.inputSchema.parse(args) : args;
     } catch (error) {
-      const detail =
-        error instanceof z.ZodError
-          ? error.issues[0]?.message ?? "参数不合法"
-          : error instanceof Error
-            ? error.message
-            : String(error);
-      throw new PlanExecutionError(`步骤 ${step.stepId}（${step.toolName}）参数校验失败：${detail}`);
+      // 低风险只读工具：模型幻觉出 schema 外的多余键（如给 searchKnowledge 编造 keyword/courseId）
+      // → 剥离多余键重试一次，与「漏参降级」同精神，不让一次幻觉让整轮问答 500。
+      if (error instanceof z.ZodError && tool.riskLevel === "low") {
+        const issues = error.issues;
+        const extraKeys = new Set(issues
+          .filter((issue) => issue.code === "unrecognized_keys")
+          .flatMap((issue) => ((issue as unknown as { keys?: readonly string[] }).keys ?? [])));
+        if (extraKeys.size > 0 && issues.every((issue) => issue.code === "unrecognized_keys")) {
+          const strippedArgs = Object.fromEntries(
+            Object.entries(args).filter(([key]) => !extraKeys.has(key)),
+          );
+          try {
+            parsedArgs = tool.inputSchema!.parse(strippedArgs);
+          } catch {
+            // 剥离后仍不合法，走原失败路径
+          }
+        }
+      }
+      if (parsedArgs === undefined) {
+        const detail =
+          error instanceof z.ZodError
+            ? error.issues[0]?.message ?? "参数不合法"
+            : error instanceof Error
+              ? error.message
+              : String(error);
+        const message = `步骤 ${step.stepId}（${step.toolName}）参数校验失败：${detail}`;
+        // 只有「漏写必填参数」在低风险只读工具上降级该步：模型少写一个字段不该让整轮问答 500，
+        // 失败会进 failures 并随回答提示回喂。其他违规（超范围、非法类型、多余字段）仍然硬失败。
+        // zod v4 的漏参 issue 不带 received 字段，改为比对 args 里是否真的没有这个键
+        const missingOnly = error instanceof z.ZodError && error.issues.length > 0
+          && error.issues.every((issue) => issue.code === "invalid_type"
+            && !Object.prototype.hasOwnProperty.call(args, String(issue.path[0])));
+        if (missingOnly && tool.riskLevel === "low") {
+          failures.set(step.stepId, new PlanExecutionError(message));
+          return false;
+        }
+        throw new PlanExecutionError(message);
+      }
     }
     if (options.toolContext.toolBudget.used >= MAX_TOOL_CALLS) throw new PlanBudgetError("达到累计工具调用上限");
 

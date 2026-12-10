@@ -40,8 +40,15 @@ export const waitForSignal = <T>(signal: AbortSignal | undefined, action: () => 
   });
 };
 
+/** 单次上游调用的默认截止时间：推理型模型一次规划常超过 60s，允许运维用环境变量放宽。 */
+export const resolveUpstreamDeadlineMs = (env: NodeJS.ProcessEnv = process.env): number => {
+  const raw = Number(env.UPSTREAM_DEADLINE_MS ?? "");
+  return Number.isInteger(raw) && raw >= 5_000 && raw <= 600_000 ? raw : 60_000;
+};
+
 export const withUpstreamDeadline = async <T>(
-  parent: AbortSignal | undefined, action: (signal: AbortSignal) => Promise<T>, timeoutMs = 60_000,
+  parent: AbortSignal | undefined, action: (signal: AbortSignal) => Promise<T>,
+  timeoutMs = resolveUpstreamDeadlineMs(),
 ): Promise<T> => {
   const timeout = new AbortController();
   const signal = parent ? AbortSignal.any([parent, timeout.signal]) : timeout.signal;

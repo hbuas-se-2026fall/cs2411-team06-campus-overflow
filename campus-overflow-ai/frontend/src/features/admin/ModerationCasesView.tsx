@@ -7,6 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { fetchModerationCases } from "@/api/governance";
+import { reviewCasePrompt } from "@/features/agent-assist/AdminReviewPanel";
 import {
   EmptyState,
   ErrorState,
@@ -61,7 +62,6 @@ export function ModerationCasesView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[22px] font-semibold text-ink">审核队列</h2>
       <details className="rounded border border-line p-3">
         <summary className="cursor-pointer text-sm text-brand">预览治理动作并提交待审核申请</summary>
         <div className="mt-3"><ApprovalRequestPanel /></div>
@@ -116,7 +116,16 @@ export function ModerationCasesView() {
               </thead>
               <tbody>
                 {cases.map((item) => (
-                  <tr key={item.id} className="border-b border-line-subtle text-[13px]">
+                  <tr
+                    key={item.id}
+                    // 待处理工单可拖进右侧治理助手：拖拽载荷就是给模型的请求文本
+                    draggable={item.status === "pending" || item.status === "agent_proposed"}
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = "copy";
+                      event.dataTransfer.setData("text/plain", reviewCasePrompt(item));
+                    }}
+                    className="border-b border-line-subtle text-[13px]"
+                  >
                     <td className="py-3 pl-5 pr-4">#{item.id}</td>
                     <td className="py-3 pr-4">
                       {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id}

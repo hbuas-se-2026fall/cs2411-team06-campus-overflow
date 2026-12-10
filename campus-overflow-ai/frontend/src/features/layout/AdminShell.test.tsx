@@ -65,15 +65,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AdminSidebar 菜单渲染", () => {
-  it("渲染 6 个可点菜单项，href 与路由一一对应", () => {
+  it("渲染可点菜单项：内容治理三项合并为一个入口", () => {
     render(<AdminSidebar />);
     const expected: Array<[string, string]> = [
       ["治理总览", "/admin"],
       ["用户管理", "/admin/users"],
       ["课程管理", "/admin/courses"],
-      ["审核队列", "/admin/moderation/cases"],
-      ["审批中心", "/admin/moderation/approvals"],
-      ["申诉处理", "/admin/moderation/appeals"],
+      ["内容治理", "/admin/moderation"],
     ];
     for (const [label, href] of expected) {
       const link = screen.getByRole("link", { name: label }) as HTMLAnchorElement;
@@ -81,31 +79,34 @@ describe("AdminSidebar 菜单渲染", () => {
     }
   });
 
-  it("Agent 运行与治理助手入口可访问", () => {
+  it("Agent 相关入口：MCP 合并为一项，治理助手是独立页面", () => {
     render(<AdminSidebar />);
-    expect(screen.getByRole("link", { name: "Agent Loop 治理" }).getAttribute("href")).toBe("/admin/agent");
-    expect(screen.getByRole("link", { name: "MCP 调用审计" }).getAttribute("href")).toBe("/admin/agent/mcp");
-    expect(screen.getByRole("link", { name: "外部 MCP 接入" }).getAttribute("href")).toBe(
-      "/admin/agent/mcp/upstream",
-    );
+    // 「Agent Loop 治理」说明页已并入治理助手，侧栏不再单列
+    expect(screen.queryByRole("link", { name: "Agent Loop 治理" })).toBeNull();
+    expect(screen.getByRole("link", { name: "治理助手" }).getAttribute("href")).toBe("/admin/agent/assistant");
+    expect(screen.getByRole("link", { name: "MCP 调用与接入" }).getAttribute("href")).toBe("/admin/agent/mcp");
+    // 外部接入不再是独立菜单项，改为 MCP 页内的页签
+    expect(screen.queryByRole("link", { name: "外部 MCP 接入" })).toBeNull();
     expect(screen.getByRole("link", { name: "运行设置" }).getAttribute("href")).toBe(
       "/admin/agent/settings",
     );
     expect(screen.getByRole("link", { name: "工作流 Skill" }).getAttribute("href")).toBe(
       "/admin/agent/skills",
     );
-    expect(screen.getByRole("link", { name: "Agent 运行" }).getAttribute("href")).toBe(
-      "/admin?panel=runs",
-    );
+    // 运行记录挪进抽屉，不再占侧栏
+    expect(screen.queryByRole("link", { name: "Agent 运行" })).toBeNull();
+    // 治理助手是独立模块页面（模块内自带右侧工单报告面板），侧栏是普通链接
     expect(screen.getByRole("link", { name: "治理助手" }).getAttribute("href")).toBe(
-      "/admin?panel=assistant",
+      "/admin/agent/assistant",
     );
+    expect(screen.queryByRole("button", { name: "治理助手" })).toBeNull();
   });
 
   it("当前路由对应菜单高亮（aria-current）", () => {
     mocks.pathname = "/admin/moderation/cases";
     render(<AdminSidebar />);
-    expect(screen.getByRole("link", { name: "审核队列" }).getAttribute("aria-current")).toBe(
+    // 三个子页共用侧栏的「内容治理」入口，子页切换由模块内标签负责
+    expect(screen.getByRole("link", { name: "内容治理" }).getAttribute("aria-current")).toBe(
       "page",
     );
     expect(screen.getByRole("link", { name: "治理总览" }).getAttribute("aria-current")).toBeNull();
@@ -116,8 +117,9 @@ describe("activeAdminMenuItem（最长前缀优先）", () => {
   it("根路径与嵌套路径命中正确菜单项", () => {
     expect(activeAdminMenuItem("/admin")?.key).toBe("overview");
     expect(activeAdminMenuItem("/admin/users")?.key).toBe("users");
-    expect(activeAdminMenuItem("/admin/moderation/cases")?.key).toBe("moderation-cases");
-    expect(activeAdminMenuItem("/admin/moderation/cases/42")?.key).toBe("moderation-cases");
+    expect(activeAdminMenuItem("/admin/moderation/cases")?.key).toBe("moderation");
+    expect(activeAdminMenuItem("/admin/moderation/cases/42")?.key).toBe("moderation");
+    expect(activeAdminMenuItem("/admin/moderation/appeals")?.key).toBe("moderation");
     expect(activeAdminMenuItem("/me")).toBeNull();
   });
 
@@ -132,20 +134,23 @@ describe("activeAdminMenuItem（最长前缀优先）", () => {
     ).toBe("/admin/courses");
   });
 
-  it("Agent Loop 与运行记录使用最长路径匹配", () => {
-    expect(activeAdminMenuItem("/admin/agent")?.key).toBe("agent-loop");
+  it("Agent 相关路径使用最长路径匹配", () => {
+    // 说明页并入治理助手后，/admin/agent 与运行记录深链都归到治理总览下的运行面板
+    expect(activeAdminMenuItem("/admin/agent")?.key).toBe("overview");
     expect(activeAdminMenuItem("/admin/agent/mcp")?.key).toBe("agent-mcp-calls");
-    expect(activeAdminMenuItem("/admin/agent/mcp/upstream")?.key).toBe("agent-mcp-upstream");
+    expect(activeAdminMenuItem("/admin/agent/mcp/upstream")?.key).toBe("agent-mcp-calls");
     expect(activeAdminMenuItem("/admin/agent/settings")?.key).toBe("agent-settings");
     expect(activeAdminMenuItem("/admin/agent/skills")?.key).toBe("agent-skills");
-    expect(activeAdminMenuItem("/admin/agent/runs")?.key).toBe("agent-runs");
-    expect(activeAdminMenuItem("/admin/agent/runs/42")?.key).toBe("agent-runs");
+    // 运行记录深链跳到治理总览的运行面板，侧栏据此高亮总览
+    expect(activeAdminMenuItem("/admin/agent/runs")?.key).toBe("overview");
+    expect(activeAdminMenuItem("/admin/agent/runs/42")?.key).toBe("overview");
   });
 
-  it("/admin 查询参数区分总览、助手与进程面板", () => {
+  it("治理助手是独立路由，查询参数不再改变选中项", () => {
     expect(activeAdminMenuItem("/admin")?.key).toBe("overview");
-    expect(activeAdminMenuItem("/admin", "assistant")?.key).toBe("agent-assistant");
-    expect(activeAdminMenuItem("/admin", "runs")?.key).toBe("agent-runs");
+    expect(activeAdminMenuItem("/admin/agent/assistant")?.key).toBe("agent-assistant");
+    expect(activeAdminMenuItem("/admin", "assistant")).toBeNull();
+    expect(activeAdminMenuItem("/admin", "runs")).toBeNull();
   });
 });
 
@@ -182,5 +187,19 @@ describe("AdminShell 整体", () => {
       </AdminShell>,
     );
     expect(screen.queryByText("admin01")).toBeNull();
+  });
+
+  it("bareContent：公开页只借侧栏与顶栏，不再套内容区 <main>", () => {
+    mocks.pathname = "/me";
+    render(
+      <AdminShell bareContent>
+        <main>页面自带主地标</main>
+      </AdminShell>,
+    );
+
+    // 页内 <main> 是唯一主地标，避免 main 嵌套
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.getByRole("complementary", { name: "管理端导航" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "当前菜单" }).textContent).toContain("个人中心");
   });
 });

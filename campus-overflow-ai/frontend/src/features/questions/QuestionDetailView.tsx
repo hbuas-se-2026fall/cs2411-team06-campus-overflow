@@ -28,6 +28,7 @@ import { SuggestTagsCard } from "@/features/agent-assist/SuggestTagsCard";
 
 import { AnswerCard } from "./AnswerCard";
 import { AnswerForm } from "./AnswerForm";
+import { AiAnswerCard } from "./AiAnswerCard";
 import { CommentList } from "./CommentList";
 import { RelatedQuestions } from "./RelatedQuestions";
 import { VoteControl } from "./VoteControl";
@@ -401,6 +402,15 @@ export function QuestionDetailView({
 
             {answerPage.status === "ready" && answerPage.total > ANSWER_PAGE_SIZE ? (
               <Pagination page={answerPage.page} pageSize={ANSWER_PAGE_SIZE} total={answerPage.total} onChange={answerPage.changePage} />
+            ) : null}
+
+            {currentUser ? (
+              <AiAnswerCard
+                questionId={detail.id}
+                canAccept={isAsker && detail.accepted_answer_id === null}
+                acceptedAnswerId={detail.accepted_answer_id}
+                onAccept={(id) => void handleAccept(id)}
+              />
             ) : null}
 
             <AnswerForm onSubmit={handleCreateAnswer} />

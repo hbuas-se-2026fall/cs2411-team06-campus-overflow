@@ -41,6 +41,12 @@ def test_agent_sandboxes_require_active_admin(
     response = client.get(URL, headers=_auth(active_admin))
     assert response.status_code == 200, response.text
     payload = response.json()["data"]
-    assert [item["key"] for item in payload["items"]] == ["database-test", "mcp-isolated"]
+    keys = [item["key"] for item in payload["items"]]
+    # 治理助手的运行环境只有 8 张卡：路由 Agent 1-3 + 多智能体 Agent 1-5
+    assert keys == [f"router-agent-{index}" for index in range(1, 4)] + [
+        f"mul-agent-{index}" for index in range(1, 6)
+    ]
+    names = [item["name"] for item in payload["items"]]
+    assert "ROUTER AGENT1" in names and "MUL AGENT5" in names
     assert all(item["mode"] == "manual" for item in payload["items"])
     assert "8790" not in response.text

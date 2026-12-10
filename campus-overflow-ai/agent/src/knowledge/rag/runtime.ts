@@ -26,6 +26,8 @@ export interface RagRuntimeDependencies {
   resolveRerank?: () => RerankEnvConfig | null;
   createReranker?: (config: RerankEnvConfig) => RerankProvider;
   enabled?: () => boolean;
+  /** 无 embedding 配置时是否允许退化为纯关键词索引；默认读 RAG_LEXICAL_ONLY */
+  lexicalOnly?: () => boolean;
 }
 
 export interface RagRuntime {
@@ -47,6 +49,8 @@ export const createRagRuntime = (dependencies: RagRuntimeDependencies): RagRunti
   const cache = new Map<number, CacheEntry>();
   const building = new Map<number, Promise<RagIndex | undefined>>();
   const enabled = dependencies.enabled ?? (() => process.env.RAG_ENABLED === "true");
+  const lexicalOnly = dependencies.lexicalOnly
+    ?? (() => process.env.RAG_LEXICAL_ONLY === "true");
   const resolveConfig = dependencies.resolveConfig ?? resolveEmbeddingConfig;
   const createEmbedder = dependencies.createEmbedder
     ?? ((config: EmbeddingEnvConfig) => createOpenAICompatibleEmbeddingProvider(config));
@@ -94,7 +98,8 @@ export const createRagRuntime = (dependencies: RagRuntimeDependencies): RagRunti
         await catalog.refresh();
         const summary = catalog.list([courseId]);
         const config = resolveConfig();
-        if (!config) return undefined;
+        // 配置缺失且允许纯关键词模式时继续建索引；否则视为未启用
+        if (!config && !lexicalOnly()) return undefined;
         return { catalog, summary, config, rerank: resolveRerankOnce() };
       } catch (error) {
         console.error(JSON.stringify({
@@ -110,7 +115,9 @@ export const createRagRuntime = (dependencies: RagRuntimeDependencies): RagRunti
     const rerankKey = rerank
       ? `${rerank.model}|${rerank.candidateLimit}|${rerank.minScore}|${rerank.maxTotalChars}`
       : "off";
-    const cacheKey = `${summary.version}|${config.model}|${config.baseUrl}|rerank:${rerankKey}`;
+    const cacheKey = config
+      ? `${summary.version}|${config.model}|${config.baseUrl}|rerank:${rerankKey}`
+      : `${summary.version}|lexical|rerank:${rerankKey}`;
     const cached = cache.get(courseId);
     if (cached?.key === cacheKey) return cached.index;
 
@@ -124,7 +131,7 @@ export const createRagRuntime = (dependencies: RagRuntimeDependencies): RagRunti
         const reranker = buildReranker(rerank);
         const index = await RagIndex.build({
           chunks,
-          embedder: createEmbedder(config),
+          ...(config ? { embedder: createEmbedder(config) } : {}),
           ...(reranker && rerank ? {
             reranker,
             candidateLimit: rerank.candidateLimit,

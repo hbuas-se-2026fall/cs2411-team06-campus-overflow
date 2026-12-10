@@ -5,6 +5,8 @@
 // 敏感信息写入拦截（X-06）：命中密钥/口令类关键词即拒绝，拦截原因不含原文；
 // 浏览器内容不构成后端授权，不云同步、不提供他人读取。
 
+import { uid } from "@/shared/utils/uid";
+
 export const MEMORY_KEY_PREFIX = "co_memory_user_";
 /** AI 自动更新开关（按账号隔离；默认开启，用户可在个人中心关闭） */
 export const MEMORY_AUTO_KEY_PREFIX = "co_memory_auto_user_";
@@ -92,7 +94,7 @@ export const addMemoryEntry = (userId: number, content: string): MemoryWriteResu
     return { ok: false, reason: `最多保存 ${MEMORY_MAX_ENTRIES} 条记忆，请先删除部分条目` };
   }
   const entry: MemoryEntry = {
-    id: crypto.randomUUID(),
+    id: uid(),
     content: trimmed,
     created_at: new Date().toISOString(),
   };
@@ -141,7 +143,7 @@ export const applySuggestedMemoryEntries = (
     if (!text || text.length > MEMORY_CONTENT_MAX_LEN) continue;
     if (isSensitiveContent(text) || existing.has(text)) continue;
     if (entries.length >= MEMORY_MAX_ENTRIES) break;
-    entries.push({ id: crypto.randomUUID(), content: text, created_at: new Date().toISOString() });
+    entries.push({ id: uid(), content: text, created_at: new Date().toISOString() });
     existing.add(text);
     added.push(text);
   }

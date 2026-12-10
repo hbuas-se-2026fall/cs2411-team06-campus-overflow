@@ -518,3 +518,176 @@ def test_answer_ops_blocked_when_parent_question_deleted(
     assert client.delete(
         f"/api/answers/{answer_id}", headers=_auth(ctx["answerer_token"])
     ).status_code == 200
+
+
+# ---------- AI 回答（独立卡片；历史问题懒生成）----------
+
+
+def test_ai_answer_lazy_generates_for_legacy_question(
+    client: TestClient, db_session: Session
+) -> None:
+    """历史问题（AI 功能上线前创建、无 AI 行）首次访问自动补建占位并触发生成。"""
+    from app.modules.qa.models import Answer
+
+    ctx = _setup_question(client, db_session, "AIA01")
+    # 模拟历史问题：删掉提问时同事务随建的 AI 占位行
+    db_session.query(Answer).filter(
+        Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True)
+    ).delete()
+    db_session.commit()
+    resp = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["status"] == "generating"
+    assert data["question_id"] == ctx["question_id"]
+    row = (
+        db_session.query(Answer)
+        .filter(Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True))
+        .one()
+    )
+    assert row.ai_status == "generating"
+    assert row.id == data["answer_id"]
+
+
+def test_ai_answer_polling_does_not_retrigger_generation(
+    client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    """懒生成只补触发一次：前端 generating 态轮询 GET 不得反复触发生成。"""
+    from app.modules.qa import ai_answer as ai_answer_module
+    from app.modules.qa.models import Answer
+
+    calls: list[int] = []
+
+    async def _spy(question_id: int, _token: str) -> None:
+        calls.append(question_id)
+
+    monkeypatch.setattr(ai_answer_module, "generate_for_question", _spy)
+    ctx = _setup_question(client, db_session, "AIA02")
+    # 提问时占位行已随建并触发过一次生成
+    assert calls == [ctx["question_id"]]
+    db_session.query(Answer).filter(
+        Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True)
+    ).delete()
+    db_session.commit()
+    first = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    # 懒生成补触发恰好一次
+    assert calls == [ctx["question_id"], ctx["question_id"]]
+    second = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    # 轮询只读，不再触发
+    assert calls == [ctx["question_id"], ctx["question_id"]]
+    assert second["answer_id"] == first["answer_id"]
+
+
+def test_ai_answer_retry_from_failed(
+    client: TestClient, db_session: Session
+) -> None:
+    """失败态由提问者点「重新生成」回到 generating；非提问者/教师 403。"""
+    from app.modules.qa.models import Answer
+
+    ctx = _setup_question(client, db_session, "AIA03")
+    ai_row = (
+        db_session.query(Answer)
+        .filter(Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True))
+        .one()
+    )
+    ai_row.ai_status = "failed"
+    ai_row.ai_note = "AI 回答生成失败，请重试"
+    db_session.commit()
+    denied = client.post(
+        f"/api/questions/{ctx['question_id']}/ai-answer/retry",
+        headers=_auth(ctx["answerer_token"]),
+    )
+    assert denied.status_code == 403
+    resp = client.post(
+        f"/api/questions/{ctx['question_id']}/ai-answer/retry",
+        headers=_auth(ctx["asker_token"]),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["status"] == "generating"
+    view = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert view["status"] == "generating"
+
+
+# ---------- AI 回答采纳（ready 后可被提问者采纳为解决方案）----------
+
+
+def _ai_row(db: Session, question_id: int):
+    from app.modules.qa.models import Answer
+
+    return (
+        db.query(Answer)
+        .filter(Answer.question_id == question_id, Answer.is_ai.is_(True))
+        .one()
+    )
+
+
+def test_ai_answer_can_be_accepted_when_ready(
+    client: TestClient, db_session: Session
+) -> None:
+    """AI 回答 ready 后：提问者可采纳，问题迁移 resolved，且不计入回答数、无声望通知副作用。"""
+    from app.modules.interaction.models import Notification, ReputationLog
+
+    ctx = _setup_question(client, db_session, "AIA10")
+    ai = _ai_row(db_session, ctx["question_id"])
+    ai.ai_status = "ready"
+    ai.body = "AI 生成的参考解答。"
+    db_session.commit()
+
+    resp = _accept(client, ctx["asker_token"], ai.id)
+    assert resp.status_code == 200
+    detail = client.get(
+        f"/api/questions/{ctx['question_id']}", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert detail["accepted_answer_id"] == ai.id
+    assert detail["status"] == "resolved"
+    # AI 回答不进回答列表：采纳后回答列表仍为空
+    answers = client.get(
+        f"/api/questions/{ctx['question_id']}/answers", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert answers["total"] == 0
+    # 系统AI账号不记声望、不发通知
+    assert db_session.query(ReputationLog).filter_by(user_id=ai.author_id).count() == 0
+    assert db_session.query(Notification).filter_by(recipient_id=ai.author_id).count() == 0
+
+
+def test_ai_answer_accept_denied_before_ready(
+    client: TestClient, db_session: Session
+) -> None:
+    """生成中/失败的 AI 回答不可采纳（403）。"""
+    ctx = _setup_question(client, db_session, "AIA11")
+    ai = _ai_row(db_session, ctx["question_id"])
+    assert ai.ai_status == "generating"
+
+    resp = _accept(client, ctx["asker_token"], ai.id)
+    assert resp.status_code == 403
+    detail = client.get(
+        f"/api/questions/{ctx['question_id']}", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert detail["accepted_answer_id"] is None
+
+
+def test_ai_answer_accept_requires_asker(
+    client: TestClient, db_session: Session
+) -> None:
+    """非提问者不可采纳 AI 回答（403）；提问者采纳后他人重复采纳仍 403。"""
+    ctx = _setup_question(client, db_session, "AIA12")
+    ai = _ai_row(db_session, ctx["question_id"])
+    ai.ai_status = "ready"
+    ai.body = "AI 生成的参考解答。"
+    db_session.commit()
+
+    denied = _accept(client, ctx["answerer_token"], ai.id)
+    assert denied.status_code == 403
+
+    resp = _accept(client, ctx["asker_token"], ai.id)
+    assert resp.status_code == 200
+    again = _accept(client, ctx["answerer_token"], ai.id)
+    assert again.status_code == 403

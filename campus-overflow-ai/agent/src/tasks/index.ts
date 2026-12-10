@@ -1,4 +1,5 @@
 // 任务 handler 装配：模块级注册一次，幂等可重复导入
+import { answerAssistHandler } from "./answer-assist.js";
 import { docDraftHandler } from "./doc-draft.js";
 import { knowledgeTreeHandler } from "./knowledge-tree.js";
 import { moderationScanHandler } from "./moderation-scan.js";
@@ -9,6 +10,7 @@ import { suggestTagsHandler } from "./suggest-tags.js";
 const BUILTIN_HANDLERS = [
   similarQuestionsHandler,
   suggestTagsHandler,
+  answerAssistHandler,
   moderationScanHandler,
   docDraftHandler,
   knowledgeTreeHandler,

@@ -34,7 +34,7 @@ def get_vote_target(
         # 回答只检查自身软删/隐藏；父问题仅提供课程快照，不参与可见性过滤。
         row = db.query(
             Answer.id, Answer.author_id, Answer.deleted_at,
-            Question.course_id, Answer.is_hidden,
+            Question.course_id, Answer.is_hidden, Answer.is_ai,
         ).outerjoin(Question, Question.id == Answer.question_id).filter(
             Answer.id == target_id
         ).first()
@@ -79,6 +79,7 @@ def lock_vote_target(
         id=target.id, author_id=target.author_id,
         deleted_at=target.deleted_at, course_id=course_id,
         is_hidden=target.is_hidden,
+        is_ai=bool(getattr(target, "is_ai", False)),
     )
 
 
@@ -134,6 +135,7 @@ def get_public_content_counts_by_user_ids(
             Answer.author_id.in_(user_ids),
             Answer.deleted_at.is_(None),
             Answer.is_hidden.is_(False),
+            Answer.is_ai.is_(False),
         )
         .group_by(Answer.author_id)
         .all()
@@ -296,6 +298,47 @@ def create_answer(
     return AnswerResponse.model_validate(answer)
 
 
+def create_ai_answer(db: Session, question_id: int, author_id: int) -> AnswerResponse:
+    """创建 AI 回答占位行（generating）：提问即自动 RAG 生成，独立卡片展示。"""
+    answer = Answer(
+        question_id=question_id, author_id=author_id, body="",
+        is_ai=True, ai_status="generating",
+    )
+    db.add(answer)
+    db.flush()
+    return AnswerResponse.model_validate(answer)
+
+
+def get_ai_answer_by_question(db: Session, question_id: int) -> AnswerResponse | None:
+    """取该问题的 AI 回答（一问一答；同问题重复触发取最新一行）。"""
+    answer = (
+        db.query(Answer)
+        .filter(
+            Answer.question_id == question_id,
+            Answer.is_ai.is_(True),
+            Answer.deleted_at.is_(None),
+        )
+        .order_by(Answer.id.desc())
+        .first()
+    )
+    return AnswerResponse.model_validate(answer) if answer else None
+
+
+def update_ai_answer_result(
+    db: Session, answer_id: int, *, status: str, body: str = "",
+    sources: list | dict | None = None, note: str = "",
+) -> None:
+    """写回 AI 生成结果（ready/failed）；只 flush，事务由调用方提交。"""
+    answer = db.get(Answer, answer_id)
+    if answer is None:
+        return
+    answer.ai_status = status
+    answer.body = body
+    answer.ai_sources = sources
+    answer.ai_note = note
+    db.flush()
+
+
 def update_answer(db: Session, answer_id: int, body: str) -> AnswerResponse:
     """编辑回答正文。"""
     answer = db.get(Answer, answer_id)
@@ -414,6 +457,7 @@ def list_answers(
     query = db.query(Answer).filter(
         Answer.question_id == question_id, Answer.deleted_at.is_(None),
         Answer.is_hidden.is_(False),
+        Answer.is_ai.is_(False),  # AI 回答独立卡片展示，不进回答列表/计数
     )
     total = query.count()
     if sort == ANSWER_SORT_ACCEPTED and accepted_answer_id is not None:
@@ -441,7 +485,7 @@ def list_user_answers(
         Question, Question.id == Answer.question_id
     ).filter(
         Answer.author_id == user_id, Answer.deleted_at.is_(None),
-        Answer.is_hidden.is_(False),
+        Answer.is_hidden.is_(False), Answer.is_ai.is_(False),
         Question.deleted_at.is_(None), Question.is_hidden.is_(False),
     )
     total = query.count()
@@ -470,7 +514,7 @@ def count_answers_by_question_ids(db: Session, question_ids: list[int]) -> dict[
         db.query(Answer.question_id, func.count(Answer.id))
         .filter(
             Answer.question_id.in_(question_ids), Answer.deleted_at.is_(None),
-            Answer.is_hidden.is_(False),
+            Answer.is_hidden.is_(False), Answer.is_ai.is_(False),
         )
         .group_by(Answer.question_id)
         .all()

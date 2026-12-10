@@ -41,6 +41,23 @@ def clear_read_caches() -> Generator[None, None, None]:
     yield
 
 
+@pytest.fixture(autouse=True)
+def disable_ai_answer_background(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
+    """AI 回答后台生成打真实 Agent 与真实库（SessionLocal），单测里整体替换成 no-op。
+
+    TestClient 会同步执行 BackgroundTasks，不隔离会把用例拖去连外部 MySQL/Agent。
+    生成链路本身由服务器端到端验证。
+    """
+    from app.modules.qa import ai_answer
+
+    async def _noop(*_args, **_kwargs) -> None:
+        return None
+
+    monkeypatch.setattr(ai_answer, "generate_for_question", _noop)
+    monkeypatch.setattr(ai_answer, "generate_followup_reply", _noop)
+    yield
+
+
 def override_get_db() -> Generator[Session, None, None]:
     db = TestingSessionLocal()
     try:

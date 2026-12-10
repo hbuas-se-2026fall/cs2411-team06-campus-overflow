@@ -61,20 +61,17 @@ describe("AdminOverviewView", () => {
     await waitFor(() => expect(screen.getAllByText("-")).toHaveLength(5));
   });
 
-  it("快捷入口卡：均可点导航（含 Agent Loop 治理）", () => {
+  it("快捷入口卡：均可点导航（含治理助手）", () => {
     render(<AdminOverviewView />);
 
     expect(screen.getByRole("link", { name: /用户治理/ }).getAttribute("href")).toBe("/admin/users");
     expect(screen.getByRole("link", { name: /课程治理/ }).getAttribute("href")).toBe("/admin/courses");
-    expect(screen.getByRole("link", { name: /审核队列/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /内容治理/ }).getAttribute("href")).toBe(
       "/admin/moderation/cases",
     );
-    expect(screen.getByRole("link", { name: /审批中心/ }).getAttribute("href")).toBe(
-      "/admin/moderation/approvals",
-    );
 
-    expect(screen.getByRole("link", { name: /Agent Loop 治理/ }).getAttribute("href")).toBe(
-      "/admin/agent",
+    expect(screen.getByRole("link", { name: /治理助手/ }).getAttribute("href")).toBe(
+      "/admin/agent/assistant",
     );
     expect(screen.getByRole("link", { name: /MCP 调用审计/ }).getAttribute("href")).toBe(
       "/admin/agent/mcp",

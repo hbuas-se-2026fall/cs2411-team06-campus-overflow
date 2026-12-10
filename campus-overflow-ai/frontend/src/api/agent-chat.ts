@@ -4,7 +4,9 @@
 // P0-3：请求 id 幂等，断线后按事件 id 游标自动续接，主动取消会通知服务端终止运行。
 import { prepareProgressiveMemory } from "@/features/agent-chat/progressive-memory";
 import { historyForRequest, type SessionMessage } from "@/features/agent-chat/browser-sessions";
+import type { RunStep } from "@/features/agent-chat/run-steps";
 import { useSessionStore } from "@/shared/stores/session-store";
+import { uid } from "@/shared/utils/uid";
 
 export interface AgentChatMeta {
   agentRunId: string;
@@ -14,8 +16,10 @@ export interface AgentChatMeta {
 
 export interface AgentChatHandlers {
   onMeta?: (meta: AgentChatMeta) => void;
-  /** 流式增量文本（每 delta 一次） */
-  onDelta?: (text: string) => void;
+  /** 流式增量文本（每 delta 一次）；replace=true 表示返工重写，需先清空已显示内容 */
+  onDelta?: (text: string, replace?: boolean) => void;
+  /** 运行步骤（只含工具名、条数、状态），用于渲染随任务展开的运行清单 */
+  onStep?: (step: RunStep) => void;
 }
 
 export interface AgentChatOptions {
@@ -101,8 +105,11 @@ const consumeSse = async (
     if (parsed.id !== undefined) state.lastSeq = Math.max(state.lastSeq, parsed.id);
     if (parsed.event === "meta") {
       handlers.onMeta?.(JSON.parse(parsed.data) as AgentChatMeta);
+    } else if (parsed.event === "step") {
+      handlers.onStep?.((JSON.parse(parsed.data) as { step: RunStep }).step);
     } else if (parsed.event === "delta") {
-      handlers.onDelta?.((JSON.parse(parsed.data) as { text: string }).text);
+      const payload = JSON.parse(parsed.data) as { text: string; replace?: boolean };
+      handlers.onDelta?.(payload.text, payload.replace);
     } else if (parsed.event === "done") {
       state.finishReason = (JSON.parse(parsed.data) as { finishReason?: string }).finishReason ?? "stop";
       state.sawDone = true;
@@ -152,10 +159,10 @@ export async function sendAgentChat(
   };
   assertCurrent();
   const memory = userId !== undefined ? await prepareProgressiveMemory(
-    userId, options.sessionId ?? crypto.randomUUID(), message, options.signal, assertCurrent,
+    userId, options.sessionId ?? uid(), message, options.signal, assertCurrent,
   ) : [];
   assertCurrent();
-  const requestId = crypto.randomUUID();
+  const requestId = uid();
   const state: StreamState = { finishReason: "", sawDone: false, lastSeq: 0 };
   const cancelRemote = () => {
     // 取消必须独立于用户信号，否则请求会在发出前被同一 AbortSignal 终止。

@@ -769,7 +769,8 @@ const InjectedPatrolNotesSchema = z.object({
 
 // ---------- 聊天可恢复流（P0-3） ----------
 
-export const CHAT_EVENT_TYPES = ["meta", "delta", "notice", "done", "error"] as const;
+// step 只承载运行步骤元数据（工具名/状态），不含模型正文；与 meta/delta 同序落库，便于断线重放。
+export const CHAT_EVENT_TYPES = ["meta", "step", "delta", "notice", "done", "error"] as const;
 export type ChatEventType = (typeof CHAT_EVENT_TYPES)[number];
 
 export const ChatStreamSnapshotSchema = z.object({

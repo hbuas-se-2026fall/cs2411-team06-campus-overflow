@@ -61,6 +61,8 @@ export const registerTaskRoutes = (app: AgentApp, deps: AppDependencies): void =
               ? c.get("internalClient").withLease(lease.backend_lease)
               : c.get("internalClient")),
             model,
+            // 课程绑定工具（searchKnowledge）在请求边界按 courseId 装配；缺省时只给公共检索工具
+            courseId: courseIdOf(rawBody),
             traceId: c.get("traceId"),
             signal: AbortSignal.any([control.signal, lease.signal, runAbort.signal]),
           }, lease, async ({ context, safePoint }): Promise<TaskOutcome> => {
