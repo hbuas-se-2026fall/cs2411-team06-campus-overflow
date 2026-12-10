@@ -47,7 +47,7 @@ from app.modules.governance.schemas import (
     PatrolMarkOut,
     PatrolNoteOut,
     RecentGovernanceEventOut,
-    RunEventOut,
+    RunEventDetailOut,
     SandboxEventCreateRequest,
     SandboxEventOut,
     SystemSettingOut,
@@ -414,11 +414,11 @@ def update_run(
 # ---------- 工具调用日志（tool_call_logs） ----------
 
 
-def list_run_events(db: Session, agent_run_id: str) -> list[RunEventOut]:
+def list_run_events(db: Session, agent_run_id: str) -> list[RunEventDetailOut]:
     rows = db.query(AgentRunEvent).filter(
         AgentRunEvent.agent_run_id == agent_run_id,
     ).order_by(AgentRunEvent.sequence_no).all()
-    return [RunEventOut.model_validate(row) for row in rows]
+    return [RunEventDetailOut.model_validate(row) for row in rows]
 
 
 def list_runs_filtered(
@@ -469,7 +469,7 @@ def create_run_event(
     db: Session, agent_run_id: str, trace_id: str, sequence_no: int,
     event_type: str, plan_revision: int, steps: list[dict[str, str]] | None,
     step_id: str | None, tool_name: str | None, duration_ms: int | None,
-) -> RunEventOut:
+) -> RunEventDetailOut:
     row = AgentRunEvent(
         agent_run_id=agent_run_id, trace_id=trace_id, sequence_no=sequence_no,
         event_type=event_type, plan_revision=plan_revision, steps=steps,
@@ -477,7 +477,7 @@ def create_run_event(
     )
     db.add(row)
     db.flush()
-    return RunEventOut.model_validate(row)
+    return RunEventDetailOut.model_validate(row)
 
 
 def create_tool_call(

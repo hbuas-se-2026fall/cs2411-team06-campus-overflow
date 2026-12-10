@@ -639,7 +639,7 @@ class RecentGovernanceEventOut(BaseModel):
 # ---------- 观测与审计（T-16-A，US-18/C-08） ----------
 
 
-class RunEventOut(BaseModel):
+class RunEventDetailOut(BaseModel):
     """运行事件出参（观测详情用）。"""
 
     id: int
@@ -664,7 +664,7 @@ class RunTraceDetail(BaseModel):
     """
 
     run: AgentRunOut
-    events: list[RunEventOut]
+    events: list[RunEventDetailOut]
     tool_calls: list[ToolCallOut]
     related_cases: list[ModerationCaseOut]
 
