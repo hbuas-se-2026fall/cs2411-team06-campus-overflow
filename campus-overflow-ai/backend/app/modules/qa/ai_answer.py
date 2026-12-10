@@ -5,6 +5,7 @@
 # - 「追问」：AI 回答评论区里的提问（该线程所有评论都视作追问），
 #   同一任务续答后落为二级回复（挂在该追问所在的顶级评论下）。
 # - glm-5.3 全链路可达 3 分钟以上，调用超时放宽到 520s，失败态可由前端重试。
+import asyncio
 import logging
 
 import httpx
@@ -22,6 +23,9 @@ AI_EMAIL = "ai-assistant@system.local"
 # 不可登录占位哈希：任何口令都验不过，账号仅供 AI 内容署名
 AI_PASSWORD_HASH = "!ai-system-user-not-loginable"
 AGENT_TASK_TIMEOUT_S = 520.0
+# Agent 槽位忙/审计瞬断会回 503：后台任务退避重试，别把生成中的卡片直接判失败
+AGENT_BUSY_RETRIES = 2
+AGENT_BUSY_BACKOFF_S = 20.0
 
 
 def ensure_ai_user(db) -> int:
@@ -41,18 +45,32 @@ def _bearer(token: str) -> str:
 
 
 async def _call_answer_assist(token: str, payload: dict) -> dict:
-    """调 Agent answer-assist 任务；返回 data（answerMarkdown/sources/note）。"""
+    """调 Agent answer-assist 任务；返回 data（answerMarkdown/sources/note）。
+
+    503（槽位忙/审计瞬断）按退避重试最多 AGENT_BUSY_RETRIES 次，其余错误直接抛。
+    """
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = _bearer(token)
-    async with httpx.AsyncClient(timeout=AGENT_TASK_TIMEOUT_S) as client:
-        resp = await client.post(
-            f"{settings.agent_base_url.rstrip('/')}/agent/tasks/answer_assist",
-            json=payload,
-            headers=headers,
-        )
-        resp.raise_for_status()
-        body = resp.json()
+    body: dict | None = None
+    for attempt in range(AGENT_BUSY_RETRIES + 1):
+        try:
+            async with httpx.AsyncClient(timeout=AGENT_TASK_TIMEOUT_S) as client:
+                resp = await client.post(
+                    f"{settings.agent_base_url.rstrip('/')}/agent/tasks/answer_assist",
+                    json=payload,
+                    headers=headers,
+                )
+                resp.raise_for_status()
+                body = resp.json()
+            break
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 503 or attempt >= AGENT_BUSY_RETRIES:
+                raise
+            logger.warning(
+                "agent_busy_retry attempt=%s/%s", attempt + 1, AGENT_BUSY_RETRIES
+            )
+            await asyncio.sleep(AGENT_BUSY_BACKOFF_S * (attempt + 1))
     if not isinstance(body, dict) or body.get("code") not in (200, 0, None):
         raise RuntimeError(f"agent 返回异常：{str(body)[:200]}")
     data = body.get("data") or {}

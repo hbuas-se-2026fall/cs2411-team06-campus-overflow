@@ -1,7 +1,83 @@
 import { describe, expect, it } from "vitest";
+import { MockLanguageModelV4 } from "ai/test";
+import { z } from "zod";
 
-import { normalizePlanWire } from "../src/loop/plan-generator";
+import { generatePlan, normalizePlanWire } from "../src/loop/plan-generator";
+import { createRepairBudget } from "../src/loop/repair-budget";
+import { createToolRegistry } from "../src/tools/registry";
 import { PlanListSchema } from "../src/types/plan";
+
+const zeroUsage = {
+  inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 },
+  outputTokens: { total: 0, text: 0, reasoning: 0 },
+};
+
+const modelWithText = (...texts: string[]) =>
+  new MockLanguageModelV4({
+    doGenerate: texts.map((text) => ({
+      content: [{ type: "text", text }],
+      finishReason: { unified: "stop", raw: undefined },
+      usage: zeroUsage,
+      warnings: [],
+    })),
+  });
+
+const registryWithSearch = () => {
+  const registry = createToolRegistry();
+  registry.registerTool({
+    name: "searchQuestions",
+    description: "检索站内问题",
+    riskLevel: "low",
+    inputSchema: z.object({ keyword: z.string() }),
+    execute: async () => [],
+  });
+  return registry;
+};
+
+/** 幻觉计划：模型编造 draftAnswer 之类不存在的「写答案」工具（生产实测 glm-5.3 会犯） */
+const BAD_PLAN = JSON.stringify({
+  steps: [{ stepId: "s1", objective: "撰写参考答案", toolName: "draftAnswer", args: {} }],
+});
+const GOOD_PLAN = JSON.stringify({
+  steps: [{ stepId: "s1", objective: "检索站内问题", toolName: "searchQuestions", args: { keyword: "链表" } }],
+});
+
+describe("generatePlan 计划校验返工（未知工具幻觉）", () => {
+  it("首次计划含幻觉工具时回灌错误返工一次，返回合法计划", async () => {
+    const plan = await generatePlan({
+      model: modelWithText(BAD_PLAN, GOOD_PLAN),
+      system: "规划",
+      prompt: "任务",
+      registry: registryWithSearch(),
+      requiredTools: ["searchQuestions"],
+      repairBudget: createRepairBudget(),
+    });
+    expect(plan.steps).toHaveLength(1);
+    expect(plan.steps[0].toolName).toBe("searchQuestions");
+  });
+
+  it("返工后仍用未知工具则照旧失败（明确失败，不无限重试）", async () => {
+    await expect(generatePlan({
+      model: modelWithText(BAD_PLAN, BAD_PLAN),
+      system: "规划",
+      prompt: "任务",
+      registry: registryWithSearch(),
+      requiredTools: ["searchQuestions"],
+      repairBudget: createRepairBudget(),
+    })).rejects.toThrow("未知工具");
+  });
+
+  it("返工预算耗尽时不再重试", async () => {
+    await expect(generatePlan({
+      model: modelWithText(BAD_PLAN),
+      system: "规划",
+      prompt: "任务",
+      registry: registryWithSearch(),
+      requiredTools: ["searchQuestions"],
+      repairBudget: createRepairBudget(1),
+    })).rejects.toThrow("返工次数已耗尽");
+  });
+});
 
 describe("计划字段别名归一", () => {
   it("下划线字段名归一为契约字段名，零宽字符仍由最终契约净化", () => {

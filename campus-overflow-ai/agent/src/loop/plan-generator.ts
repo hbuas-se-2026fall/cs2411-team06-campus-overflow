@@ -4,7 +4,7 @@ import type { LanguageModel } from "ai";
 import { z } from "zod";
 
 import { MAX_PLAN_STEPS, PlanListSchema, type PlanList } from "../types/plan.js";
-import { validatePlan, type PlanValidationOptions } from "./plan-executor.js";
+import { PlanValidationError, validatePlan, type PlanValidationOptions } from "./plan-executor.js";
 import { describeStructuredFailure, generateStructured, SelfCheckError } from "./self-check.js";
 import type { RepairBudget } from "./repair-budget.js";
 
@@ -76,21 +76,34 @@ export interface GeneratePlanOptions extends PlanValidationOptions {
 }
 
 export const generatePlan = async (options: GeneratePlanOptions): Promise<PlanList> => {
-  const wire = await generateStructured<PlanWire>({
-    model: options.model,
-    signal: options.signal,
-    repairBudget: options.repairBudget,
-    schema: PlanWireSchema,
-    system: options.system,
-    prompt: options.prompt,
-  });
-  let plan: PlanList;
+  const attempt = async (repairHint?: string): Promise<PlanList> => {
+    const wire = await generateStructured<PlanWire>({
+      model: options.model,
+      signal: options.signal,
+      repairBudget: options.repairBudget,
+      schema: PlanWireSchema,
+      system: options.system,
+      prompt: repairHint ? `${options.prompt}\n${repairHint}` : options.prompt,
+    });
+    let plan: PlanList;
+    try {
+      plan = PlanListSchema.parse(normalizePlanWire(wire));
+    } catch (error) {
+      // 归一后仍不合法时按自检失败处理，日志带字段路径，便于定位模型的字段名变体
+      throw new SelfCheckError(`plan ${describeStructuredFailure(error)}`);
+    }
+    validatePlan(plan, { registry: options.registry, requiredTools: options.requiredTools });
+    return plan;
+  };
   try {
-    plan = PlanListSchema.parse(normalizePlanWire(wire));
+    return await attempt();
   } catch (error) {
-    // 归一后仍不合法时按自检失败处理，日志带字段路径，便于定位模型的字段名变体
-    throw new SelfCheckError(`plan ${describeStructuredFailure(error)}`);
+    // 未知工具幻觉（如 glm 编造 draftAnswer 之类「写答案」工具）给一次返工机会，
+    // 把失败原因回灌模型；缺必需步骤等结构性失败与返工预算耗尽照旧直接失败。
+    if (!(error instanceof PlanValidationError) || !error.repairable) throw error;
+    options.repairBudget?.consume();
+    return await attempt(
+      `上一轮计划未通过：${error.message}。只能使用工具清单内的工具；撰写答案/总结/输出结果不是工具步骤，不要为其编造工具`,
+    );
   }
-  validatePlan(plan, { registry: options.registry, requiredTools: options.requiredTools });
-  return plan;
 };

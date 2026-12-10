@@ -17,7 +17,9 @@ import { PlanBudgetError, type ToolCallBudget } from "./run-budget.js";
 export { PlanBudgetError } from "./run-budget.js";
 
 export class PlanValidationError extends Error {
-  constructor(message: string) {
+  /** repairable：模型幻觉出未知工具属「换一个工具就能修好」的可返工失败；
+   * 缺必需步骤、越权身份字段等结构性失败不返工（明确失败）。 */
+  constructor(message: string, readonly repairable = false) {
     super(`plan invalid: ${message}`);
     this.name = "PlanValidationError";
   }
@@ -118,7 +120,7 @@ export interface PlanValidationOptions {
 
 const requireExecutableTool = (registry: ToolRegistry, name: string) => {
   const tool = registry.getTool(name);
-  if (!tool) throw new PlanValidationError(`计划使用了未知工具：${name}`);
+  if (!tool) throw new PlanValidationError(`计划使用了未知工具：${name}`, true);
   if (!tool.execute || tool.riskLevel !== "low") {
     throw new PlanValidationError(`工具不允许计划执行（需人工审批或未提供实现）：${name}`);
   }
