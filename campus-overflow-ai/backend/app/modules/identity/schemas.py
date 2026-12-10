@@ -69,11 +69,24 @@ class UserResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class AppealIdentityResponse(BaseModel):
+    """申诉入口专用身份信息：允许封禁用户查看，不含邮箱等无关隐私。"""
+    status: str
+    ban_reason: str | None = None
+    banned_until: datetime | None = None
+
+
 class LoginResponse(BaseModel):
     """登录成功响应：token + 用户完整信息。"""
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class AppealLoginResponse(BaseModel):
+    """封禁账号使用的受限申诉令牌；不得包含普通用户资料。"""
+    access_token: str
+    token_type: str = "bearer"
 
 
 class ReputationRankItemInternal(BaseModel):

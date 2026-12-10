@@ -198,7 +198,7 @@ async function proxy(
   }
 
   // 登录成功：把 access_token 写进 HttpOnly Cookie，响应体里不带出 token
-  if (route === "api/auth/login" && resp.ok) {
+  if ((route === "api/auth/login" || route === "api/auth/appeal-login") && resp.ok) {
     let parsed: { code?: number; data?: Partial<BackendLoginResult>; message?: string } | null = null;
     try {
       const text = new TextDecoder().decode(bytes);

@@ -59,8 +59,8 @@ def _load_principal(db: Session, user_id: int) -> UserPrincipal:
     )
 
 
-def _token_claims(token: str | None) -> tuple[int, int]:
-    """解析 Bearer token 的 sub 与 ver；未登录/签名无效/sub 非数字统一 401。"""
+def _token_claims(token: str | None) -> tuple[int, int, str | None]:
+    """解析 Bearer token 的 sub、ver 与 purpose；无效凭证统一 401。"""
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="未登录或登录已过期")
     payload = decode_access_token(token)
@@ -68,7 +68,10 @@ def _token_claims(token: str | None) -> tuple[int, int]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
     try:
         # sub 非数字的合法签名 token（伪造或历史错误签发）按无效凭证处理，不 500
-        return int(payload["sub"]), token_version_of(payload)
+        purpose = payload.get("purpose")
+        if purpose is not None and not isinstance(purpose, str):
+            raise ValueError("invalid purpose")
+        return int(payload["sub"]), token_version_of(payload), purpose
     except (TypeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效"
@@ -82,6 +85,12 @@ def _ensure_token_version(principal: UserPrincipal, version: int) -> UserPrincip
     return principal
 
 
+def _ensure_full_access(purpose: str | None) -> None:
+    """受限用途令牌不能调用普通业务接口。"""
+    if purpose is not None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="该凭证仅可用于申诉")
+
+
 def get_current_user(
     token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -90,7 +99,8 @@ def get_current_user(
 
     审查 P0-3：token_version 从数据库查询，不走缓存；多 worker 下强制下线立即生效。
     """
-    user_id, version = _token_claims(token)
+    user_id, version, purpose = _token_claims(token)
+    _ensure_full_access(purpose)
     principal = _load_principal(db, user_id)
     return _ensure_token_version(principal, version)
 
@@ -105,7 +115,8 @@ def get_current_user_fresh(
     当前账号仍有效；封禁或角色撤销必须立刻生效，不能等缓存 TTL。
     审查 P0-3 后与 get_current_user 行为一致（都不再走缓存），保留此入口供语义明确。
     """
-    user_id, version = _token_claims(token)
+    user_id, version, purpose = _token_claims(token)
+    _ensure_full_access(purpose)
     return _ensure_token_version(_load_principal(db, user_id), version)
 
 
@@ -119,13 +130,17 @@ def get_current_user_allow_banned(
     我希望提交申诉"）；身份仍以数据库真值校验（token 无效/用户不存在照常 401），
     仅放行状态字段，不放宽其他任何权限语义。
     """
-    user_id, version = _token_claims(token)
+    user_id, version, purpose = _token_claims(token)
+    if purpose not in {None, "appeal"}:
+        _ensure_full_access(purpose)
     try:
         user = db.get(User, user_id)
     except (TypeError, ValueError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在")
+    if purpose == "appeal" and user.status != "banned":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="申诉凭证已失效")
     return _ensure_token_version(
         UserPrincipal(
             id=user.id,

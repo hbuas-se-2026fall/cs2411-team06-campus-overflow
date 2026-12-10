@@ -54,6 +54,12 @@ class UserBannedError(DomainError):
     http_status = 403
 
 
+class AppealLoginDeniedError(DomainError):
+    """仅封禁账号可以申请申诉专用凭证。"""
+
+    http_status = 403
+
+
 class AdminBanDeniedError(DomainError):
     """不能封禁管理员账号。"""
 

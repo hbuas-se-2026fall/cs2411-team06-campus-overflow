@@ -32,11 +32,39 @@ const COMPONENTS: Components = {
   hr: () => <hr className="my-6 border-line" />,
 };
 
+const COMPACT_COMPONENTS: Components = {
+  ...COMPONENTS,
+  p: ({ children }) => <p className="my-1.5">{children}</p>,
+  h1: ({ children }) => <h1 className="mb-2 mt-4 text-[20px] font-semibold text-ink">{children}</h1>,
+  h2: ({ children }) => <h2 className="mb-1.5 mt-3.5 text-[18px] font-semibold text-ink">{children}</h2>,
+  h3: ({ children }) => <h3 className="mb-1.5 mt-3 text-[16px] font-semibold text-ink">{children}</h3>,
+  ul: ({ children }) => <ul className="my-2 list-disc space-y-0.5 pl-6">{children}</ul>,
+  ol: ({ children }) => <ol className="my-2 list-decimal space-y-0.5 pl-6">{children}</ol>,
+  blockquote: ({ children }) => (
+    <blockquote className="my-2 border-l-2 border-line pl-4 text-ink-muted">{children}</blockquote>
+  ),
+  pre: ({ children }) => (
+    <pre className="my-2 overflow-x-auto rounded-md border border-line bg-panel p-3 text-[13px] leading-relaxed [&_code]:bg-transparent [&_code]:px-0 [&_code]:py-0">
+      {children}
+    </pre>
+  ),
+  hr: () => <hr className="my-3 border-line" />,
+};
+
 // Markdown 正文渲染：阅读宽度 ≤720px、行高 1.75（约 72 字符）
-export function MarkdownView({ content, className = "" }: { content: string; className?: string }) {
+export function MarkdownView({
+  content,
+  className = "",
+  density = "default",
+}: {
+  content: string;
+  className?: string;
+  density?: "default" | "compact";
+}) {
+  const compact = density === "compact";
   return (
-    <div className={`max-w-[720px] text-[15px] leading-[1.75] text-ink ${className}`}>
-      <Markdown components={COMPONENTS}>{content}</Markdown>
+    <div className={`${compact ? "max-w-[960px] leading-[1.6]" : "max-w-[720px] leading-[1.75]"} text-[15px] text-ink ${className}`}>
+      <Markdown components={compact ? COMPACT_COMPONENTS : COMPONENTS}>{content}</Markdown>
     </div>
   );
 }
