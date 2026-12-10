@@ -343,6 +343,51 @@ describe("受控计划执行（PlanList）", () => {
     expect(result.stepResults.get("s2")).toMatchObject({ items: expect.any(Array) });
   });
 
+  it("低风险工具幻觉出 schema 外的多余键时剥离后继续执行，不让整轮 500", async () => {
+    // 真机复现：glm 给 searchKnowledge（strict schema）编造 keyword/courseId → 硬失败 500
+    const registry = createToolRegistry();
+    const strictTool: AgentTool = {
+      name: "strictSearch",
+      description: "strict schema 只读工具",
+      riskLevel: "low",
+      inputSchema: z.object({ query: z.string().min(1) }).strict(),
+      execute: vi.fn(async () => ({ hits: [{ chunk_id: "c1" }] })),
+    };
+    registry.registerTool(strictTool);
+    const plan = planWith([
+      { stepId: "s1", objective: "检索教材", toolName: "strictSearch",
+        args: { query: "链表", keyword: "链表", courseId: 1 } },
+    ]);
+
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(strictTool.execute).toHaveBeenCalledTimes(1);
+    expect(result.failures.size).toBe(0);
+    expect(result.stepResults.get("s1")).toMatchObject({ hits: [{ chunk_id: "c1" }] });
+  });
+
+  it("多余键与其他类型错误并存时不剥离，仍硬失败", async () => {
+    const registry = createToolRegistry();
+    const strictTool2: AgentTool = {
+      name: "strictSearch2",
+      description: "strict schema 只读工具",
+      riskLevel: "low",
+      inputSchema: z.object({ query: z.string() }).strict(),
+      execute: vi.fn(async () => ({})),
+    };
+    registry.registerTool(strictTool2);
+    const plan = planWith([
+      // query 类型非法（args 里存在该键）+ 多余键：不属于纯多余键场景，不剥离
+      { stepId: "s1", objective: "混合违规", toolName: "strictSearch2",
+        args: { query: 123, keyword: "y" } },
+    ]);
+
+    await expect(executePlan(plan, { registry, toolContext, input: {} }))
+      .rejects.toBeInstanceOf(PlanExecutionError);
+    expect(strictTool2.execute).not.toHaveBeenCalled();
+  });
+
   it("工具名带零宽字符时按净化后的名字匹配白名单，不再判成未知工具", async () => {
     const registry = createToolRegistry();
     const echo = makeEchoTool();
