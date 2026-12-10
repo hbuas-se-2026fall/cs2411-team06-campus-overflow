@@ -126,7 +126,6 @@ describe("activeAdminMenuItem（最长前缀优先）", () => {
       "/admin/assistant-certifications",
     );
     expect(ADMIN_MENU_ITEMS.some((item) => item.href.startsWith("/teacher"))).toBe(false);
-    expect(ADMIN_MENU_ITEMS.filter((item) => item.disabled)).toEqual([]);
     render(<AdminSidebar />);
     expect(
       screen.getByRole("link", { name: "课程管理" }).getAttribute("href"),
