@@ -86,6 +86,7 @@ describe("MePanel", () => {
     const nicknameInput = (await screen.findByLabelText("昵称")) as HTMLInputElement;
     expect(nicknameInput.value).toBe("小明");
     expect((screen.getByLabelText("简介") as HTMLTextAreaElement).value).toBe("操作系统在读");
+    expect(screen.queryByRole("button", { name: "上传头像" })).toBeNull();
     expect(await screen.findByText("当前声望")).toBeTruthy();
     // 36 同时出现在声望摘要与首行余额列，断言存在即可
     expect(screen.getAllByText("36").length).toBeGreaterThanOrEqual(1);
