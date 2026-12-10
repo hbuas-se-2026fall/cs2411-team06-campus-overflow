@@ -12,6 +12,7 @@ from app.core.principal_cache import invalidate_principal
 from app.core.security import create_access_token, hash_password, verify_password
 from app.modules.identity import domain, repository, throttle
 from app.modules.identity.schemas import (
+    AppealIdentityResponse,
     LoginResponse,
     RecentUserStatusEvent,
     ReputationRankItemInternal,
@@ -96,6 +97,16 @@ def get_governance_snapshot(db: Session, user_id: int, *, for_update: bool = Fal
 def get_me(db: Session, user_id: int) -> UserResponse:
     """获取当前登录用户完整信息（含邮箱）。"""
     return get_by_id(db, user_id)
+
+
+def get_appeal_identity(db: Session, user_id: int) -> AppealIdentityResponse:
+    """申诉专用身份视图：只返回申诉页展示所需字段，封禁不阻断救济入口。"""
+    user = get_by_id(db, user_id)
+    return AppealIdentityResponse(
+        status=user.status,
+        ban_reason=user.ban_reason,
+        banned_until=user.banned_until,
+    )
 
 
 def get_public(db: Session, user_id: int) -> UserPublicResponse:

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.permissions import get_current_user, require_roles
+from app.core.permissions import get_current_user, get_current_user_allow_banned, require_roles
 from app.core.response import ok
 from app.db.session import get_db
 from app.modules.identity import service
@@ -98,6 +98,16 @@ def get_me(
     """获取当前登录用户完整信息（含邮箱）。"""
     user = service.get_me(db, current_user.id)
     return ok(user.model_dump())
+
+
+@users_router.get("/me/appeal")
+def get_appeal_identity(
+    current_user=Depends(get_current_user_allow_banned),
+    db: Session = Depends(get_db),
+) -> dict:
+    """读取申诉页所需的最小身份信息；不赋予封禁用户普通接口权限。"""
+    identity = service.get_appeal_identity(db, current_user.id)
+    return ok(identity.model_dump())
 
 
 @users_router.patch("/me")

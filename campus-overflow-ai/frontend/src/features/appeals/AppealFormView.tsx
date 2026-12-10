@@ -10,7 +10,6 @@ import { useRouter } from "next/navigation";
 
 import { ApiError, apiFetch } from "@/api/client";
 import { Button, Card, EmptyState, LoadingSkeleton, Textarea, Toast } from "@/shared/components";
-import { useSessionStore } from "@/shared/stores/session-store";
 
 const REASON_MIN = 30;
 // 申诉接口（T-15 已开放）：网络/5xx 错误统一用此兜底文案
@@ -24,6 +23,12 @@ interface AppealEligibility {
   can_appeal: boolean;
   case_id: number | null;
   reason: "ok" | "pending" | "no_case";
+}
+
+interface AppealIdentity {
+  status: "active" | "banned";
+  ban_reason: string | null;
+  banned_until: string | null;
 }
 
 // 封禁到期时间（T-15-D）：后端 banned_until 为 ISO 串；展示到分钟即可
@@ -43,9 +48,9 @@ export function validateReason(value: string): string | null {
 
 export function AppealFormView() {
   const router = useRouter();
-  const me = useSessionStore((state) => state.me);
-  const sessionStatus = useSessionStore((state) => state.status);
-
+  const [identity, setIdentity] = useState<AppealIdentity | null>(null);
+  const [identityFailed, setIdentityFailed] = useState(false);
+  const [identityAttempt, setIdentityAttempt] = useState(0);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -56,7 +61,21 @@ export function AppealFormView() {
   const [eligibilityAttempt, setEligibilityAttempt] = useState(0);
 
   useEffect(() => {
-    if (sessionStatus !== "authed" || me === null) return;
+    let cancelled = false;
+    apiFetch<AppealIdentity>("/users/me/appeal")
+      .then((data) => {
+        if (!cancelled) setIdentity(data);
+      })
+      .catch(() => {
+        if (!cancelled) setIdentityFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [identityAttempt]);
+
+  useEffect(() => {
+    if (identity === null) return;
     let cancelled = false;
     apiFetch<AppealEligibility>("/appeals/eligibility")
       .then((data) => {
@@ -68,14 +87,20 @@ export function AppealFormView() {
     return () => {
       cancelled = true;
     };
-  }, [sessionStatus, me, eligibilityAttempt]);
+  }, [identity, eligibilityAttempt]);
 
-  if (sessionStatus === "loading") {
+  if (identity === null && !identityFailed) {
     return <LoadingSkeleton variant="detail" count={2} />;
   }
-  if (me === null) {
-    // middleware 已守卫登录，此分支为会话探测失败（401 等）的兜底
-    return <EmptyState title="登录状态已失效" description="请重新登录后再提交申诉。" />;
+  if (identity === null) {
+    return (
+      <div className="flex flex-col gap-3">
+        <EmptyState title="无法验证申诉身份" description="请确认登录凭证仍有效后重试。" />
+        <Button variant="ghost" onClick={() => { setIdentityFailed(false); setIdentityAttempt((value) => value + 1); }}>
+          重新加载
+        </Button>
+      </div>
+    );
   }
   if (eligibilityFailed) {
     return (
@@ -112,6 +137,7 @@ export function AppealFormView() {
     const isPending = eligibility.reason === "pending";
     return (
       <div className="flex flex-col gap-3">
+        {successToast ? <Toast tone="success" message={successToast} onClose={() => setSuccessToast(null)} /> : null}
         <EmptyState
           title={isPending ? "你已有待处理的申诉" : "当前没有可申诉的处置记录"}
           description={
@@ -133,7 +159,8 @@ export function AppealFormView() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     // 双保险：按钮 loading 之外再拦一次，防止连点/回车重复提交
-    if (isSubmitting) return;
+    if (isSubmitting || identity === null) return;
+    const currentIdentity = identity;
     const nextReasonError = validateReason(reason);
     setReasonError(nextReasonError);
     setSubmitError(null);
@@ -147,7 +174,11 @@ export function AppealFormView() {
         body: JSON.stringify({ reason: reason.trim() }),
       });
       setSuccessToast("已提交，结果将在通知中告知");
-      window.setTimeout(() => router.push("/notifications"), REDIRECT_DELAY_MS);
+      if (currentIdentity.status === "banned") {
+        setEligibility({ can_appeal: false, case_id: eligibility?.case_id ?? null, reason: "pending" });
+      } else {
+        window.setTimeout(() => router.push("/notifications"), REDIRECT_DELAY_MS);
+      }
     } catch (caught) {
       // 失败不清空输入：用户可修改后重试
       if (caught instanceof ApiError && caught.code !== 404 && caught.code < 500) {
@@ -166,7 +197,7 @@ export function AppealFormView() {
         <Toast tone="success" message={successToast} onClose={() => setSuccessToast(null)} />
       ) : null}
 
-      {me.status === "banned" ? (
+      {identity.status === "banned" ? (
         <Card>
           <dl className="flex flex-col gap-2 text-[14px]">
             <div className="flex gap-2">
@@ -175,15 +206,15 @@ export function AppealFormView() {
             </div>
             <div className="flex gap-2">
               <dt className="shrink-0 text-ink-subtle">封禁原因</dt>
-              <dd className="text-ink">{me.ban_reason ?? "未记录封禁原因"}</dd>
+              <dd className="text-ink">{identity.ban_reason ?? "未记录封禁原因"}</dd>
             </div>
-            {me.banned_until !== undefined ? (
+            {identity.banned_until !== undefined ? (
               <div className="flex gap-2">
                 <dt className="shrink-0 text-ink-subtle">
-                  {me.banned_until ? "封禁至" : "封禁期限"}
+                  {identity.banned_until ? "封禁至" : "封禁期限"}
                 </dt>
                 <dd className="text-ink">
-                  {me.banned_until ? formatDeadline(me.banned_until) : "永久封禁"}
+                  {identity.banned_until ? formatDeadline(identity.banned_until) : "永久封禁"}
                 </dd>
               </div>
             ) : null}

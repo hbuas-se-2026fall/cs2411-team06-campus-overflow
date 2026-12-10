@@ -16,7 +16,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminTopbar />
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6">{children}</main>
       </div>
     </div>
   );

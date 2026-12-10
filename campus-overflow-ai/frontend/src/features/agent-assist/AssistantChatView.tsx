@@ -119,10 +119,10 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
 
   return (
     <div className={isAdmin
-      ? "grid w-full gap-4 xl:grid-cols-[220px_minmax(0,1fr)_280px]"
-      : "mx-auto flex w-full max-w-[860px] flex-col gap-4 px-4 py-6 sm:px-8"}>
+      ? "grid w-full gap-4 2xl:grid-cols-[220px_minmax(0,1fr)_280px]"
+      : "mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-4 py-6 sm:px-8"}>
       {isAdmin ? (
-        <aside aria-label="会话列表" className="order-2 rounded-lg border border-line bg-canvas p-3 xl:order-1">
+        <aside aria-label="会话列表" className="order-2 rounded-lg border border-line bg-canvas p-3 2xl:order-1">
           <h2 className="mb-3 text-[15px] font-semibold text-ink">会话列表</h2>
           {sessionControls}
           <p className="mt-3 text-[12px] text-ink-subtle">会话与个人记忆保存在服务器私人目录，和中台会话隔离。</p>
@@ -130,7 +130,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         </aside>
       ) : null}
 
-      <section className={`${isAdmin ? "order-1 xl:order-2 " : ""}flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-canvas p-4`}>
+      <section className={`${isAdmin ? "order-1 2xl:order-2 " : ""}flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-canvas p-4`}>
         <div>
           <h1 className="text-[22px] font-semibold text-ink">
             {isAdmin ? "治理助手" : role === "teacher" ? "教学助手" : "AI 课程助手"}
@@ -156,7 +156,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         <ol
           ref={listRef}
           aria-label="对话记录"
-          className="flex max-h-[52vh] min-h-[220px] flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-panel p-4"
+          className={`flex h-[62vh] min-h-[220px] flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-panel p-4 ${isAdmin ? "min-h-[320px] max-h-[calc(100vh-360px)]" : "max-h-[62vh]"}`}
         >
           {messages.length === 0 ? (
             <li className="text-[13px] text-ink-subtle">
@@ -165,14 +165,14 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           ) : messages.map((message, index) => (
             <li
               key={index}
-              className={`max-w-[85%] whitespace-pre-wrap rounded-md px-3 py-2 text-[13px] ${
+              className={`max-w-[85%] rounded-md px-3 py-2 text-[13px] ${message.role === "user" ? "whitespace-pre-wrap" : "whitespace-normal"} ${
                 message.role === "user"
                   ? "self-end bg-brand/10 text-ink"
                   : "self-start border border-line-subtle bg-canvas text-ink"
               }`}
             >
               {message.text === "" && message.role === "assistant" && sending ? "正在输入…"
-                : message.role === "assistant" ? <MarkdownView content={message.text} /> : message.text}
+                : message.role === "assistant" ? <MarkdownView content={message.text} density="compact" /> : message.text}
             </li>
           ))}
         </ol>
@@ -196,9 +196,9 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
               }
             }}
             placeholder={isAdmin ? "输入治理问题，或将右侧工单拖到这里（Enter 发送）" : "输入课程问题（Enter 发送，Shift+Enter 换行）"}
-            rows={2}
+            rows={3}
             aria-label="消息输入"
-            className="flex-1 resize-none rounded border border-line px-3 py-2 text-[13px]"
+            className="min-h-20 flex-1 resize-y rounded border border-line px-3 py-2 text-[13px]"
             disabled={sending}
             onDragOver={(event) => {
               if (event.dataTransfer.types.includes("text/plain")) event.preventDefault();
