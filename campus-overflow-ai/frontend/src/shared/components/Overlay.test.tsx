@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -185,5 +186,55 @@ describe("Drawer", () => {
       </Drawer>,
     );
     expect(screen.getByRole("button", { name: "确认封禁" })).toBeTruthy();
+  });
+});
+
+// 回归：弹窗内受控输入逐字重渲染时，焦点不得被抢回面板（否则输入框打不进字）
+describe("焦点回归（浮层内受控输入）", () => {
+  function ControlledModal() {
+    const [value, setValue] = useState("");
+    return (
+      <Modal open title="审核意见" onClose={() => {}}>
+        <textarea
+          aria-label="审核意见"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </Modal>
+    );
+  }
+
+  function ControlledDrawer() {
+    const [value, setValue] = useState("");
+    return (
+      <Drawer open title="封禁说明" onClose={() => {}}>
+        <textarea
+          aria-label="封禁说明"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </Drawer>
+    );
+  }
+
+  it("Modal：逐字输入焦点不被抢回面板", () => {
+    render(<ControlledModal />);
+    const input = screen.getByRole("textbox", { name: "审核意见" }) as HTMLTextAreaElement;
+    input.focus();
+    fireEvent.change(input, { target: { value: "同" } });
+    fireEvent.change(input, { target: { value: "同意" } });
+    fireEvent.change(input, { target: { value: "同意认证" } });
+    expect(input.value).toBe("同意认证");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("Drawer：逐字输入焦点不被抢回面板", () => {
+    render(<ControlledDrawer />);
+    const input = screen.getByRole("textbox", { name: "封禁说明" }) as HTMLTextAreaElement;
+    input.focus();
+    fireEvent.change(input, { target: { value: "广告" } });
+    fireEvent.change(input, { target: { value: "广告刷屏" } });
+    expect(input.value).toBe("广告刷屏");
+    expect(document.activeElement).toBe(input);
   });
 });

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { TeacherBackLink } from "./TeacherBackLink";
+import { TeacherTopTabs } from "./TeacherTopTabs";
 import { TeacherUserInfo } from "./TeacherUserInfo";
 import { LogoutButton } from "./LogoutButton";
 
@@ -24,8 +24,7 @@ export function TeacherShell({
         <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-4 px-6">
           <div className="flex min-w-0 items-center gap-3">
             <TeacherBackLink />
-            <h1 className="truncate text-[15px] font-semibold text-ink">教师端</h1>
-            <Link href="/teacher/assistant" className="co-focusable rounded px-2 py-1 text-sm text-ink-muted">教学助手</Link>
+            <TeacherTopTabs />
           </div>
           <div className="flex items-center gap-3">
             <TeacherUserInfo />
