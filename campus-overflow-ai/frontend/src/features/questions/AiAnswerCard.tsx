@@ -17,6 +17,21 @@ type LoadStatus = "loading" | "ready" | "error" | "none";
 const POLL_INTERVAL_MS = 10_000;
 const MAX_POLLS = 48; // generating 轮询上限约 8 分钟（glm-5.3 全链路常超 3 分钟）
 
+// 纯读取：不触碰组件状态，供挂载 effect 与交互回调复用，避免 effect 内同步 setState
+async function readAiAnswer(
+  questionId: number,
+): Promise<{ view: AiAnswerView | null; status: LoadStatus }> {
+  try {
+    return { view: await fetchAiAnswer(questionId), status: "ready" };
+  } catch (caught) {
+    // 404：问题已删除/不可见时隐藏卡片（历史问题首次访问后端会懒生成占位）
+    if (caught instanceof ApiError && caught.code === 404) {
+      return { view: null, status: "none" };
+    }
+    return { view: null, status: "error" };
+  }
+}
+
 export function AiAnswerCard({
   questionId,
   canAccept = false,
@@ -39,26 +54,24 @@ export function AiAnswerCard({
   const pollsRef = useRef(0);
 
   const load = useCallback(async () => {
-    try {
-      const data = await fetchAiAnswer(questionId);
-      setView(data);
-      setStatus("ready");
-      return data;
-    } catch (caught) {
-      // 404：问题已删除/不可见时隐藏卡片（历史问题首次访问后端会懒生成占位，正常拿到 generating/ready/failed）
-      if (caught instanceof ApiError && caught.code === 404) {
-        setStatus("none");
-        return null;
-      }
-      setStatus("error");
-      return null;
-    }
+    const result = await readAiAnswer(questionId);
+    setView(result.view);
+    setStatus(result.status);
+    return result.view;
   }, [questionId]);
 
   useEffect(() => {
     pollsRef.current = 0;
-    void load();
-  }, [load]);
+    let active = true;
+    void readAiAnswer(questionId).then((result) => {
+      if (!active) return;
+      setView(result.view);
+      setStatus(result.status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [questionId]);
 
   // 生成中轮询；成功/失败即停
   useEffect(() => {

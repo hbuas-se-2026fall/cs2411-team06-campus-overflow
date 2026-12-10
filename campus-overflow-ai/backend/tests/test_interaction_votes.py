@@ -425,6 +425,7 @@ def test_composition_qa_participants_flush_only(client, db_session, monkeypatch)
         "answer_id": ctx["answer_id"],
         "author_id": db_session.query(User.id).filter(User.username == "u_CP1").scalar(),
         "course_id": ctx["course_id"],
+        "is_ai": False,
     }
     assert db_session.query(ReputationLog).count() == 0
     db_session.rollback()

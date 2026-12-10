@@ -20,7 +20,8 @@ def test_sec03_reconciles_legacy_course01_database(
 
     config = Config("alembic.ini")
     heads = ScriptDirectory.from_config(config).get_heads()
-    assert heads == ["sec03_legacy_head"]
+    # ai01_ai_answer 与 sec03_legacy_head 由 sec04_merge_heads 合并为单一 head
+    assert heads == ["sec04_merge_heads"]
     assert all(len(revision) <= 32 for revision in heads)
     command.stamp(config, "course01_status")
     command.upgrade(config, "sec03_legacy_head")

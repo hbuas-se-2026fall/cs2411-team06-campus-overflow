@@ -105,7 +105,7 @@ export function CommentList({
     return () => {
       cancelled = true;
     };
-  }, [targetType, targetId, page, reloadToken]);
+  }, [targetType, targetId, page, reloadToken, waitingAiReply]);
 
   // 追问线程：等待 AI 续答期间自动刷新，超时放弃等待（可手动刷新）
   useEffect(() => {
@@ -130,17 +130,18 @@ export function CommentList({
     }
     setPending(true);
     setError(null);
+    let createdAt: string | null = null;
     try {
       if (targetType === "question") {
-        await createQuestionComment(targetId, {
+        createdAt = (await createQuestionComment(targetId, {
           body: text.trim(),
           ...(parentId ? { parent_id: parentId } : {}),
-        });
+        })).created_at;
       } else {
-        await createAnswerComment(targetId, {
+        createdAt = (await createAnswerComment(targetId, {
           body: text.trim(),
           ...(parentId ? { parent_id: parentId } : {}),
-        });
+        })).created_at;
       }
       if (parentId) {
         setReplyBody("");
@@ -153,8 +154,8 @@ export function CommentList({
         else setPage(createdPage);
       }
       if (variant === "followup") {
-        // 提问即追问：等 AI 自动续答
-        postedAtRef.current = Date.now();
+        // 提问即追问：等 AI 自动续答；以服务端创建时间判断后续回复是否属于本轮
+        postedAtRef.current = createdAt ? new Date(createdAt).getTime() : 0;
         aiReplyPollsRef.current = 0;
         setWaitingAiReply(true);
       }
