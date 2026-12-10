@@ -3,7 +3,7 @@
 // AI 回答卡片（需求语义：提问即自动 RAG 生成，固定在回答框上方，独立卡片仅供参考）。
 // 默认收起可展开查看完整回答与引用来源；「追问」按钮展开评论线程——
 // 该线程里的提问即追问，AI 会自动续答（回复落为二级回复）。
-// 不计入回答数、不可采纳、不可投票。
+// 不计入回答数、不可投票；生成完成后提问者可采纳为解决方案（问题状态迁移为已解决）。
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/api/client";
@@ -17,12 +17,25 @@ type LoadStatus = "loading" | "ready" | "error" | "none";
 const POLL_INTERVAL_MS = 10_000;
 const MAX_POLLS = 48; // generating 轮询上限约 8 分钟（glm-5.3 全链路常超 3 分钟）
 
-export function AiAnswerCard({ questionId }: { questionId: number }) {
+export function AiAnswerCard({
+  questionId,
+  canAccept = false,
+  acceptedAnswerId = null,
+  onAccept,
+}: {
+  questionId: number;
+  /** 提问者且问题尚未采纳任何回答时可见采纳按钮 */
+  canAccept?: boolean;
+  /** 问题当前被采纳回答的 id；与 AI 回答 id 相等即 AI 回答已被采纳 */
+  acceptedAnswerId?: number | null;
+  onAccept?: (answerId: number) => void;
+}) {
   const [view, setView] = useState<AiAnswerView | null>(null);
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [expanded, setExpanded] = useState(false);
   const [threadOpen, setThreadOpen] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   const pollsRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -85,6 +98,9 @@ export function AiAnswerCard({ questionId }: { questionId: number }) {
 
   const generating = status === "ready" && view?.status === "generating";
   const failed = status === "ready" && view?.status === "failed";
+  const answerReady = status === "ready" && view !== null && view.status === "ready";
+  const isAccepted = answerReady && view !== null && view.answer_id === acceptedAnswerId;
+  const canAcceptNow = answerReady && canAccept && !isAccepted && onAccept !== undefined;
 
   return (
     <section
@@ -96,7 +112,12 @@ export function AiAnswerCard({ questionId }: { questionId: number }) {
         <span className="rounded-full border border-brand-line bg-canvas px-2 py-0.5 text-[11px] text-brand-strong">
           AI 辅助参考
         </span>
-        <span className="text-[12px] text-ink-subtle">提问后自动生成 · 不计入回答数 · 不可采纳</span>
+        {isAccepted ? (
+          <span className="rounded-full border border-success/40 bg-success-soft px-2 py-0.5 text-[11px] text-success-ink">
+            已采纳为解决方案
+          </span>
+        ) : null}
+        <span className="text-[12px] text-ink-subtle">提问后自动生成 · 不计入回答数</span>
       </div>
 
       {status === "loading" ? (
@@ -170,6 +191,23 @@ export function AiAnswerCard({ questionId }: { questionId: number }) {
               {threadOpen ? "收起追问" : "追问"}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => void handleCopy()}>复制</Button>
+            {canAcceptNow && view !== null ? (
+              <Button
+                size="sm"
+                disabled={accepting}
+                aria-label="采纳 AI 回答为解决方案"
+                onClick={() => {
+                  setAccepting(true);
+                  try {
+                    onAccept?.(view.answer_id);
+                  } finally {
+                    setAccepting(false);
+                  }
+                }}
+              >
+                {accepting ? "采纳中…" : "采纳为解决方案"}
+              </Button>
+            ) : null}
             <Button variant="ghost" size="sm" disabled={retrying} onClick={() => void handleRetry()}>
               {retrying ? "提交中…" : "重新生成"}
             </Button>

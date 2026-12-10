@@ -47,7 +47,7 @@ describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
 
     await waitFor(() => expect(screen.getByText("AI 辅助参考")).toBeTruthy());
     expect(screen.getByText("AI 回答")).toBeTruthy();
-    // 不计入回答数、不可采纳的定位提示
+    // 不计入回答数的定位提示
     expect(screen.getByText(/不计入回答数/)).toBeTruthy();
     fireEvent.click(screen.getByText("展开查看"));
     expect(screen.getByText(/顺序表适合随机访问/)).toBeTruthy();
@@ -101,5 +101,31 @@ describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
     mocks.fetchAiAnswer.mockRejectedValue(new ApiError(404, "not found"));
     const { container } = render(<AiAnswerCard questionId={3} />);
     await waitFor(() => expect(container.querySelector("section")).toBeNull());
+  });
+
+  it("采纳：提问者可见「采纳为解决方案」，点击回传 AI 回答 id", async () => {
+    const onAccept = vi.fn();
+    mocks.fetchAiAnswer.mockResolvedValue(READY_VIEW);
+    render(<AiAnswerCard questionId={3} canAccept onAccept={onAccept} />);
+
+    const button = await screen.findByRole("button", { name: "采纳 AI 回答为解决方案" });
+    expect(screen.getByText("采纳为解决方案")).toBeTruthy();
+    fireEvent.click(button);
+    expect(onAccept).toHaveBeenCalledWith(7);
+  });
+
+  it("已采纳：AI 回答 id 与 acceptedAnswerId 相等时显示徽标且无采纳按钮", async () => {
+    mocks.fetchAiAnswer.mockResolvedValue(READY_VIEW);
+    render(<AiAnswerCard questionId={3} canAccept acceptedAnswerId={7} onAccept={vi.fn()} />);
+
+    await screen.findByText("已采纳为解决方案");
+    expect(screen.queryByRole("button", { name: "采纳 AI 回答为解决方案" })).toBeNull();
+  });
+
+  it("非提问者或问题已解决时：不出现采纳按钮", async () => {
+    mocks.fetchAiAnswer.mockResolvedValue(READY_VIEW);
+    render(<AiAnswerCard questionId={3} />);
+    await screen.findByText("追问");
+    expect(screen.queryByRole("button", { name: "采纳 AI 回答为解决方案" })).toBeNull();
   });
 });

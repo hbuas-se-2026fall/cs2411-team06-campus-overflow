@@ -436,15 +436,15 @@ def prepare_answer_acceptance(
         raise domain.AnswerNotFoundError()
     if question is None or not domain.is_visible(question.deleted_at, question.is_hidden):
         raise domain.QuestionNotFoundError()
-    if answer.is_ai:
-        # AI 回答仅供参考（独立卡片）：不可采纳
-        raise domain.AcceptDeniedError("AI 回答仅供参考，不可采纳")
+    if answer.is_ai and (answer.ai_status != "ready" or not answer.body):
+        # AI 回答生成中/失败不可采纳；ready 后允许提问者采纳为解决方案
+        raise domain.AcceptDeniedError("AI 回答尚未生成完成，暂不可采纳")
     domain.ensure_can_accept(question.author_id, user_id)
     domain.ensure_not_accepted(question.accepted_answer_id)
     repository.accept_answer(db, question.id, answer.id)
     return AcceptedAnswerData(
         question_id=question.id, answer_id=answer.id, author_id=answer.author_id,
-        course_id=question.course_id
+        course_id=question.course_id, is_ai=answer.is_ai
     )
 
 

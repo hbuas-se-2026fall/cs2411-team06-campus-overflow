@@ -614,3 +614,80 @@ def test_ai_answer_retry_from_failed(
         f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
     ).json()["data"]
     assert view["status"] == "generating"
+
+
+# ---------- AI 回答采纳（ready 后可被提问者采纳为解决方案）----------
+
+
+def _ai_row(db: Session, question_id: int):
+    from app.modules.qa.models import Answer
+
+    return (
+        db.query(Answer)
+        .filter(Answer.question_id == question_id, Answer.is_ai.is_(True))
+        .one()
+    )
+
+
+def test_ai_answer_can_be_accepted_when_ready(
+    client: TestClient, db_session: Session
+) -> None:
+    """AI 回答 ready 后：提问者可采纳，问题迁移 resolved，且不计入回答数、无声望通知副作用。"""
+    from app.modules.interaction.models import Notification, ReputationLog
+
+    ctx = _setup_question(client, db_session, "AIA10")
+    ai = _ai_row(db_session, ctx["question_id"])
+    ai.ai_status = "ready"
+    ai.body = "AI 生成的参考解答。"
+    db_session.commit()
+
+    resp = _accept(client, ctx["asker_token"], ai.id)
+    assert resp.status_code == 200
+    detail = client.get(
+        f"/api/questions/{ctx['question_id']}", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert detail["accepted_answer_id"] == ai.id
+    assert detail["status"] == "resolved"
+    # AI 回答不进回答列表：采纳后回答列表仍为空
+    answers = client.get(
+        f"/api/questions/{ctx['question_id']}/answers", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert answers["total"] == 0
+    # 系统AI账号不记声望、不发通知
+    assert db_session.query(ReputationLog).filter_by(user_id=ai.author_id).count() == 0
+    assert db_session.query(Notification).filter_by(recipient_id=ai.author_id).count() == 0
+
+
+def test_ai_answer_accept_denied_before_ready(
+    client: TestClient, db_session: Session
+) -> None:
+    """生成中/失败的 AI 回答不可采纳（403）。"""
+    ctx = _setup_question(client, db_session, "AIA11")
+    ai = _ai_row(db_session, ctx["question_id"])
+    assert ai.ai_status == "generating"
+
+    resp = _accept(client, ctx["asker_token"], ai.id)
+    assert resp.status_code == 403
+    detail = client.get(
+        f"/api/questions/{ctx['question_id']}", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert detail["accepted_answer_id"] is None
+
+
+def test_ai_answer_accept_requires_asker(
+    client: TestClient, db_session: Session
+) -> None:
+    """非提问者不可采纳 AI 回答（403）；提问者采纳后他人重复采纳仍 403。"""
+    ctx = _setup_question(client, db_session, "AIA12")
+    ai = _ai_row(db_session, ctx["question_id"])
+    ai.ai_status = "ready"
+    ai.body = "AI 生成的参考解答。"
+    db_session.commit()
+
+    denied = _accept(client, ctx["answerer_token"], ai.id)
+    assert denied.status_code == 403
+
+    resp = _accept(client, ctx["asker_token"], ai.id)
+    assert resp.status_code == 200
+    again = _accept(client, ctx["answerer_token"], ai.id)
+    assert again.status_code == 403

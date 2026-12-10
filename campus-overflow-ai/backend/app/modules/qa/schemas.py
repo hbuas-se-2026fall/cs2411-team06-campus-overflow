@@ -106,6 +106,8 @@ class AcceptedAnswerData(BaseModel):
     answer_id: int
     author_id: int
     course_id: int | None
+    # AI 回答被采纳时为 True：interaction 侧据此跳过声望与通知（作者为系统 AI 账号）
+    is_ai: bool = False
 
 
 class PublicContentCounts(BaseModel):

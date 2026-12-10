@@ -405,7 +405,12 @@ export function QuestionDetailView({
             ) : null}
 
             {currentUser ? (
-              <AiAnswerCard questionId={detail.id} />
+              <AiAnswerCard
+                questionId={detail.id}
+                canAccept={isAsker && detail.accepted_answer_id === null}
+                acceptedAnswerId={detail.accepted_answer_id}
+                onAccept={(id) => void handleAccept(id)}
+              />
             ) : null}
 
             <AnswerForm onSubmit={handleCreateAnswer} />
