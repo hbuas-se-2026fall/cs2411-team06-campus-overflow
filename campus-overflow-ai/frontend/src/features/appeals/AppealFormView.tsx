@@ -120,12 +120,12 @@ export function AppealFormView() {
           >
             重新加载
           </Button>
-          <Link
+          {identity.status === "active" ? <Link
             href="/"
             className="co-focusable text-[13px] text-ink-muted underline-offset-2 transition-colors duration-150 ease-standard hover:text-ink hover:underline"
           >
             返回首页
-          </Link>
+          </Link> : null}
         </div>
       </div>
     );
@@ -146,12 +146,12 @@ export function AppealFormView() {
               : "只有存在已执行的处置工单时才能发起申诉。"
           }
         />
-        <Link
+        {identity.status === "active" ? <Link
           href="/"
           className="co-focusable self-start text-[13px] text-ink-muted underline-offset-2 transition-colors duration-150 ease-standard hover:text-ink hover:underline"
         >
           返回首页
-        </Link>
+        </Link> : null}
       </div>
     );
   }
@@ -253,9 +253,9 @@ export function AppealFormView() {
         ) : null}
 
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => router.back()} disabled={isSubmitting}>
+          {identity.status === "active" ? <Button variant="ghost" onClick={() => router.back()} disabled={isSubmitting}>
             取消
-          </Button>
+          </Button> : null}
           <Button type="submit" isLoading={isSubmitting}>
             {isSubmitting ? "提交中…" : "提交申诉"}
           </Button>
