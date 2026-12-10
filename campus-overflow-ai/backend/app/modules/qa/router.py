@@ -75,11 +75,24 @@ def publish_question(
 @qa_router.get("/{question_id}/ai-answer")
 def get_ai_answer(
     question_id: int,
+    request: Request,
+    background: BackgroundTasks,
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """AI 回答卡片（独立于回答列表：不计入回答数、不可采纳/投票）。"""
-    return ok(service.get_ai_answer_view(db, question_id))
+    """AI 回答卡片（独立于回答列表：不计入回答数、不可采纳/投票）。
+
+    历史问题无 AI 行时首次访问自动补建占位并触发后台生成（懒生成）；
+    补建后的轮询只读不重复触发，重新生成走 /ai-answer/retry。
+    """
+    view, created = service.get_ai_answer_view(db, question_id)
+    if created:
+        background.add_task(
+            ai_answer.generate_for_question,
+            question_id,
+            request.headers.get("authorization", ""),
+        )
+    return ok(view)
 
 
 @qa_router.post("/{question_id}/ai-answer/retry")

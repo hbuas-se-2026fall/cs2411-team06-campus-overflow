@@ -454,12 +454,21 @@ def is_ai_answer(db: Session, answer_id: int) -> bool:
     return bool(answer is not None and answer.is_ai)
 
 
-def get_ai_answer_view(db: Session, question_id: int) -> dict:
-    """AI 回答卡片数据：独立于回答列表（不计入回答数、不可采纳/投票）。"""
+def get_ai_answer_view(db: Session, question_id: int) -> tuple[dict, bool]:
+    """AI 回答卡片数据：独立于回答列表（不计入回答数、不可采纳/投票）。
+
+    历史问题（AI 功能上线前创建、无 AI 行）首次访问自动补建占位行（generating），
+    返回 created=True 由路由触发后台生成；已有行直接返回，轮询不会重复触发。
+    """
     question = _ensure_question_visible(db, question_id)
     ai = repository.get_ai_answer_by_question(db, question_id)
+    created = False
     if ai is None:
-        raise domain.AnswerNotFoundError()
+        from app.modules.qa.ai_answer import ensure_ai_user
+
+        ai = repository.create_ai_answer(db, question_id, ensure_ai_user(db))
+        db.commit()
+        created = True
     return {
         "answer_id": ai.id,
         "question_id": question.id,
@@ -468,7 +477,7 @@ def get_ai_answer_view(db: Session, question_id: int) -> dict:
         "sources": ai.ai_sources or [],
         "note": ai.ai_note,
         "created_at": ai.created_at.isoformat(),
-    }
+    }, created
 
 
 def mark_ai_answer_generating(

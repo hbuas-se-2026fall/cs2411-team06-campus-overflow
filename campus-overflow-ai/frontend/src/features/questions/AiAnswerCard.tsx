@@ -32,7 +32,7 @@ export function AiAnswerCard({ questionId }: { questionId: number }) {
       setStatus("ready");
       return data;
     } catch (caught) {
-      // 404：历史问题没有 AI 回答行，直接不展示卡片
+      // 404：问题已删除/不可见时隐藏卡片（历史问题首次访问后端会懒生成占位，正常拿到 generating/ready/failed）
       if (caught instanceof ApiError && caught.code === 404) {
         setStatus("none");
         return null;

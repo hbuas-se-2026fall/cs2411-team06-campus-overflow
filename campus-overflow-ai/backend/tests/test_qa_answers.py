@@ -518,3 +518,99 @@ def test_answer_ops_blocked_when_parent_question_deleted(
     assert client.delete(
         f"/api/answers/{answer_id}", headers=_auth(ctx["answerer_token"])
     ).status_code == 200
+
+
+# ---------- AI 回答（独立卡片；历史问题懒生成）----------
+
+
+def test_ai_answer_lazy_generates_for_legacy_question(
+    client: TestClient, db_session: Session
+) -> None:
+    """历史问题（AI 功能上线前创建、无 AI 行）首次访问自动补建占位并触发生成。"""
+    from app.modules.qa.models import Answer
+
+    ctx = _setup_question(client, db_session, "AIA01")
+    # 模拟历史问题：删掉提问时同事务随建的 AI 占位行
+    db_session.query(Answer).filter(
+        Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True)
+    ).delete()
+    db_session.commit()
+    resp = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["status"] == "generating"
+    assert data["question_id"] == ctx["question_id"]
+    row = (
+        db_session.query(Answer)
+        .filter(Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True))
+        .one()
+    )
+    assert row.ai_status == "generating"
+    assert row.id == data["answer_id"]
+
+
+def test_ai_answer_polling_does_not_retrigger_generation(
+    client: TestClient, db_session: Session, monkeypatch
+) -> None:
+    """懒生成只补触发一次：前端 generating 态轮询 GET 不得反复触发生成。"""
+    from app.modules.qa import ai_answer as ai_answer_module
+    from app.modules.qa.models import Answer
+
+    calls: list[int] = []
+
+    async def _spy(question_id: int, _token: str) -> None:
+        calls.append(question_id)
+
+    monkeypatch.setattr(ai_answer_module, "generate_for_question", _spy)
+    ctx = _setup_question(client, db_session, "AIA02")
+    # 提问时占位行已随建并触发过一次生成
+    assert calls == [ctx["question_id"]]
+    db_session.query(Answer).filter(
+        Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True)
+    ).delete()
+    db_session.commit()
+    first = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    # 懒生成补触发恰好一次
+    assert calls == [ctx["question_id"], ctx["question_id"]]
+    second = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    # 轮询只读，不再触发
+    assert calls == [ctx["question_id"], ctx["question_id"]]
+    assert second["answer_id"] == first["answer_id"]
+
+
+def test_ai_answer_retry_from_failed(
+    client: TestClient, db_session: Session
+) -> None:
+    """失败态由提问者点「重新生成」回到 generating；非提问者/教师 403。"""
+    from app.modules.qa.models import Answer
+
+    ctx = _setup_question(client, db_session, "AIA03")
+    ai_row = (
+        db_session.query(Answer)
+        .filter(Answer.question_id == ctx["question_id"], Answer.is_ai.is_(True))
+        .one()
+    )
+    ai_row.ai_status = "failed"
+    ai_row.ai_note = "AI 回答生成失败，请重试"
+    db_session.commit()
+    denied = client.post(
+        f"/api/questions/{ctx['question_id']}/ai-answer/retry",
+        headers=_auth(ctx["answerer_token"]),
+    )
+    assert denied.status_code == 403
+    resp = client.post(
+        f"/api/questions/{ctx['question_id']}/ai-answer/retry",
+        headers=_auth(ctx["asker_token"]),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["status"] == "generating"
+    view = client.get(
+        f"/api/questions/{ctx['question_id']}/ai-answer", headers=_auth(ctx["asker_token"])
+    ).json()["data"]
+    assert view["status"] == "generating"
