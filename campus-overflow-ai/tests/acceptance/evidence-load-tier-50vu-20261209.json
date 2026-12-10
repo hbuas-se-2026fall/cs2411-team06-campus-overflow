@@ -1,0 +1,959 @@
+{
+  "phase": "steady",
+  "concurrency": 50,
+  "planned_seconds": 600,
+  "actual_seconds": 600.29,
+  "requests": 88076,
+  "successful": 87859,
+  "error_count": 217,
+  "success_rate_percent": 99.7536,
+  "statuses": {
+    "200": 87859,
+    "403": 217
+  },
+  "p50_ms": 71.72,
+  "p95_ms": 123.52,
+  "p99_ms": 181.06,
+  "max_ms": 1853.49,
+  "rps": 146.79,
+  "write_count": 133,
+  "write_ids": [
+    {
+      "id": 3333,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-10-250-1edd0e6a"
+    },
+    {
+      "id": 3334,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-2-250-84dfa814"
+    },
+    {
+      "id": 3335,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-48-250-bcab8bc1"
+    },
+    {
+      "id": 3336,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-24-250-a8cce2e6"
+    },
+    {
+      "id": 3337,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-8-250-dc6bc3b0"
+    },
+    {
+      "id": 3338,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-35-250-87fd61db"
+    },
+    {
+      "id": 3339,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-11-250-55f7b130"
+    },
+    {
+      "id": 3341,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-26-250-46a9f786"
+    },
+    {
+      "id": 3340,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-40-250-71b31fb8"
+    },
+    {
+      "id": 3342,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-34-250-5ab27ad4"
+    },
+    {
+      "id": 3343,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-3-250-1d58af71"
+    },
+    {
+      "id": 3344,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-18-250-1d763384"
+    },
+    {
+      "id": 3345,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-16-250-940f8777"
+    },
+    {
+      "id": 3346,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-27-250-f8fae39c"
+    },
+    {
+      "id": 3347,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-42-250-137d7b92"
+    },
+    {
+      "id": 3348,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-43-250-cdea1af6"
+    },
+    {
+      "id": 3349,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-32-250-2fbb682d"
+    },
+    {
+      "id": 3350,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-250-a857b3a5"
+    },
+    {
+      "id": 3351,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-19-250-d86d8f68"
+    },
+    {
+      "id": 3352,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-10-500-dd380c06"
+    },
+    {
+      "id": 3353,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-2-500-e3c7f731"
+    },
+    {
+      "id": 3354,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-24-500-7030b902"
+    },
+    {
+      "id": 3355,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-48-500-d79ab07b"
+    },
+    {
+      "id": 3356,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-8-500-74ef3a7b"
+    },
+    {
+      "id": 3357,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-11-500-d9ce2b23"
+    },
+    {
+      "id": 3358,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-35-500-2555552b"
+    },
+    {
+      "id": 3359,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-40-500-6bce317f"
+    },
+    {
+      "id": 3360,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-34-500-661abb0c"
+    },
+    {
+      "id": 3361,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-43-500-040d512b"
+    },
+    {
+      "id": 3362,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-26-500-37cfcd81"
+    },
+    {
+      "id": 3363,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-42-500-7b2fc46d"
+    },
+    {
+      "id": 3364,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-3-500-3e420ba4"
+    },
+    {
+      "id": 3365,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-32-500-5be709b4"
+    },
+    {
+      "id": 3366,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-16-500-a62118b7"
+    },
+    {
+      "id": 3367,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-18-500-8e1a88da"
+    },
+    {
+      "id": 3368,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-19-500-aeb9356d"
+    },
+    {
+      "id": 3369,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-27-500-92980657"
+    },
+    {
+      "id": 3370,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-500-1b9e1f9e"
+    },
+    {
+      "id": 3371,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-10-750-a7d45f92"
+    },
+    {
+      "id": 3372,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-2-750-97518813"
+    },
+    {
+      "id": 3373,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-24-750-7969aca9"
+    },
+    {
+      "id": 3374,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-48-750-347d1942"
+    },
+    {
+      "id": 3375,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-8-750-66b1ca05"
+    },
+    {
+      "id": 3376,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-11-750-24e23cf5"
+    },
+    {
+      "id": 3377,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-26-750-9ba1abea"
+    },
+    {
+      "id": 3378,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-43-750-9656c360"
+    },
+    {
+      "id": 3379,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-40-750-c8b1fe30"
+    },
+    {
+      "id": 3380,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-35-750-d99beb9b"
+    },
+    {
+      "id": 3381,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-34-750-5653d4cd"
+    },
+    {
+      "id": 3382,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-42-750-8c2c50b0"
+    },
+    {
+      "id": 3383,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-16-750-d98dab77"
+    },
+    {
+      "id": 3384,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-3-750-6eecfa8a"
+    },
+    {
+      "id": 3385,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-27-750-24c18b29"
+    },
+    {
+      "id": 3386,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-32-750-dc537e5b"
+    },
+    {
+      "id": 3387,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-19-750-25d1b603"
+    },
+    {
+      "id": 3388,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-18-750-e2c212f7"
+    },
+    {
+      "id": 3389,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-750-8a9caf63"
+    },
+    {
+      "id": 3390,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-10-1000-7e766105"
+    },
+    {
+      "id": 3391,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-48-1000-daf40a33"
+    },
+    {
+      "id": 3392,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-2-1000-7c0455f3"
+    },
+    {
+      "id": 3393,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-24-1000-a8df6ea9"
+    },
+    {
+      "id": 3394,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-8-1000-b647ca6e"
+    },
+    {
+      "id": 3395,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-11-1000-24270f67"
+    },
+    {
+      "id": 3396,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-26-1000-7916162c"
+    },
+    {
+      "id": 3397,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-35-1000-c3a98743"
+    },
+    {
+      "id": 3398,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-34-1000-d996dea5"
+    },
+    {
+      "id": 3399,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-40-1000-b6451ed1"
+    },
+    {
+      "id": 3400,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-43-1000-456cec06"
+    },
+    {
+      "id": 3401,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-16-1000-2c1c7c8d"
+    },
+    {
+      "id": 3402,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-3-1000-27a10e2c"
+    },
+    {
+      "id": 3403,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-1000-c70495bc"
+    },
+    {
+      "id": 3404,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-42-1000-9e4087e2"
+    },
+    {
+      "id": 3405,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-19-1000-dc02ff89"
+    },
+    {
+      "id": 3406,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-27-1000-599a17b1"
+    },
+    {
+      "id": 3407,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-32-1000-7dc5db0d"
+    },
+    {
+      "id": 3408,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-18-1000-e1b1c909"
+    },
+    {
+      "id": 3409,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-10-1250-d4b107fd"
+    },
+    {
+      "id": 3410,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-2-1250-834c5b70"
+    },
+    {
+      "id": 3411,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-24-1250-73754307"
+    },
+    {
+      "id": 3412,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-8-1250-1d32f228"
+    },
+    {
+      "id": 3413,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-48-1250-dd1ca9a4"
+    },
+    {
+      "id": 3414,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-11-1250-7afbf4d6"
+    },
+    {
+      "id": 3415,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-26-1250-faca7f22"
+    },
+    {
+      "id": 3416,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-35-1250-df74a143"
+    },
+    {
+      "id": 3417,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-34-1250-3f2e5941"
+    },
+    {
+      "id": 3418,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-40-1250-3a393aae"
+    },
+    {
+      "id": 3419,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-16-1250-d9bae5d7"
+    },
+    {
+      "id": 3420,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-43-1250-84e047dc"
+    },
+    {
+      "id": 3421,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-1250-7ad3cbc9"
+    },
+    {
+      "id": 3422,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-3-1250-3c76ad5c"
+    },
+    {
+      "id": 3423,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-42-1250-48e7be2e"
+    },
+    {
+      "id": 3424,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-19-1250-2492b0ce"
+    },
+    {
+      "id": 3425,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-27-1250-2b2da898"
+    },
+    {
+      "id": 3426,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-32-1250-c7e7205e"
+    },
+    {
+      "id": 3427,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-18-1250-82cab5f2"
+    },
+    {
+      "id": 3428,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-10-1500-0c97b1e7"
+    },
+    {
+      "id": 3429,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-24-1500-94701b02"
+    },
+    {
+      "id": 3430,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-48-1500-9f42b143"
+    },
+    {
+      "id": 3431,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-2-1500-d3e7ee73"
+    },
+    {
+      "id": 3432,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-8-1500-20031d65"
+    },
+    {
+      "id": 3433,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-11-1500-267d85f8"
+    },
+    {
+      "id": 3434,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-26-1500-3db22325"
+    },
+    {
+      "id": 3435,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-40-1500-e2369453"
+    },
+    {
+      "id": 3436,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-35-1500-d037cdf6"
+    },
+    {
+      "id": 3437,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-34-1500-c8d1798e"
+    },
+    {
+      "id": 3438,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-1500-49347c05"
+    },
+    {
+      "id": 3439,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-3-1500-2b4068a1"
+    },
+    {
+      "id": 3440,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-16-1500-79354b9d"
+    },
+    {
+      "id": 3441,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-27-1500-77ea6092"
+    },
+    {
+      "id": 3443,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-42-1500-9f4526c6"
+    },
+    {
+      "id": 3442,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-19-1500-63e82e14"
+    },
+    {
+      "id": 3444,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-43-1500-307cacc5"
+    },
+    {
+      "id": 3445,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-32-1500-61933b12"
+    },
+    {
+      "id": 3446,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-18-1500-a29b00c0"
+    },
+    {
+      "id": 3447,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-10-1750-03df0713"
+    },
+    {
+      "id": 3448,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-48-1750-c4c5611f"
+    },
+    {
+      "id": 3449,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-24-1750-3e882a1d"
+    },
+    {
+      "id": 3450,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-2-1750-93c2ffc7"
+    },
+    {
+      "id": 3451,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-8-1750-409a015c"
+    },
+    {
+      "id": 3452,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-11-1750-92ec3854"
+    },
+    {
+      "id": 3453,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-26-1750-fec0fabf"
+    },
+    {
+      "id": 3454,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-40-1750-a7a931e5"
+    },
+    {
+      "id": 3456,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-35-1750-23e4a098"
+    },
+    {
+      "id": 3455,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-34-1750-f73997ca"
+    },
+    {
+      "id": 3457,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-3-1750-fd76ad7a"
+    },
+    {
+      "id": 3458,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-16-1750-d1fe1c3f"
+    },
+    {
+      "id": 3459,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-42-1750-aab9ffa2"
+    },
+    {
+      "id": 3460,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-19-1750-64d13cac"
+    },
+    {
+      "id": 3461,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-43-1750-a3a9335d"
+    },
+    {
+      "id": 3462,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-0-1750-bb4765a0"
+    },
+    {
+      "id": 3463,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-32-1750-8660fe10"
+    },
+    {
+      "id": 3464,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-27-1750-7eb8656d"
+    },
+    {
+      "id": 3465,
+      "title": "[ACCEPTANCE-SEED] LOAD-100-steady-18-1750-ef8a3009"
+    }
+  ],
+  "endpoint_metrics": {
+    "GET /api/courses": {
+      "count": 17288,
+      "p50_ms": 71.81,
+      "p95_ms": 121.68,
+      "p99_ms": 187.96,
+      "statuses": {
+        "200": 17288
+      }
+    },
+    "GET /api/questions": {
+      "count": 17626,
+      "p50_ms": 74.3,
+      "p95_ms": 127.09,
+      "p99_ms": 184.39,
+      "statuses": {
+        "200": 17626
+      }
+    },
+    "GET /api/search": {
+      "count": 17612,
+      "p50_ms": 76.55,
+      "p95_ms": 130.79,
+      "p99_ms": 188.24,
+      "statuses": {
+        "200": 17612
+      }
+    },
+    "GET /api/questions/{id}": {
+      "count": 17604,
+      "p50_ms": 71.66,
+      "p95_ms": 122.96,
+      "p99_ms": 177.95,
+      "statuses": {
+        "200": 17604
+      }
+    },
+    "GET /api/users/me": {
+      "count": 17596,
+      "p50_ms": 65.0,
+      "p95_ms": 112.2,
+      "p99_ms": 162.27,
+      "statuses": {
+        "200": 17596
+      }
+    },
+    "POST /api/questions": {
+      "count": 350,
+      "p50_ms": 76.2,
+      "p95_ms": 110.78,
+      "p99_ms": 136.07,
+      "statuses": {
+        "403": 217,
+        "200": 133
+      }
+    }
+  },
+  "resource_samples": [
+    {
+      "timestamp": "2026-12-09T03:10:52.225809+00:00",
+      "backend_cpu_percent": 0.0,
+      "backend_rss_bytes": 461520896,
+      "backend_threads": 40,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:11:07.321491+00:00",
+      "backend_cpu_percent": 146.5,
+      "backend_rss_bytes": 536162304,
+      "backend_threads": 48,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:11:22.422101+00:00",
+      "backend_cpu_percent": 137.0,
+      "backend_rss_bytes": 539348992,
+      "backend_threads": 50,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:11:37.506066+00:00",
+      "backend_cpu_percent": 121.3,
+      "backend_rss_bytes": 485576704,
+      "backend_threads": 48,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:11:52.613227+00:00",
+      "backend_cpu_percent": 130.0,
+      "backend_rss_bytes": 533078016,
+      "backend_threads": 52,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:12:07.695423+00:00",
+      "backend_cpu_percent": 124.7,
+      "backend_rss_bytes": 533381120,
+      "backend_threads": 53,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:12:22.788724+00:00",
+      "backend_cpu_percent": 123.3,
+      "backend_rss_bytes": 580579328,
+      "backend_threads": 52,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:12:37.868331+00:00",
+      "backend_cpu_percent": 127.4,
+      "backend_rss_bytes": 627240960,
+      "backend_threads": 50,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:12:52.967771+00:00",
+      "backend_cpu_percent": 125.0,
+      "backend_rss_bytes": 674086912,
+      "backend_threads": 50,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:13:08.089111+00:00",
+      "backend_cpu_percent": 128.7,
+      "backend_rss_bytes": 674144256,
+      "backend_threads": 51,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:13:23.174523+00:00",
+      "backend_cpu_percent": 127.89999999999999,
+      "backend_rss_bytes": 674070528,
+      "backend_threads": 48,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:13:38.308184+00:00",
+      "backend_cpu_percent": 121.3,
+      "backend_rss_bytes": 674062336,
+      "backend_threads": 48,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:13:53.422211+00:00",
+      "backend_cpu_percent": 116.8,
+      "backend_rss_bytes": 673988608,
+      "backend_threads": 46,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:14:08.573340+00:00",
+      "backend_cpu_percent": 122.2,
+      "backend_rss_bytes": 673890304,
+      "backend_threads": 43,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:14:23.733844+00:00",
+      "backend_cpu_percent": 120.2,
+      "backend_rss_bytes": 659820544,
+      "backend_threads": 44,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:14:38.851072+00:00",
+      "backend_cpu_percent": 122.3,
+      "backend_rss_bytes": 574779392,
+      "backend_threads": 45,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:14:53.955566+00:00",
+      "backend_cpu_percent": 127.6,
+      "backend_rss_bytes": 574996480,
+      "backend_threads": 50,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:15:09.114634+00:00",
+      "backend_cpu_percent": 127.8,
+      "backend_rss_bytes": 498565120,
+      "backend_threads": 47,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:15:24.314156+00:00",
+      "backend_cpu_percent": 108.5,
+      "backend_rss_bytes": 477286400,
+      "backend_threads": 44,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:15:39.451541+00:00",
+      "backend_cpu_percent": 116.2,
+      "backend_rss_bytes": 433340416,
+      "backend_threads": 44,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:15:54.604493+00:00",
+      "backend_cpu_percent": 112.9,
+      "backend_rss_bytes": 403623936,
+      "backend_threads": 39,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:16:09.729399+00:00",
+      "backend_cpu_percent": 109.8,
+      "backend_rss_bytes": 425971712,
+      "backend_threads": 41,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:16:24.881636+00:00",
+      "backend_cpu_percent": 120.3,
+      "backend_rss_bytes": 420904960,
+      "backend_threads": 42,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:16:40.008834+00:00",
+      "backend_cpu_percent": 118.4,
+      "backend_rss_bytes": 469385216,
+      "backend_threads": 43,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:16:55.145188+00:00",
+      "backend_cpu_percent": 118.3,
+      "backend_rss_bytes": 469491712,
+      "backend_threads": 42,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:17:10.268343+00:00",
+      "backend_cpu_percent": 121.7,
+      "backend_rss_bytes": 469712896,
+      "backend_threads": 42,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:17:25.409067+00:00",
+      "backend_cpu_percent": 119.39999999999999,
+      "backend_rss_bytes": 522969088,
+      "backend_threads": 44,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:17:40.577259+00:00",
+      "backend_cpu_percent": 119.10000000000001,
+      "backend_rss_bytes": 572502016,
+      "backend_threads": 44,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:17:55.719712+00:00",
+      "backend_cpu_percent": 118.5,
+      "backend_rss_bytes": 572506112,
+      "backend_threads": 42,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:18:10.842921+00:00",
+      "backend_cpu_percent": 114.19999999999999,
+      "backend_rss_bytes": 572542976,
+      "backend_threads": 42,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:18:25.968047+00:00",
+      "backend_cpu_percent": 119.5,
+      "backend_rss_bytes": 572710912,
+      "backend_threads": 45,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:18:41.090357+00:00",
+      "backend_cpu_percent": 115.8,
+      "backend_rss_bytes": 572534784,
+      "backend_threads": 39,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:18:56.205624+00:00",
+      "backend_cpu_percent": 117.0,
+      "backend_rss_bytes": 572743680,
+      "backend_threads": 44,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:19:11.324192+00:00",
+      "backend_cpu_percent": 127.7,
+      "backend_rss_bytes": 572727296,
+      "backend_threads": 43,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:19:26.470454+00:00",
+      "backend_cpu_percent": 121.0,
+      "backend_rss_bytes": 572825600,
+      "backend_threads": 41,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:19:41.601215+00:00",
+      "backend_cpu_percent": 121.9,
+      "backend_rss_bytes": 567197696,
+      "backend_threads": 44,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:19:56.729307+00:00",
+      "backend_cpu_percent": 116.2,
+      "backend_rss_bytes": 567246848,
+      "backend_threads": 40,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:20:11.871645+00:00",
+      "backend_cpu_percent": 113.9,
+      "backend_rss_bytes": 567246848,
+      "backend_threads": 39,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:20:26.989977+00:00",
+      "backend_cpu_percent": 118.0,
+      "backend_rss_bytes": 576749568,
+      "backend_threads": 42,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    },
+    {
+      "timestamp": "2026-12-09T03:20:42.125910+00:00",
+      "backend_cpu_percent": 114.5,
+      "backend_rss_bytes": 576589824,
+      "backend_threads": 37,
+      "backend_process_count": 8,
+      "mysql_docker_stats": "not-applicable: direct-mysql"
+    }
+  ],
+  "resource_summary": {
+    "samples": 40,
+    "monitor_available": true,
+    "process_count_max": 8,
+    "cpu_percent_avg": 118.32,
+    "cpu_percent_max": 146.5,
+    "rss_bytes_start": 461520896,
+    "rss_bytes_end": 576589824,
+    "rss_bytes_max": 674144256,
+    "rss_bytes_growth": 115068928
+  },
+  "stop_threshold_triggered": false,
+  "head": "0eca22423184cb7fdd330831b2245be44807fe92",
+  "database": "campus_overflow_env_test@127.0.0.1:3308",
+  "backend_pid": 43424,
+  "http_client": {
+    "trust_env": false
+  },
+  "endpoint_mix": [
+    "GET /api/courses",
+    "GET /api/questions",
+    "GET /api/search",
+    "GET /api/questions/{id}",
+    "GET /api/users/me",
+    "POST /api/questions (one in every 250 requests per VU)"
+  ]
+}
