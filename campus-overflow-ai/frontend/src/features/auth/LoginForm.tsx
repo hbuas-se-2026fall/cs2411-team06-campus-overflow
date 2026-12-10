@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { ApiError } from "@/api/client";
+import { appealLogin } from "@/api/auth";
 import { Button } from "@/shared/components/Button";
 import { Input } from "@/shared/components/Input";
 import { homePathFor, useSessionStore } from "@/shared/stores/session-store";
@@ -22,6 +23,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   const [accountError, setAccountError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [appealLoginAvailable, setAppealLoginAvailable] = useState(false);
   const [pending, setPending] = useState(false);
 
   // 非空校验：失焦与提交共用；返回是否全部通过
@@ -40,6 +42,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
     setFormError(null);
     if (!validatePresence()) return;
     setPending(true);
+    setAppealLoginAvailable(false);
     try {
       const user = await signIn(account.trim(), password);
       // 有站内 returnTo 回跳原路径，否则按角色分流到对应端首页
@@ -48,9 +51,28 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
       if (caught instanceof ApiError) {
         // 401 固定文案，不区分"账号不存在/密码错误"，避免账号枚举；其余透传后端中文 message
         setFormError(caught.code === 401 ? "账号或密码不正确" : caught.message);
+        setAppealLoginAvailable(caught.code === 403);
       } else {
         setFormError("服务暂时不可用，请稍后重试");
       }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handleAppealLogin() {
+    if (pending) return;
+    setPending(true);
+    setFormError(null);
+    try {
+      await appealLogin({ account: account.trim(), password });
+      router.replace("/appeals/new");
+    } catch (caught) {
+      setFormError(
+        caught instanceof ApiError && caught.code < 500
+          ? caught.message
+          : "暂时无法验证申诉身份，请稍后重试",
+      );
     } finally {
       setPending(false);
     }
@@ -112,6 +134,17 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           >
             {formError}
           </p>
+        ) : null}
+
+        {appealLoginAvailable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => void handleAppealLogin()}
+          >
+            {pending ? "验证申诉身份中…" : "进入封禁申诉"}
+          </Button>
         ) : null}
 
         <Button type="submit" isLoading={pending} className="mt-1 w-full">

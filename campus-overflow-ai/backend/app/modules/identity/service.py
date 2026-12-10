@@ -13,6 +13,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.modules.identity import domain, repository, throttle
 from app.modules.identity.schemas import (
     AppealIdentityResponse,
+    AppealLoginResponse,
     LoginResponse,
     RecentUserStatusEvent,
     ReputationRankItemInternal,
@@ -53,6 +54,24 @@ def login(
     # 令牌版本随签发写入（审查 P0-3）：改密/封禁/强制下线后旧令牌立即失效
     token = create_access_token(user.id, user.role, user.token_version)
     return LoginResponse(access_token=token, user=UserResponse.model_validate(user))
+
+
+def appeal_login(
+    db: Session, account: str, password: str, client_ip: str | None = None,
+) -> AppealLoginResponse:
+    """验证封禁用户凭证并签发仅可访问申诉接口的短时令牌。"""
+    throttle.check_login_allowed(db, account, client_ip)
+    user = repository.find_auth_by_account(db, account)
+    if not user or not verify_password(password, user.password_hash):
+        throttle.record_login_failure(db, account, client_ip)
+        raise domain.WrongCredentialsError()
+    throttle.clear_login_failures(db, account, client_ip)
+    if user.status != domain.STATUS_BANNED:
+        raise domain.AppealLoginDeniedError()
+    token = create_access_token(
+        user.id, user.role, user.token_version, purpose="appeal",
+    )
+    return AppealLoginResponse(access_token=token)
 
 
 def revoke_sessions(db: Session, user_id: int, actor_id: int) -> int:

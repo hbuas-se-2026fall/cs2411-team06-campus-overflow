@@ -18,12 +18,19 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
 
-def create_access_token(user_id: int, role: str, token_version: int = 0) -> str:
+def create_access_token(
+    user_id: int, role: str, token_version: int = 0, *, purpose: str | None = None,
+) -> str:
     """签发 JWT access token，payload 包含 user_id、role 与令牌版本。
 
     ver 与 users.token_version 比对（审查 P0-3）：服务端 +1 即让已签发令牌失效。
     """
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_expire_minutes)
+    lifetime = (
+        min(settings.jwt_expire_minutes, 30)
+        if purpose == "appeal"
+        else settings.jwt_expire_minutes
+    )
+    expire = datetime.now(timezone.utc) + timedelta(minutes=lifetime)
     payload = {
         "sub": str(user_id),
         "role": role,
@@ -31,6 +38,8 @@ def create_access_token(user_id: int, role: str, token_version: int = 0) -> str:
         "exp": expire,
         "iat": datetime.now(timezone.utc),
     }
+    if purpose is not None:
+        payload["purpose"] = purpose
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 

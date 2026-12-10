@@ -83,6 +83,12 @@ class LoginResponse(BaseModel):
     user: UserResponse
 
 
+class AppealLoginResponse(BaseModel):
+    """封禁账号使用的受限申诉令牌；不得包含普通用户资料。"""
+    access_token: str
+    token_type: str = "bearer"
+
+
 class ReputationRankItemInternal(BaseModel):
     """内部累计总分榜条目，供跨模块服务组装响应。"""
     user_id: int

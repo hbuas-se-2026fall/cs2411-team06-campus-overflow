@@ -90,6 +90,13 @@ def login(req: UserLoginRequest, request: Request, db: Session = Depends(get_db)
     return ok(result.model_dump(), "登录成功")
 
 
+@auth_router.post("/appeal-login")
+def appeal_login(req: UserLoginRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    """验证封禁账号并签发只允许访问申诉接口的受限凭证。"""
+    result = service.appeal_login(db, req.account, req.password, _client_ip(request))
+    return ok(result.model_dump(), "申诉身份验证成功")
+
+
 @users_router.get("/me")
 def get_me(
     current_user=Depends(get_current_user),

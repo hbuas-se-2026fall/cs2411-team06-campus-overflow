@@ -209,6 +209,39 @@ def test_get_me_contains_email(client: TestClient, db_session: Session) -> None:
     assert resp.json()["data"]["email"] == "heidi@example.com"
 
 
+def test_banned_user_appeal_login_token_is_limited_to_appeal_routes(
+    client: TestClient, db_session: Session,
+) -> None:
+    user = _create_user(db_session, "appeal_only")
+    normal_login = client.post(
+        "/api/auth/appeal-login",
+        json={"account": user.username, "password": TEST_PASSWORD},
+    )
+    assert normal_login.status_code == 403
+
+    repository.set_banned(db_session, user.id, "违规发帖")
+    db_session.commit()
+    denied_login = client.post(
+        "/api/auth/login",
+        json={"account": user.username, "password": TEST_PASSWORD},
+    )
+    assert denied_login.status_code == 403
+
+    appeal_login = client.post(
+        "/api/auth/appeal-login",
+        json={"account": user.username, "password": TEST_PASSWORD},
+    )
+    assert appeal_login.status_code == 200, appeal_login.text
+    token = appeal_login.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/users/me", headers=headers).status_code == 403
+    appeal_identity = client.get("/api/users/me/appeal", headers=headers)
+    assert appeal_identity.status_code == 200
+    assert appeal_identity.json()["data"]["status"] == "banned"
+    eligibility = client.get("/api/appeals/eligibility", headers=headers)
+    assert eligibility.status_code == 200
+
+
 def test_admin_list_users(client: TestClient, db_session: Session) -> None:
     """管理员可以查看用户列表。"""
     _create_user(db_session, "admin1", role="admin")
