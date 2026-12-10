@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* 助手需要占用外层内容区的可用宽度，其他页面继续使用各自的宽度限制。 */
+main:has([data-assistant-layout]) {
+  max-width: none;
+}
+
 /* 设计 token：见 docs/前端架构/设计系统.md */
 @theme {
   /* 中性底 */

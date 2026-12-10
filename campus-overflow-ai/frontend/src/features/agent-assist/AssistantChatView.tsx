@@ -118,9 +118,9 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   );
 
   return (
-    <div className={isAdmin
-      ? "grid w-full gap-4 2xl:grid-cols-[220px_minmax(0,1fr)_280px]"
-      : "mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-4 py-6 sm:px-8"}>
+    <div data-assistant-layout className={isAdmin
+      ? "grid min-h-[calc(100dvh-7rem)] w-full gap-4 2xl:grid-cols-[220px_minmax(0,1fr)_280px]"
+      : "flex min-h-[calc(100dvh-7rem)] w-full flex-col gap-4 px-4 py-6 sm:px-8"}>
       {isAdmin ? (
         <aside aria-label="会话列表" className="order-2 rounded-lg border border-line bg-canvas p-3 2xl:order-1">
           <h2 className="mb-3 text-[15px] font-semibold text-ink">会话列表</h2>
@@ -130,7 +130,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         </aside>
       ) : null}
 
-      <section className={`${isAdmin ? "order-1 2xl:order-2 " : ""}flex min-w-0 flex-col gap-4 rounded-lg border border-line bg-canvas p-4`}>
+      <section className={`${isAdmin ? "order-1 2xl:order-2 " : ""}flex min-w-0 flex-1 flex-col gap-4 rounded-lg border border-line bg-canvas p-4`}>
         <div>
           <h1 className="text-[22px] font-semibold text-ink">
             {isAdmin ? "治理助手" : role === "teacher" ? "教学助手" : "AI 课程助手"}
@@ -156,7 +156,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         <ol
           ref={listRef}
           aria-label="对话记录"
-          className={`flex h-[62vh] min-h-[220px] flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-panel p-4 ${isAdmin ? "min-h-[320px] max-h-[calc(100vh-360px)]" : "max-h-[62vh]"}`}
+          className="flex min-h-[18rem] flex-1 flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-panel p-4"
         >
           {messages.length === 0 ? (
             <li className="text-[13px] text-ink-subtle">
