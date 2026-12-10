@@ -1,4 +1,4 @@
-# qa/ai_answer._call_answer_assist 单测：Agent 503（槽位忙/审计瞬断）退避重试，其余错误不重试
+# qa/ai_answer._call_answer_assist 单测：Agent 503/504 退避重试，其余错误不重试
 import asyncio
 
 import httpx
@@ -71,8 +71,16 @@ def test_call_answer_assist_gives_up_after_retries(monkeypatch) -> None:
 
 
 def test_call_answer_assist_does_not_retry_non_503(monkeypatch) -> None:
-    """非 503（如 500 计划校验失败）不重试，直接抛出。"""
+    """非 503/504（如 500 计划校验失败）不重试，直接抛出。"""
     calls = _install_fake_client(monkeypatch, [500])
     with pytest.raises(httpx.HTTPStatusError):
         asyncio.run(ai_answer._call_answer_assist("", {}))
     assert len(calls) == 1
+
+
+def test_call_answer_assist_retries_on_504_upstream_timeout(monkeypatch) -> None:
+    """504（上游模型偶发超时）同样按退避重试，第二次成功。"""
+    calls = _install_fake_client(monkeypatch, [504, 200])
+    data = asyncio.run(ai_answer._call_answer_assist("Bearer t", {"questionTitle": "x"}))
+    assert data["answerMarkdown"] == "参考答案"
+    assert len(calls) == 2

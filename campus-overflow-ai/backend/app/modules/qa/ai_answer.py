@@ -26,6 +26,8 @@ AGENT_TASK_TIMEOUT_S = 520.0
 # Agent 槽位忙/审计瞬断会回 503：后台任务退避重试，别把生成中的卡片直接判失败
 AGENT_BUSY_RETRIES = 2
 AGENT_BUSY_BACKOFF_S = 20.0
+# 503=槽位忙/审计瞬断；504=上游模型偶发超时（run 已死，重开新 run 重试）
+AGENT_RETRYABLE_STATUS = frozenset({503, 504})
 
 
 def ensure_ai_user(db) -> int:
@@ -47,7 +49,7 @@ def _bearer(token: str) -> str:
 async def _call_answer_assist(token: str, payload: dict) -> dict:
     """调 Agent answer-assist 任务；返回 data（answerMarkdown/sources/note）。
 
-    503（槽位忙/审计瞬断）按退避重试最多 AGENT_BUSY_RETRIES 次，其余错误直接抛。
+    503/504（槽位忙/审计瞬断/上游偶发超时）按退避重试最多 AGENT_BUSY_RETRIES 次，其余错误直接抛。
     """
     headers = {"Content-Type": "application/json"}
     if token:
@@ -65,7 +67,8 @@ async def _call_answer_assist(token: str, payload: dict) -> dict:
                 body = resp.json()
             break
         except httpx.HTTPStatusError as exc:
-            if exc.response.status_code != 503 or attempt >= AGENT_BUSY_RETRIES:
+            if (exc.response.status_code not in AGENT_RETRYABLE_STATUS
+                    or attempt >= AGENT_BUSY_RETRIES):
                 raise
             logger.warning(
                 "agent_busy_retry attempt=%s/%s", attempt + 1, AGENT_BUSY_RETRIES
