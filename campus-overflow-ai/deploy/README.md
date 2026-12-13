@@ -15,6 +15,9 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml up -d --
 
 公网只映射 Nginx。backend、agent、MySQL 不直接暴露端口；`/internal/agent/**` 由 Nginx 返回 404。
 
+后端通过 Compose 内部地址 `http://agent:8787` 调用 Agent；该地址由
+`BACKEND_AGENT_BASE_URL` 注入，不依赖容器自身的回环地址。
+
 ## 安全接线（P0 复核）
 
 生产态 `backend` 启动时会强制校验以下配置，缺失或使用默认值将直接启动失败：

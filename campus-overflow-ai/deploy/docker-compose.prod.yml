@@ -29,6 +29,7 @@ services:
     environment:
       BACKEND_DATABASE_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD}@mysql:3306/campus_overflow?charset=utf8mb4
       BACKEND_JWT_SECRET: ${BACKEND_JWT_SECRET:?BACKEND_JWT_SECRET is required}
+      BACKEND_AGENT_BASE_URL: http://agent:8787
       # 审查 P0-1：读写凭证分权；生产必填（配置门禁会校验）
       BACKEND_AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?AGENT_SERVICE_TOKEN is required}
       BACKEND_AGENT_READ_TOKEN: ${AGENT_READ_TOKEN:?AGENT_READ_TOKEN is required}
