@@ -1,10 +1,15 @@
 # qa/ai_answer._call_answer_assist 单测：Agent 503/504 退避重试，其余错误不重试
 import asyncio
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import httpx
 import pytest
 
 from app.modules.qa import ai_answer
+
+generate_for_question = ai_answer.generate_for_question
+generate_followup_reply = ai_answer.generate_followup_reply
 
 
 class FakeResponse:
@@ -84,3 +89,56 @@ def test_call_answer_assist_retries_on_504_upstream_timeout(monkeypatch) -> None
     data = asyncio.run(ai_answer._call_answer_assist("Bearer t", {"questionTitle": "x"}))
     assert data["answerMarkdown"] == "参考答案"
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_question_generation_releases_connection_before_agent(monkeypatch, fails) -> None:
+    db = MagicMock()
+    monkeypatch.setattr(ai_answer, "SessionLocal", lambda: db)
+    monkeypatch.setattr(ai_answer.repository, "get_by_id", lambda *_: SimpleNamespace(
+        title="标题", body="正文", course_id=3,
+    ))
+    monkeypatch.setattr(
+        ai_answer.repository, "get_ai_answer_by_question", lambda *_: SimpleNamespace(id=8),
+    )
+    update = MagicMock()
+    monkeypatch.setattr(ai_answer.repository, "update_ai_answer_result", update)
+
+    async def agent(*_args):
+        db.close.assert_called_once()
+        if fails:
+            raise RuntimeError("agent unavailable")
+        return {"answerMarkdown": "回答", "sources": [], "note": ""}
+
+    monkeypatch.setattr(ai_answer, "_call_answer_assist", agent)
+    asyncio.run(generate_for_question(1, "token"))
+    assert update.call_args.kwargs["status"] == ("failed" if fails else "ready")
+    db.commit.assert_called_once()
+    assert db.close.call_count == 2
+
+
+def test_followup_releases_connection_before_agent(monkeypatch) -> None:
+    db = MagicMock()
+    monkeypatch.setattr(ai_answer, "SessionLocal", lambda: db)
+    monkeypatch.setattr(ai_answer.repository, "get_answer_by_id", lambda *_: SimpleNamespace(
+        is_ai=True, question_id=1, body="原回答",
+    ))
+    monkeypatch.setattr(ai_answer.repository, "get_comment_by_id", lambda *_: SimpleNamespace(
+        id=9, parent_id=None, body="追问",
+    ))
+    monkeypatch.setattr(ai_answer.repository, "get_by_id", lambda *_: SimpleNamespace(
+        title="标题", body="正文", course_id=3,
+    ))
+    monkeypatch.setattr(ai_answer, "ensure_ai_user", lambda _: 7)
+    create = MagicMock()
+    monkeypatch.setattr(ai_answer.repository, "create_comment", create)
+
+    async def agent(*_args):
+        db.close.assert_called_once()
+        return {"answerMarkdown": "续答"}
+
+    monkeypatch.setattr(ai_answer, "_call_answer_assist", agent)
+    asyncio.run(generate_followup_reply(8, 9, "token"))
+    assert create.call_args.kwargs["parent_id"] == 9
+    db.commit.assert_called_once()
+    assert db.close.call_count == 2

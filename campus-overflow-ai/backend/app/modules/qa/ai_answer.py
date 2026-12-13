@@ -93,10 +93,13 @@ async def generate_for_question(question_id: int, user_token: str) -> None:
             "questionBody": question.body,
             "courseId": question.course_id,
         }
+        answer_id = ai_answer.id
+        # 外部调用可能持续数分钟，先结束读取事务并归还连接。
+        db.close()
         try:
             data = await _call_answer_assist(user_token, payload)
             repository.update_ai_answer_result(
-                db, ai_answer.id, status="ready",
+                db, answer_id, status="ready",
                 body=str(data.get("answerMarkdown") or ""),
                 sources=list(data.get("sources") or []),
                 note=str(data.get("note") or ""),
@@ -105,7 +108,7 @@ async def generate_for_question(question_id: int, user_token: str) -> None:
         except Exception:
             db.rollback()
             repository.update_ai_answer_result(
-                db, ai_answer.id, status="failed",
+                db, answer_id, status="failed",
                 note="AI 回答生成失败，请重试",
             )
             db.commit()
@@ -137,6 +140,9 @@ async def generate_followup_reply(answer_id: int, comment_id: int, user_token: s
             "questionBody": context[:20000],
             "courseId": question.course_id,
         }
+        parent_id = comment.parent_id or comment.id
+        # 保存回复所需标识后释放读取连接，写入时会重新获取连接。
+        db.close()
         try:
             data = await _call_answer_assist(user_token, payload)
             reply_body = str(data.get("answerMarkdown") or "").strip()
@@ -144,7 +150,6 @@ async def generate_followup_reply(answer_id: int, comment_id: int, user_token: s
                 return
             ai_user_id = ensure_ai_user(db)
             # 二级规则：回复不得再被回复；追问若是回复，续答挂在同顶级评论下
-            parent_id = comment.parent_id or comment.id
             repository.create_comment(
                 db,
                 body=qa_domain.sanitize_and_truncate_comment(reply_body),
