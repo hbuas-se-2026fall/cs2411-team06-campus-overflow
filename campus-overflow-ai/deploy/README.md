@@ -18,6 +18,11 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.prod.yml up -d --
 后端通过 Compose 内部地址 `http://agent:8787` 调用 Agent；该地址由
 `BACKEND_AGENT_BASE_URL` 注入，不依赖容器自身的回环地址。
 
+教材原件保存在 `materials-data` 卷，教材知识卡片保存在 `knowledge-data` 卷；后端负责写入，
+Agent 只读挂载后者。两个卷需要与 MySQL 一起备份和恢复，现有数据库备份脚本不包含这些文件。
+已有知识目录的部署需先将原目录内容迁入 `knowledge-data`；重新创建容器不会删除命名卷，
+但删除卷会丢失相应内容。教材检索还需按 Agent 配置启用 RAG 并配置可用的检索服务。
+
 ## 安全接线（P0 复核）
 
 生产态 `backend` 启动时会强制校验以下配置，缺失或使用默认值将直接启动失败：

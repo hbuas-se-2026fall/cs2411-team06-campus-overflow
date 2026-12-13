@@ -30,6 +30,8 @@ services:
       BACKEND_DATABASE_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD}@mysql:3306/campus_overflow?charset=utf8mb4
       BACKEND_JWT_SECRET: ${BACKEND_JWT_SECRET:?BACKEND_JWT_SECRET is required}
       BACKEND_AGENT_BASE_URL: http://agent:8787
+      BACKEND_MATERIALS_ROOT: /data/materials
+      BACKEND_KNOWLEDGE_ROOT: /data/knowledge
       # 审查 P0-1：读写凭证分权；生产必填（配置门禁会校验）
       BACKEND_AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?AGENT_SERVICE_TOKEN is required}
       BACKEND_AGENT_READ_TOKEN: ${AGENT_READ_TOKEN:?AGENT_READ_TOKEN is required}
@@ -58,6 +60,9 @@ services:
       UVICORN_ACCESS_LOG: ${UVICORN_ACCESS_LOG:-false}
       DB_CONNECTION_BUDGET: ${DB_CONNECTION_BUDGET:-100}
       WORKER_MAX: ${WORKER_MAX:-0}
+    volumes:
+      - materials-data:/data/materials
+      - knowledge-data:/data/knowledge
     ports:
       # 仅绑定本机回环，公网只允许经 Nginx 进入（DEPLOY-003 边界收口）
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
@@ -96,13 +101,15 @@ services:
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       WEB_BROWSER_ENABLED: ${WEB_BROWSER_ENABLED:-false}
       RAG_ENABLED: ${RAG_ENABLED:-false}
-      KNOWLEDGE_ROOT: ${KNOWLEDGE_ROOT:-}
+      KNOWLEDGE_ROOT: /data/knowledge
       RAG_EMBEDDING_BASE_URL: ${RAG_EMBEDDING_BASE_URL:-}
       RAG_EMBEDDING_API_KEY: ${RAG_EMBEDDING_API_KEY:-}
       RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-}
       RUN_CONTROL_ENABLED: ${RUN_CONTROL_ENABLED:-false}
       SKILL_INJECTION_ENABLED: ${SKILL_INJECTION_ENABLED:-false}
       MCP_UPSTREAM_SERVERS: ${MCP_UPSTREAM_SERVERS:-[]}
+    volumes:
+      - knowledge-data:/data/knowledge:ro
     depends_on:
       backend:
         condition: service_healthy
@@ -154,3 +161,5 @@ services:
 
 volumes:
   mysql-data:
+  materials-data:
+  knowledge-data:
