@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -73,7 +73,7 @@ describe("TeacherModerationView", () => {
     render(<TeacherModerationView />);
 
     expect(await screen.findByText("工单 #42 · 数据结构")).toBeTruthy();
-    expect(await screen.findByText(/question #9/)).toBeTruthy();
+    expect(within(screen.getByLabelText("工单队列")).getByText(/question #9/)).toBeTruthy();
     expect(mocks.fetchTeacherModerationCases).toHaveBeenCalledWith({
       page: 1,
       page_size: 12,
