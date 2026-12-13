@@ -6,10 +6,41 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 
+from app.modules.identity import domain as identity_domain
+from app.modules.identity import service as identity_service
 from app.modules.qa import ai_answer
 
 generate_for_question = ai_answer.generate_for_question
 generate_followup_reply = ai_answer.generate_followup_reply
+
+
+def test_system_identity_cannot_be_registered_or_claimed(db_session) -> None:
+    from app.modules.identity.models import User
+
+    with pytest.raises(identity_domain.AccountExistsError):
+        identity_service.register(db_session, "AI助手", "user@example.com", "password123")
+    with pytest.raises(identity_domain.AccountExistsError):
+        identity_service.register(
+            db_session, "ordinary", "ai-assistant@system.local", "password123",
+        )
+    user = identity_service.register(db_session, "ordinary", "ordinary@example.com", "password123")
+    with pytest.raises(identity_domain.AccountExistsError):
+        identity_service.update_profile(
+            db_session, user.id, None, None, username="AI助手", submitted_fields={"username"},
+        )
+    assert db_session.get(User, user.id).username == "ordinary"
+
+
+def test_system_identity_reused_only_when_verified(db_session) -> None:
+    from app.modules.identity.models import User
+
+    user_id = ai_answer.ensure_ai_user(db_session)
+    db_session.commit()
+    assert ai_answer.ensure_ai_user(db_session) == user_id
+    db_session.get(User, user_id).password_hash = "not-a-system-hash"
+    db_session.commit()
+    with pytest.raises(RuntimeError, match="系统账号标识已被其他账号占用"):
+        ai_answer.ensure_ai_user(db_session)
 
 
 class FakeResponse:

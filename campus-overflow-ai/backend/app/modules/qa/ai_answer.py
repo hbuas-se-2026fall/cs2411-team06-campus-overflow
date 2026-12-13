@@ -12,16 +12,17 @@ import httpx
 
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.modules.identity import domain as identity_domain
 from app.modules.identity import repository as identity_repository
 from app.modules.qa import domain as qa_domain
 from app.modules.qa import repository
 
 logger = logging.getLogger(__name__)
 
-AI_USERNAME = "AI助手"
-AI_EMAIL = "ai-assistant@system.local"
+AI_USERNAME = identity_domain.AI_SYSTEM_USERNAME
+AI_EMAIL = identity_domain.AI_SYSTEM_EMAIL
 # 不可登录占位哈希：任何口令都验不过，账号仅供 AI 内容署名
-AI_PASSWORD_HASH = "!ai-system-user-not-loginable"
+AI_PASSWORD_HASH = identity_domain.AI_SYSTEM_PASSWORD_HASH
 AGENT_TASK_TIMEOUT_S = 520.0
 # Agent 槽位忙/审计瞬断会回 503：后台任务退避重试，别把生成中的卡片直接判失败
 AGENT_BUSY_RETRIES = 2
@@ -34,6 +35,10 @@ def ensure_ai_user(db) -> int:
     """取或建 AI 系统用户（role=student：AI 内容不得冒充教师/管理员）。"""
     existing = identity_repository.find_auth_by_account(db, AI_USERNAME)
     if existing is not None:
+        if (existing.username != AI_USERNAME or existing.email != AI_EMAIL
+                or existing.password_hash != AI_PASSWORD_HASH
+                or existing.role != "student" or existing.status != "active"):
+            raise RuntimeError("AI 系统账号标识已被其他账号占用，请联系管理员处理")
         return existing.id
     created = identity_repository.create_user(
         db, AI_USERNAME, AI_EMAIL, AI_PASSWORD_HASH,
