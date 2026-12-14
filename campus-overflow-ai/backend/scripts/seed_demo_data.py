@@ -1282,12 +1282,10 @@ def ensure_ai_answers(
             continue
         token = api.login(author, password)
         try:
-            if status == "failed":
-                api.call(
-                    "POST", f"/api/questions/{question_id}/ai-answer/retry", token=token
-                )
-            else:
-                api.call("GET", f"/api/questions/{question_id}/ai-answer", token=token)
+            # 失败与「卡在生成中」（后台任务随重启丢失）都走 retry：它不校验当前状态
+            api.call(
+                "POST", f"/api/questions/{question_id}/ai-answer/retry", token=token
+            )
         except ApiError as error:
             print(f"  跳过问题 {question_id}：HTTP {error.status}")
             continue
