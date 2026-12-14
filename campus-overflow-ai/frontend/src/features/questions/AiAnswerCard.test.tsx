@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -38,7 +38,10 @@ beforeEach(() => {
   mocks.retryAiAnswer.mockReset().mockResolvedValue({ answer_id: 7, status: "generating" });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
   it("就绪：展示回答与引用来源，追问按钮展开追问线程", async () => {
@@ -72,6 +75,46 @@ describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
     );
   });
 
+  it("连续生成中后自动显示正文，就绪后停止", async () => {
+    vi.useFakeTimers();
+    const pending = { ...READY_VIEW, body: "", status: "generating" };
+    mocks.fetchAiAnswer.mockResolvedValueOnce(pending).mockResolvedValueOnce(pending)
+      .mockResolvedValueOnce(pending).mockResolvedValue(READY_VIEW);
+    await act(async () => { render(<AiAnswerCard questionId={3} />); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(29_999); });
+    expect(mocks.fetchAiAnswer).toHaveBeenCalledTimes(3);
+    expect(screen.getByText(/正在根据站内资料生成回答/)).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(screen.getByText(READY_VIEW.body)).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(mocks.fetchAiAnswer).toHaveBeenCalledTimes(4);
+  });
+
+  it("初次读取后最多轮询 48 次", async () => {
+    vi.useFakeTimers();
+    mocks.fetchAiAnswer.mockResolvedValue({ ...READY_VIEW, status: "generating" });
+    await act(async () => { render(<AiAnswerCard questionId={3} />); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(500_000); });
+    expect(mocks.fetchAiAnswer).toHaveBeenCalledTimes(49);
+  });
+
+  it.each(["", "  "])("空正文 %j 只保留有效操作和提示", async (body) => {
+    mocks.fetchAiAnswer.mockResolvedValue({ ...READY_VIEW, body, sources: [], note: "未找到依据" });
+    render(<AiAnswerCard questionId={3} canAccept canRetry onAccept={vi.fn()} />);
+    await screen.findByText("未找到依据");
+    expect(screen.queryByRole("button", { name: /采纳|复制|展开查看/ })).toBeNull();
+    expect(screen.getByText("重新生成")).toBeTruthy();
+  });
+
+  it("重新生成请求失败时提示并保留正文", async () => {
+    mocks.fetchAiAnswer.mockResolvedValue(READY_VIEW);
+    mocks.retryAiAnswer.mockRejectedValueOnce(new Error("network"));
+    render(<AiAnswerCard questionId={3} canRetry />);
+    fireEvent.click(await screen.findByText("重新生成"));
+    expect((await screen.findByRole("alert")).textContent).toContain("重新生成失败");
+    expect(screen.getByText(READY_VIEW.body)).toBeTruthy();
+  });
+
   it("失败：可点重新生成回到生成中", async () => {
     mocks.fetchAiAnswer.mockResolvedValue({
       ...READY_VIEW,
@@ -80,7 +123,7 @@ describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
       status: "failed",
       note: "AI 回答生成失败，请重试",
     });
-    render(<AiAnswerCard questionId={3} />);
+    render(<AiAnswerCard questionId={3} canRetry />);
     await waitFor(() => expect(screen.getByText("重新生成")).toBeTruthy());
 
     mocks.fetchAiAnswer.mockResolvedValueOnce({
@@ -116,9 +159,10 @@ describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
 
   it("已采纳：AI 回答 id 与 acceptedAnswerId 相等时显示徽标且无采纳按钮", async () => {
     mocks.fetchAiAnswer.mockResolvedValue(READY_VIEW);
-    render(<AiAnswerCard questionId={3} canAccept acceptedAnswerId={7} onAccept={vi.fn()} />);
+    render(<AiAnswerCard questionId={3} canRetry canAccept acceptedAnswerId={7} onAccept={vi.fn()} />);
 
     await screen.findByText("已采纳为解决方案");
+    expect(screen.queryByText("重新生成")).toBeNull();
     expect(screen.queryByRole("button", { name: "采纳 AI 回答为解决方案" })).toBeNull();
   });
 

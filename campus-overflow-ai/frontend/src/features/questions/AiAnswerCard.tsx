@@ -35,12 +35,14 @@ async function readAiAnswer(
 export function AiAnswerCard({
   questionId,
   canAccept = false,
+  canRetry = false,
   acceptedAnswerId = null,
   onAccept,
 }: {
   questionId: number;
   /** 提问者且问题尚未采纳任何回答时可见采纳按钮 */
   canAccept?: boolean;
+  canRetry?: boolean;
   /** 问题当前被采纳回答的 id；与 AI 回答 id 相等即 AI 回答已被采纳 */
   acceptedAnswerId?: number | null;
   onAccept?: (answerId: number) => void;
@@ -50,6 +52,7 @@ export function AiAnswerCard({
   const [expanded, setExpanded] = useState(false);
   const [threadOpen, setThreadOpen] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState("");
   const [accepting, setAccepting] = useState(false);
   const pollsRef = useRef(0);
 
@@ -75,24 +78,37 @@ export function AiAnswerCard({
 
   // 生成中轮询；成功/失败即停
   useEffect(() => {
-    if (status !== "ready" || view?.status !== "generating") return;
-    if (pollsRef.current >= MAX_POLLS) return;
-    const timer = setTimeout(() => {
+    if (retrying || status !== "ready" || view?.status !== "generating") return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
       pollsRef.current += 1;
-      void load();
-    }, POLL_INTERVAL_MS);
-    return () => clearTimeout(timer);
-  }, [status, view?.status, load]);
+      const result = await readAiAnswer(questionId);
+      if (!active) return;
+      setView(result.view);
+      setStatus(result.status);
+      if (result.view?.status === "generating" && pollsRef.current < MAX_POLLS) {
+        timer = setTimeout(poll, POLL_INTERVAL_MS);
+      }
+    }
+    timer = setTimeout(poll, POLL_INTERVAL_MS);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [status, view?.status, questionId, retrying]);
 
   async function handleRetry() {
     setRetrying(true);
+    setRetryError("");
     try {
       await retryAiAnswer(questionId);
       pollsRef.current = 0;
       setView((current) => (current ? { ...current, status: "generating" } : current));
       await load();
-    } catch {
-      // 保持失败态，用户可再点
+    } catch (error) {
+      setRetryError(error instanceof ApiError && error.message
+        ? error.message : "重新生成失败，请稍后重试。");
     } finally {
       setRetrying(false);
     }
@@ -113,7 +129,13 @@ export function AiAnswerCard({
   const failed = status === "ready" && view?.status === "failed";
   const answerReady = status === "ready" && view !== null && view.status === "ready";
   const isAccepted = answerReady && view !== null && view.answer_id === acceptedAnswerId;
-  const canAcceptNow = answerReady && canAccept && !isAccepted && onAccept !== undefined;
+  const hasBody = answerReady && Boolean(view?.body.trim());
+  const canAcceptNow = hasBody && canAccept && !isAccepted && onAccept !== undefined;
+  const retryButton = canRetry && view?.answer_id !== acceptedAnswerId ? (
+    <Button variant="ghost" size="sm" disabled={retrying} onClick={() => void handleRetry()}>
+      {retrying ? "提交中…" : "重新生成"}
+    </Button>
+  ) : null;
 
   return (
     <section
@@ -150,21 +172,18 @@ export function AiAnswerCard({
         <p className="text-[13px] text-ink-muted">AI 正在根据站内资料生成回答，可稍后展开查看…</p>
       ) : null}
 
+      {retryError ? <p role="alert" className="text-sm text-danger">{retryError}</p> : null}
       {failed ? (
         <div className="flex flex-col gap-2">
           <p className="text-[13px] text-ink-muted">{view?.note || "AI 回答生成失败，请重试。"}</p>
-          <div>
-            <Button variant="ghost" size="sm" disabled={retrying} onClick={() => void handleRetry()}>
-              {retrying ? "提交中…" : "重新生成"}
-            </Button>
-          </div>
+          {retryButton ? <div>{retryButton}</div> : null}
         </div>
       ) : null}
 
       {status === "ready" && view?.status === "ready" ? (
         <>
           {view.note ? <p className="text-[12px] text-ink-subtle">{view.note}</p> : null}
-          {expanded ? (
+          {!hasBody ? null : expanded ? (
             <MarkdownBody content={view.body} />
           ) : (
             <p className="line-clamp-3 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">
@@ -192,9 +211,11 @@ export function AiAnswerCard({
           ) : null}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setExpanded((value) => !value)}>
+            {hasBody || view.sources.length > 0 ? (
+              <Button variant="ghost" size="sm" onClick={() => setExpanded((value) => !value)}>
               {expanded ? "收起" : "展开查看"}
-            </Button>
+              </Button>
+            ) : null}
             <Button
               variant="ghost"
               size="sm"
@@ -203,11 +224,11 @@ export function AiAnswerCard({
             >
               {threadOpen ? "收起追问" : "追问"}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => void handleCopy()}>复制</Button>
+            {hasBody ? <Button variant="ghost" size="sm" onClick={() => void handleCopy()}>复制</Button> : null}
             {canAcceptNow && view !== null ? (
               <Button
                 size="sm"
-                disabled={accepting}
+                disabled={accepting || retrying}
                 aria-label="采纳 AI 回答为解决方案"
                 onClick={() => {
                   setAccepting(true);
@@ -221,9 +242,7 @@ export function AiAnswerCard({
                 {accepting ? "采纳中…" : "采纳为解决方案"}
               </Button>
             ) : null}
-            <Button variant="ghost" size="sm" disabled={retrying} onClick={() => void handleRetry()}>
-              {retrying ? "提交中…" : "重新生成"}
-            </Button>
+            {retryButton}
           </div>
 
           {threadOpen ? (

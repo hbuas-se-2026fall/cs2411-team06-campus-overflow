@@ -406,7 +406,9 @@ export function QuestionDetailView({
 
             {currentUser ? (
               <AiAnswerCard
+                key={detail.id}
                 questionId={detail.id}
+                canRetry={isAsker || currentUser.role === USER_ROLE.teacher || currentUser.role === USER_ROLE.admin}
                 canAccept={isAsker && detail.accepted_answer_id === null}
                 acceptedAnswerId={detail.accepted_answer_id}
                 onAccept={(id) => void handleAccept(id)}
