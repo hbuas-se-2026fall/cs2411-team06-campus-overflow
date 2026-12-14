@@ -6,7 +6,7 @@ vi.mock("@/shared/utils/server-me-cache", () => ({
   invalidateServerMe: cacheMocks.invalidateServerMe,
 }));
 
-import { DELETE, POST } from "./route";
+import { DELETE, GET, POST } from "./route";
 
 // 测试密码：运行时生成（避免源码硬编码凭据）
 const TEST_PASSWORD = `Aa1!${crypto.randomUUID().slice(0, 8)}`;
@@ -352,5 +352,25 @@ describe("BFF /api/backend/**", () => {
     expect(response.status).toBe(502);
     expect((await response.json()).code).toBe(502);
     errorSpy.mockRestore();
+  });
+
+  it("SSE 进度流按 event-stream 透传，不被「非 JSON 即异常」拦成 502", async () => {
+    const frames = 'data: {"status":"generating","stage":"正在检索"}\n\n';
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(frames, {
+        status: 200,
+        headers: { "content-type": "text/event-stream; charset=utf-8" },
+      }),
+    ));
+
+    const response = await GET(
+      new Request("http://localhost:3000/api/backend/api/questions/1/ai-answer/stream"),
+      context(["api", "questions", "1", "ai-answer", "stream"]),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    expect(response.headers.get("x-accel-buffering")).toBe("no");
+    expect(await response.text()).toBe(frames);
   });
 });
