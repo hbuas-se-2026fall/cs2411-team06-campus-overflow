@@ -436,7 +436,7 @@ def prepare_answer_acceptance(
         raise domain.AnswerNotFoundError()
     if question is None or not domain.is_visible(question.deleted_at, question.is_hidden):
         raise domain.QuestionNotFoundError()
-    if answer.is_ai and (answer.ai_status != "ready" or not answer.body):
+    if answer.is_ai and (answer.ai_status != "ready" or not answer.body.strip()):
         # AI 回答生成中/失败不可采纳；ready 后允许提问者采纳为解决方案
         raise domain.AcceptDeniedError("AI 回答尚未生成完成，暂不可采纳")
     domain.ensure_can_accept(question.author_id, user_id)
@@ -455,7 +455,7 @@ def is_ai_answer(db: Session, answer_id: int) -> bool:
 
 
 def get_ai_answer_view(db: Session, question_id: int) -> tuple[dict, bool]:
-    """AI 回答卡片数据：独立于回答列表（不计入回答数、不可采纳/投票）。
+    """AI 回答卡片数据：独立于回答列表（不计入回答数、不可投票）。
 
     历史问题（AI 功能上线前创建、无 AI 行）首次访问自动补建占位行（generating），
     返回 created=True 由路由触发后台生成；已有行直接返回，轮询不会重复触发。
@@ -484,7 +484,10 @@ def mark_ai_answer_generating(
     db: Session, user_id: int, user_role: str, question_id: int
 ) -> dict:
     """重试生成：提问者/教师/管理员可触发；回到 generating，由路由后台任务写回。"""
-    question = _ensure_question_visible(db, question_id)
+    # 与采纳流程按相同顺序锁定问题，避免校验后、清空正文前被采纳。
+    question = repository.lock_question(db, question_id)
+    if question is None or not domain.is_visible(question.deleted_at, question.is_hidden):
+        raise domain.QuestionNotFoundError()
     if user_role not in {"teacher", "admin"} and question.author_id != user_id:
         raise domain.QuestionEditDeniedError()
     ai = repository.get_ai_answer_by_question(db, question_id)
@@ -492,6 +495,8 @@ def mark_ai_answer_generating(
         from app.modules.qa.ai_answer import ensure_ai_user
         ai = repository.create_ai_answer(db, question_id, ensure_ai_user(db))
     else:
+        if question.accepted_answer_id == ai.id:
+            raise domain.AlreadyAcceptedError("已采纳的 AI 回答不能重新生成")
         repository.update_ai_answer_result(db, ai.id, status="generating")
     db.commit()
     return {"answer_id": ai.id, "status": "generating"}

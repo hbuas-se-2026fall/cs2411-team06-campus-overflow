@@ -658,6 +658,34 @@ def test_ai_answer_can_be_accepted_when_ready(
     assert db_session.query(Notification).filter_by(recipient_id=ai.author_id).count() == 0
 
 
+def test_accepted_ai_answer_survives_retry_and_late_failure(
+    client: TestClient, db_session: Session
+) -> None:
+    from app.modules.qa import repository
+
+    ctx = _setup_question(client, db_session, "AIA14")
+    qid = ctx["question_id"]
+    ai = _ai_row(db_session, qid)
+    ai.ai_status = "ready"
+    ai.body = "已采纳的解答"
+    ai.ai_sources = [{"kind": "question", "id": qid, "title": "参考问题"}]
+    db_session.commit()
+    headers = _auth(ctx["asker_token"])
+    assert _accept(client, ctx["asker_token"], ai.id).status_code == 200
+    resp = client.post(f"/api/questions/{qid}/ai-answer/retry", headers=headers)
+    assert resp.status_code == 400
+    assert "已采纳的 AI 回答不能重新生成" in resp.text
+    repository.update_ai_answer_result(db_session, ai.id, status="failed")
+    db_session.commit()
+    db_session.refresh(ai)
+    assert ai.ai_status == "ready"
+    assert ai.body == "已采纳的解答"
+    assert ai.ai_sources == [{"kind": "question", "id": qid, "title": "参考问题"}]
+    detail = client.get(f"/api/questions/{qid}", headers=headers).json()["data"]
+    assert detail["accepted_answer_id"] == ai.id
+    assert detail["status"] == "resolved"
+
+
 def test_ai_answer_accept_denied_before_ready(
     client: TestClient, db_session: Session
 ) -> None:

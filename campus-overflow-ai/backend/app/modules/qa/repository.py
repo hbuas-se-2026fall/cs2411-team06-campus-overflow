@@ -329,8 +329,9 @@ def update_ai_answer_result(
     sources: list | dict | None = None, note: str = "",
 ) -> None:
     """写回 AI 生成结果（ready/failed）；只 flush，事务由调用方提交。"""
-    answer = db.get(Answer, answer_id)
-    if answer is None:
+    answer = db.get(Answer, answer_id, populate_existing=True, with_for_update=True)
+    # 重复任务的迟到结果不能覆盖已完成（可能已被采纳）的正文。
+    if answer is None or (status != "generating" and answer.ai_status != "generating"):
         return
     answer.ai_status = status
     answer.body = body
