@@ -44,6 +44,19 @@ afterEach(() => {
 });
 
 describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
+  it("折叠预览也按 Markdown 渲染，不把 ** 记号原样露给用户", async () => {
+    mocks.fetchAiAnswer.mockResolvedValue({
+      ...READY_VIEW,
+      body: "**结论**：顺序表适合随机访问。",
+    });
+    render(<AiAnswerCard questionId={3} />);
+
+    await waitFor(() => expect(screen.getByText("AI 辅助参考")).toBeTruthy());
+    // 未展开时也必须是渲染后的富文本：加粗文本存在，字面星号不存在
+    expect(screen.getByText("结论").tagName).toBe("STRONG");
+    expect(screen.queryByText(/\*\*结论\*\*/)).toBeNull();
+  });
+
   it("就绪：展示回答与引用来源，追问按钮展开追问线程", async () => {
     mocks.fetchAiAnswer.mockResolvedValue(READY_VIEW);
     render(<AiAnswerCard questionId={3} />);

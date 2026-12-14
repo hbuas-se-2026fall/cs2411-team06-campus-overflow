@@ -186,9 +186,8 @@ export function AiAnswerCard({
           {!hasBody ? null : expanded ? (
             <MarkdownBody content={view.body} />
           ) : (
-            <p className="line-clamp-3 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">
-              {view.body}
-            </p>
+            // 折叠态也用渲染后的富文本：直接输出原文会把 **加粗** 之类的记号露给用户
+            <MarkdownBody content={view.body} className="line-clamp-3 overflow-hidden" />
           )}
 
           {expanded && view.sources.length > 0 ? (
