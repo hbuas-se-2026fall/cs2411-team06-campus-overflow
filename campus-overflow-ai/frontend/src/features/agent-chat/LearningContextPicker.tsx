@@ -1,6 +1,11 @@
 "use client";
+// 教学助手课程条（T-14 / KB）：课程选择常驻可见，并直接显示该课程的教材与切片量，
+// 让“选了课程但没有教材”与“教材已就绪”在界面上可分辨——RAG 是否生效取决于此。
 import { useEffect, useRef, useState } from "react";
+
+import { fetchMaterialStats } from "@/api/materials";
 import { CourseSelect } from "@/features/courses/CourseSelect";
+import type { CourseMaterialStats } from "@/shared/types/materials";
 
 export interface LearningContext { course_id?: number; trusted_tag_ids?: number[] }
 interface Tag { id: number; name: string }
@@ -8,12 +13,30 @@ interface Tag { id: number; name: string }
 export function LearningContextPicker({ value, onChange, disabled, canReport }: {
   value: LearningContext; onChange: (value: LearningContext) => void; disabled: boolean; canReport: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [tags, setTags] = useState<Tag[]>([]);
   const [error, setError] = useState("");
+  // 知识库概况按课程 id 落一份：切课即失效，不必在 effect 里同步清空状态
+  const [remote, setRemote] = useState<
+    { courseId: number; stats: CourseMaterialStats | null; failed: boolean } | null
+  >(null);
   const generation = useRef(0);
   useEffect(() => () => { generation.current++; }, []);
-  const openPicker = () => setOpen(true);
+
+  // 课程变化后读取知识库概况：只用于展示，失败不阻塞提问
+  useEffect(() => {
+    const courseId = value.course_id;
+    if (courseId === undefined) return;
+    let alive = true;
+    fetchMaterialStats(courseId)
+      .then((result) => { if (alive) setRemote({ courseId, stats: result, failed: false }); })
+      .catch(() => { if (alive) setRemote({ courseId, stats: null, failed: true }); });
+    return () => { alive = false; };
+  }, [value.course_id]);
+
+  const fresh = remote !== null && remote.courseId === value.course_id ? remote : null;
+  const stats = fresh?.stats ?? null;
+  const statsError = fresh?.failed ?? false;
+
   const choose = async (courseId: number | undefined) => {
     onChange(courseId ? { course_id: courseId, trusted_tag_ids: [] } : {});
     setTags([]); setError("");
@@ -26,26 +49,67 @@ export function LearningContextPicker({ value, onChange, disabled, canReport }: 
       if (key === generation.current) setTags(result.data);
     } catch { if (key === generation.current) setError("可信标签暂不可用，请稍后重试"); }
   };
-  if (!open) return <button type="button" onClick={openPicker} disabled={disabled}
-    className="self-start rounded border border-line px-3 py-2 text-sm">选择课程与匿名学习反馈（可选）</button>;
-  return <fieldset className="space-y-2 rounded border border-line p-3" disabled={disabled}>
-    <legend className="text-sm">课程与匿名学习反馈</legend>
-    <CourseSelect
-      label="当前学习课程"
-      value={value.course_id}
-      onChange={(courseId) => void choose(courseId)}
-      placeholder="不限定课程"
-      disabled={disabled}
-    />
-    {canReport && <>
-      <p className="text-xs text-ink-subtle">只向教师汇总你选定的教材／教师标签与次数，不提交聊天原文或个人记忆；不选标签则不生成学习反馈。</p>
-      <div className="flex flex-wrap gap-3">{tags.map(tag => <label key={tag.id} className="text-sm">
-        <input type="checkbox" checked={value.trusted_tag_ids?.includes(tag.id) ?? false} onChange={event => {
-          const ids = value.trusted_tag_ids ?? [];
-          onChange({ ...value, trusted_tag_ids: event.target.checked ? [...ids, tag.id].slice(0, 10) : ids.filter(id => id !== tag.id) });
-        }} /> {tag.name}
-      </label>)}</div>
-    </>}
-    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-  </fieldset>;
+
+  const chosen = value.course_id !== undefined;
+  return (
+    <section className="space-y-2 rounded-lg border border-line bg-panel px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <CourseSelect
+          label="当前学习课程"
+          value={value.course_id}
+          onChange={(courseId) => void choose(courseId)}
+          placeholder="选择课程后 AI 会检索该课程教材"
+          disabled={disabled}
+        />
+        {chosen && stats !== null && (
+          <span className="text-xs text-ink-muted">
+            教材 {stats.material_count} 篇 · 切片 {stats.chunk_count} 段
+          </span>
+        )}
+        {chosen && stats === null && !statsError && (
+          <span className="text-xs text-ink-subtle">正在读取课程知识库…</span>
+        )}
+        {chosen && statsError && (
+          <span className="text-xs text-danger">知识库概况读取失败，不影响提问</span>
+        )}
+        {chosen && stats !== null && stats.chunk_count === 0 && (
+          <span className="text-xs text-amber-700">
+            该课程还没有教材：教师上传后会立即用于检索
+          </span>
+        )}
+      </div>
+
+      {canReport && chosen && (
+        <div className="space-y-1 border-t border-line pt-2">
+          <p className="text-xs text-ink-subtle">
+            可勾选本次提问涉及的教材／教师标签：只向教师汇总次数，不提交聊天原文或个人记忆。
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {tags.map((tag) => (
+              <label key={tag.id} className="text-sm">
+                <input
+                  type="checkbox"
+                  checked={value.trusted_tag_ids?.includes(tag.id) ?? false}
+                  onChange={(event) => {
+                    const ids = value.trusted_tag_ids ?? [];
+                    onChange({
+                      ...value,
+                      trusted_tag_ids: event.target.checked
+                        ? [...ids, tag.id].slice(0, 10)
+                        : ids.filter((id) => id !== tag.id),
+                    });
+                  }}
+                />{" "}
+                {tag.name}
+              </label>
+            ))}
+            {tags.length === 0 && !error && (
+              <span className="text-xs text-ink-subtle">该课程暂无可选标签</span>
+            )}
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </section>
+  );
 }

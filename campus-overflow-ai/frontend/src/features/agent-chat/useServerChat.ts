@@ -2,7 +2,10 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { sendAgentChat } from "@/api/agent-chat";
 import { MEMORY_CHANGED_EVENT } from "@/shared/lib/browser-memory";
+import { uid } from "@/shared/utils/uid";
 import { createServerContextStore, type ServerSession } from "./server-sessions";
+import { upsertStep, type RunStep } from "./run-steps";
+import { revealText } from "./typewriter";
 import type { SessionMessage } from "./browser-sessions";
 
 interface LoadState {
@@ -15,7 +18,7 @@ interface LoadState {
 }
 function useServerSessionLoad(ownerId: number, state: LoadState) {
   const { setSessions, setActiveId, setError, setSending, generation, controller } = state;
-  const initialKey = useRef(crypto.randomUUID());
+  const initialKey = useRef(uid());
   useEffect(() => {
     const abort = new AbortController();
     const invalidate = () => { generation.current++; controller.current?.abort(); };
@@ -38,6 +41,8 @@ export function useServerChat(ownerId: number) {
   const [activeId, setActiveId] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 本次运行的步骤清单：只在发问时重置，方便回看上一轮到底走了哪些步骤
+  const [steps, setSteps] = useState<RunStep[]>([]);
   const generation = useRef(0);
   const controller = useRef<AbortController | null>(null);
   const active = sessions.find(item => item.id === activeId) ?? sessions[0] ?? { id: "", title: "加载中", messages: [], version: 0 };
@@ -69,22 +74,36 @@ export function useServerChat(ownerId: number) {
     const current = () => at === generation.current && !abort.signal.aborted;
     const store = createServerContextStore(ownerId, abort.signal);
     let text = "";
-    setSending(true); setError(null);
+    setSending(true); setError(null); setSteps([]);
     try {
       const saved = await store.saveSession({ ...active, title: active.messages.length ? active.title : message.slice(0, 36),
         messages: [...active.messages, { role: "user" as const, text: message }].slice(-99) });
       if (!current()) return;
       replace({ ...saved, messages: [...saved.messages, { role: "assistant", text: "" }] });
-      const result = await sendAgentChat(message, { onDelta: delta => {
-        if (!current()) return;
-        text = (text + delta).slice(0, 20_000);
-        replace({ ...saved, messages: [...saved.messages, { role: "assistant", text }] });
-      } }, { signal: abort.signal, sessionId: saved.id, history: active.messages, learningContext });
+      const result = await sendAgentChat(message, {
+        onDelta: (delta, replaceDraft) => {
+          if (!current()) return;
+          // 返工重写：服务端会先发一次 replace 事件，本地草稿随之清空，避免两次草稿粘在一起
+          text = (replaceDraft ? delta : text + delta).slice(0, 20_000);
+          replace({ ...saved, messages: [...saved.messages, { role: "assistant", text }] });
+        },
+        onStep: (step) => { if (current()) setSteps(previous => upsertStep(previous, step)); },
+      }, { signal: abort.signal, sessionId: saved.id, history: active.messages, learningContext });
       if (!result.finishReason || !current()) return;
+      // 逐字呈现：整段回答按帧切片刷新，避免长文一次性糊在屏幕上
+      await revealText(text, shown => {
+        if (current()) replace({ ...saved, messages: [...saved.messages, { role: "assistant", text: shown }] });
+      }, current);
+      if (!current()) return;
       const messages: SessionMessage[] = [...saved.messages, { role: "assistant", text }];
       const completed = await store.saveSession({ ...saved, messages });
       if (current()) replace(completed);
-    } catch (caught) { if (current()) setError(caught instanceof Error ? caught.message : "聊天或保存失败，请核对服务器状态"); }
+    } catch (caught) {
+      if (!current()) return;
+      // 中断兜底：还没收到服务端 failed 标记的「进行中」步骤就地收口
+      setSteps(previous => previous.map(step => (step.status === "running" ? { ...step, status: "failed" as const } : step)));
+      setError(caught instanceof Error ? caught.message : "聊天或保存失败，请核对服务器状态");
+    }
     finally { if (current()) { setSending(false); controller.current = null; } }
   };
   const deleteSession = async () => {
@@ -98,5 +117,5 @@ export function useServerChat(ownerId: number) {
       if (at === generation.current) { setSessions(items); setActiveId(items[0].id); }
     } catch (caught) { if (at === generation.current) setError(caught instanceof Error ? caught.message : "删除失败"); }
   };
-  return { sessions, active, sending, error, send, newSession, selectSession, clearSession, deleteSession };
+  return { sessions, active, sending, error, steps, send, newSession, selectSession, clearSession, deleteSession };
 }

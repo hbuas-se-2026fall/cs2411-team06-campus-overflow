@@ -394,4 +394,14 @@ describe("RAG 重排与重排后选择", () => {
     expect(result.hits).toEqual([]);
     expect(result.diagnostics.truncated).toBe(true);
   });
+  it("无 embedding 提供者时只用关键词召回，不产生假稠密通道", async () => {
+    const index = await RagIndex.build({ chunks });
+
+    const result = await index.search("死锁", { topK: 2, courseId: 1 });
+
+    expect(result.diagnostics.denseCandidates).toBe(0);
+    expect(result.diagnostics.keywordCandidates).toBeGreaterThan(0);
+    expect(result.hits.length).toBeGreaterThan(0);
+    expect(result.hits.every(hit => hit.courseId === 1)).toBe(true);
+  });
 });

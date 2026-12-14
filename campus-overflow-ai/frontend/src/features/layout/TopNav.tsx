@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useNotificationStore } from "@/shared/stores/notification-store";
@@ -22,7 +22,6 @@ const searchInputClass =
  */
 export function TopNav() {
   const router = useRouter();
-  const pathname = usePathname();
   const me = useSessionStore((state) => state.me);
   const status = useSessionStore((state) => state.status);
   const loadMe = useSessionStore((state) => state.loadMe);
@@ -31,7 +30,6 @@ export function TopNav() {
   const loadUnreadCount = useNotificationStore((state) => state.load);
   const [search, setSearch] = useState("");
   const isAuthed = status === "authed" && me !== null;
-  const isAppealPage = pathname === "/appeals/new";
   // 根路径不强制分流：教师/管理员仍可浏览问题广场，只在顶栏提供工作台入口
   const workspaceLink =
     me && (me.role === "teacher" || me.role === "admin")
@@ -127,8 +125,6 @@ export function TopNav() {
                   退出
                 </button>
               </>
-            ) : isAppealPage ? (
-              <span className={`${navLinkClass} ml-1`}>申诉专用访问</span>
             ) : (
               <Link href="/auth/login" className={`${navLinkClass} ml-1 border border-line`}>
                 登录
@@ -202,8 +198,6 @@ export function TopNav() {
                     退出登录
                   </button>
                 </>
-              ) : isAppealPage ? (
-                <span className={`${drawerItemClass} cursor-default`}>申诉专用访问</span>
               ) : (
                 <Link href="/auth/login" className={drawerItemClass}>
                   登录

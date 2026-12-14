@@ -3,6 +3,7 @@ import type { RunTaskKind } from "../observability/run-context.js";
 import type { ToolEvidence } from "../observability/run-evidence.js";
 import { checkWebCitations } from "../web/evidence.js";
 import {
+  AnswerAssistOutputSchema,
   DocDraftOutputSchema,
   KnowledgeTreeOutputSchema,
   ModerationScanOutputSchema,
@@ -51,7 +52,8 @@ const checkStrings = (value: unknown, questions: Set<number>, actionLinks: Set<s
 /** 仅验证可由真实工具结果决定的来源；自然语言语义还须交无工具审查器复核。 */
 export const validateOutput = (kind: RunTaskKind, output: unknown, evidence: ToolEvidence[]): unknown => {
   const schemas = { chat: ChatCandidateSchema, doc_draft: DocDraftOutputSchema, moderation_scan: ModerationScanOutputSchema,
-    similar_questions: SimilarQuestionsOutputSchema, suggest_tags: SuggestTagsOutputSchema, knowledge_tree: KnowledgeTreeOutputSchema };
+    similar_questions: SimilarQuestionsOutputSchema, suggest_tags: SuggestTagsOutputSchema, knowledge_tree: KnowledgeTreeOutputSchema,
+    answer_assist: AnswerAssistOutputSchema };
   const parsed = schemas[kind].safeParse(output);
   if (!parsed.success) throw new ReviewFailure(["invalid_structure"]);
   const questions = new Map(rows(evidence, "searchQuestions").flatMap((row) => {
@@ -66,6 +68,18 @@ export const validateOutput = (kind: RunTaskKind, output: unknown, evidence: Too
       if (questions.get(item.questionId)?.title !== item.title || item.url !== `/questions/${item.questionId}`) fail();
     }
     if (result.hasInSiteEvidence !== (result.items.length > 0)) fail();
+  }
+  if (kind === "answer_assist") {
+    const result = AnswerAssistOutputSchema.parse(parsed.data);
+    for (const source of result.sources) {
+      if (source.kind === "question") {
+        if (source.id === undefined || questions.get(source.id)?.title !== source.title
+          || source.url !== `/questions/${source.id}`) fail();
+      } else if (source.chunkId === undefined) {
+        fail();
+      }
+    }
+    if (result.hasInSiteEvidence !== (result.sources.length > 0)) fail();
   }
   if (kind === "suggest_tags") for (const tag of SuggestTagsOutputSchema.parse(parsed.data).tags) {
     if (tag.tagId !== undefined && tags.get(tag.tagId)?.name !== tag.name) fail();

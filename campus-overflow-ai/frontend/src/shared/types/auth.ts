@@ -46,6 +46,8 @@ export interface BackendLoginResult {
   access_token: string;
   token_type: string;
   user: UserMe;
+  /** 申诉受限令牌的有效秒数，普通登录不会返回。 */
+  expires_in?: number;
 }
 
 /**

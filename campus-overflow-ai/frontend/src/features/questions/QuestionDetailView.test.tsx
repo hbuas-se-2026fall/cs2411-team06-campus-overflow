@@ -29,6 +29,10 @@ const mocks = vi.hoisted(() => ({
 
 const noopLoad = async () => {};
 
+vi.mock("@/api/ai-answer", () => ({
+  fetchAiAnswer: async () => ({ answer_id: 77, status: "ready", body: "参考正文", sources: [] }),
+  retryAiAnswer: vi.fn(),
+}));
 vi.mock("@/api/questions", () => ({
   fetchQuestionDetail: mocks.fetchQuestionDetail,
   fetchAnswers: mocks.fetchAnswers,
@@ -149,6 +153,19 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+it.each([
+  ["student", "student01", true],
+  ["student", "student02", false],
+  ["teacher", "teacher01", true],
+  ["admin", "admin01", true],
+] as const)("重新生成权限 %s %s", async (role, username, allowed) => {
+  mocks.currentUsername = username;
+  mocks.currentRole = role;
+  render(<QuestionDetailView questionId={4} />);
+  await screen.findByText("参考正文");
+  expect(Boolean(screen.queryByText("重新生成"))).toBe(allowed);
 });
 
 function pagedAnswers(count = 25) {

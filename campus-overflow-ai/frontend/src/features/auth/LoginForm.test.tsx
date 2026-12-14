@@ -42,6 +42,25 @@ function fillAndSubmit() {
 }
 
 describe("LoginForm", () => {
+  it.each(["账号", "密码"])("修改%s后取消申诉入口", async (label) => {
+    mocks.signIn.mockRejectedValue(new ApiError(403, "账号已被封禁"));
+    render(<LoginForm />);
+    fillAndSubmit();
+    await screen.findByText("进入封禁申诉");
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "" } });
+    expect(screen.queryByText("进入封禁申诉")).toBeNull();
+    expect(mocks.appealLogin).not.toHaveBeenCalled();
+  });
+
+  it("申诉验证期间普通登录不显示加载文案", async () => {
+    mocks.signIn.mockRejectedValue(new ApiError(403, "账号已被封禁"));
+    mocks.appealLogin.mockReturnValue(new Promise(() => {}));
+    render(<LoginForm />);
+    fillAndSubmit();
+    fireEvent.click(await screen.findByText("进入封禁申诉"));
+    expect(screen.getByText("验证申诉身份中…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "登录" }).hasAttribute("disabled")).toBe(true);
+  });
   it("登录成功后回到站内 returnTo", async () => {
     mocks.signIn.mockResolvedValue({ id: 1, role: "student" });
     render(<LoginForm returnTo="/me" />);

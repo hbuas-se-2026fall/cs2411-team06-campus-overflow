@@ -18,6 +18,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
 
+def appeal_lifetime_minutes() -> int:
+    return min(settings.jwt_expire_minutes, 30)
+
+
 def create_access_token(
     user_id: int, role: str, token_version: int = 0, *, purpose: str | None = None,
 ) -> str:
@@ -26,7 +30,7 @@ def create_access_token(
     ver 与 users.token_version 比对（审查 P0-3）：服务端 +1 即让已签发令牌失效。
     """
     lifetime = (
-        min(settings.jwt_expire_minutes, 30)
+        appeal_lifetime_minutes()
         if purpose == "appeal"
         else settings.jwt_expire_minutes
     )

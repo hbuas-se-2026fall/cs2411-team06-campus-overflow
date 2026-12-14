@@ -15,6 +15,9 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY docker-entrypoint.sh ./
 
+# 供新建数据卷继承目录权限：后端写入，Agent 只读知识卡片。
+RUN mkdir -p /data/materials /data/knowledge && chmod 755 /data/materials /data/knowledge
+
 EXPOSE 8000
 
 # 入口按 CPU/内存计算 worker，先执行迁移再启动 API（ADR-012）

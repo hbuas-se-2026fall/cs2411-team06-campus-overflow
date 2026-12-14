@@ -8,6 +8,17 @@ ROLE_STUDENT = "student"
 ROLE_TEACHER = "teacher"
 ROLE_ADMIN = "admin"
 
+# 系统内容署名保留标识，不向普通用户开放。
+AI_SYSTEM_USERNAME = "AI助手"
+AI_SYSTEM_EMAIL = "ai-assistant@system.local"
+AI_SYSTEM_PASSWORD_HASH = "!ai-system-user-not-loginable"
+
+
+def ensure_not_reserved_identity(username: str | None, email: str | None = None) -> None:
+    if ((username or "").strip().casefold() == AI_SYSTEM_USERNAME.casefold()
+            or (email or "").strip().casefold() == AI_SYSTEM_EMAIL.casefold()):
+        raise AccountExistsError()
+
 
 def has_role(actual_role: str, required_role: str) -> bool:
     """管理员继承教师业务权限，不自动继承学生或助教能力位。"""

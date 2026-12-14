@@ -6,7 +6,7 @@ vi.mock("@/shared/utils/server-me-cache", () => ({
   invalidateServerMe: cacheMocks.invalidateServerMe,
 }));
 
-import { POST } from "./route";
+import { DELETE, POST } from "./route";
 
 // 测试密码：运行时生成（避免源码硬编码凭据）
 const TEST_PASSWORD = `Aa1!${crypto.randomUUID().slice(0, 8)}`;
@@ -19,6 +19,20 @@ afterEach(() => {
 });
 
 describe("BFF /api/backend/**", () => {
+  it("删除私人会话时白名单透传 If-Match，避免后端版本号校验失败", async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      Response.json({ code: 200, data: null, message: "ok" }));
+    vi.stubGlobal("fetch", fetchMock);
+    await DELETE(
+      new Request("http://localhost:3000/api/backend/api/governance/private-context/sessions/abc", {
+        method: "DELETE", headers: { "if-match": "7" },
+      }),
+      context(["api", "governance", "private-context", "sessions", "abc"]),
+    );
+    const forwarded = new Headers(fetchMock.mock.calls[0][1]?.headers);
+    expect(forwarded.get("if-match")).toBe("7");
+  });
+
   it("登录成功写入 HttpOnly Cookie，且响应体不回传 token", async () => {
     vi.stubGlobal(
       "fetch",
@@ -49,12 +63,12 @@ describe("BFF /api/backend/**", () => {
     expect(body.data.user).toEqual({ id: 1 });
   });
 
-  it("申诉专用登录写入 HttpOnly Cookie，且不回传受限令牌", async () => {
+  it("申诉 Cookie 尊重更短期限，且不回传受限令牌", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => Response.json({
         code: 200,
-        data: { access_token: "appeal-jwt", token_type: "bearer" },
+        data: { access_token: "appeal-jwt", token_type: "bearer", expires_in: 900 },
         message: "申诉身份验证成功",
       })),
     );
@@ -68,14 +82,14 @@ describe("BFF /api/backend/**", () => {
       context(["api", "auth", "appeal-login"]),
     );
 
-    expect(response.headers.get("set-cookie") ?? "").toContain("co_token_3000=appeal-jwt");
+    expect(response.headers.get("set-cookie")).toContain("Max-Age=900");
     expect(response.headers.get("set-cookie") ?? "").toContain("HttpOnly");
     const body = await response.json();
     expect(body.data.access_token).toBeUndefined();
     expect(body.data.token_type).toBe("bearer");
   });
 
-  it("申诉专用登录同样写入 HttpOnly Cookie 且不回传受限令牌", async () => {
+  it("旧版后端未返回有效期时申诉 Cookie 上限为半小时", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => Response.json({
@@ -94,7 +108,8 @@ describe("BFF /api/backend/**", () => {
       context(["api", "auth", "appeal-login"]),
     );
 
-    expect(response.headers.get("set-cookie") ?? "").toContain("co_token_3000=appeal-jwt");
+    expect(response.headers.get("set-cookie")).toContain("co_token_3000=appeal-jwt");
+    expect(response.headers.get("set-cookie")).toContain("Max-Age=1800");
     const body = await response.json();
     expect(body.data.access_token).toBeUndefined();
     expect(body.data.token_type).toBe("bearer");

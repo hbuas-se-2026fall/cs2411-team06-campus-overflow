@@ -1,10 +1,5 @@
 @import "tailwindcss";
 
-/* 助手需要占用外层内容区的可用宽度，其他页面继续使用各自的宽度限制。 */
-main:has([data-assistant-layout]) {
-  max-width: none;
-}
-
 /* 设计 token：见 docs/前端架构/设计系统.md */
 @theme {
   /* 中性底 */
@@ -171,4 +166,33 @@ main:has([data-assistant-layout]) {
 .co-focusable:focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* 沙箱使用中：品牌色渐变 + 流动扫过，与空闲态（bg-panel 灰底）区分 */
+@keyframes co-sandbox-flow {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+.co-sandbox-busy {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-brand-soft) 0%,
+    var(--color-canvas) 28%,
+    var(--color-brand-line) 55%,
+    var(--color-brand-soft) 100%
+  );
+  background-size: 200% 100%;
+  animation: co-sandbox-flow 2.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-sandbox-busy {
+    animation: none;
+    background-position: 50% 50%;
+  }
 }

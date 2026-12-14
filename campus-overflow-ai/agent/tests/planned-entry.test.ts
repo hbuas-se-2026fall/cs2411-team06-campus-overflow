@@ -78,8 +78,8 @@ describe("统一模型规划入口", () => {
   });
 
   it.each([
-    ["doc_draft", 99], ["doc_draft", undefined], ["similar_questions", 99], ["similar_questions", undefined],
-  ])("%s 不能通过计划移除或改变课程约束（%s）", async (type, courseId) => {
+    ["doc_draft", 99], ["similar_questions", 99],
+  ])("%s 不能通过计划改变课程约束（%s）", async (type, courseId) => {
     const f = fixture(plan("searchQuestions", { keyword: "线程", courseId }), draftOutput);
     const input = type === "doc_draft" ? { topic: "线程", courseId: 2 }
       : { questionTitle: "线程", questionBody: "并发", courseId: 2 };
@@ -87,6 +87,23 @@ describe("统一模型规划入口", () => {
     expect(response.status).toBe(500);
     expect(f.client.searchQuestions).not.toHaveBeenCalled();
     expect(f.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["doc_draft"], ["similar_questions"],
+  ])("%s 计划漏写课程参数时由服务端钉死范围（undefined）", async (type) => {
+    const output = type === "similar_questions"
+      ? { items: [], hasInSiteEvidence: false, note: "站内候选相似度不足，本次推荐无站内依据。" }
+      : draftOutput;
+    const f = fixture(plan("searchQuestions", { keyword: "线程", courseId: undefined }), output);
+    const input = type === "doc_draft" ? { topic: "线程", courseId: 2 }
+      : { questionTitle: "线程", questionBody: "并发", courseId: 2 };
+    const response = await f.request(`/agent/tasks/${type}`, input);
+    // 漏写不视为越界：检索范围由服务端钉死为请求课程，约束不可能被移除
+    expect(response.status).toBe(200);
+    expect(f.client.searchQuestions).toHaveBeenCalledWith(
+      expect.objectContaining({ courseId: 2 }), expect.any(String),
+    );
   });
 
   it("风险扫描计划不能换目标，也不能降级掩盖错误计划", async () => {

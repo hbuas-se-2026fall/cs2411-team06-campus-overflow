@@ -4,12 +4,18 @@
 // 封禁信息回显自 session me（后端 UserResponse 仅含 status/ban_reason，封禁时间字段后端暂无，
 // 二期补充后回显）；申诉理由 ≥30 字校验 + 计数；提交走 T-15 的 POST /api/appeals，
 // 网络/5xx 失败统一兜底文案，失败不清空已输入内容
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { ApiError, apiFetch } from "@/api/client";
 import { Button, Card, EmptyState, LoadingSkeleton, Textarea, Toast } from "@/shared/components";
+
+import { AppealStatusContext } from "./appeal-status";
+
+function isSessionError(error: unknown): error is ApiError {
+  return error instanceof ApiError && (error.code === 401 || error.code === 403);
+}
 
 const REASON_MIN = 30;
 // 申诉接口（T-15 已开放）：网络/5xx 错误统一用此兜底文案
@@ -48,6 +54,8 @@ export function validateReason(value: string): string | null {
 
 export function AppealFormView() {
   const router = useRouter();
+  const reportStatus = useContext(AppealStatusContext);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [identity, setIdentity] = useState<AppealIdentity | null>(null);
   const [identityFailed, setIdentityFailed] = useState(false);
   const [identityAttempt, setIdentityAttempt] = useState(0);
@@ -64,15 +72,20 @@ export function AppealFormView() {
     let cancelled = false;
     apiFetch<AppealIdentity>("/users/me/appeal")
       .then((data) => {
-        if (!cancelled) setIdentity(data);
+        if (cancelled) return;
+        reportStatus?.(data.status === "active" ? "active" : "restricted");
+        setIdentity(data);
       })
-      .catch(() => {
-        if (!cancelled) setIdentityFailed(true);
+      .catch((error) => {
+        if (cancelled) return;
+        reportStatus?.("restricted");
+        if (isSessionError(error)) setSessionError(error.message);
+        else setIdentityFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [identityAttempt]);
+  }, [identityAttempt, reportStatus]);
 
   useEffect(() => {
     if (identity === null) return;
@@ -81,14 +94,24 @@ export function AppealFormView() {
       .then((data) => {
         if (!cancelled) setEligibility(data);
       })
-      .catch(() => {
-        if (!cancelled) setEligibilityFailed(true);
+      .catch((error) => {
+        if (cancelled) return;
+        if (isSessionError(error)) setSessionError(error.message);
+        else setEligibilityFailed(true);
       });
     return () => {
       cancelled = true;
     };
   }, [identity, eligibilityAttempt]);
 
+  if (sessionError !== null) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p role="alert">{sessionError || "申诉凭证已失效，请重新登录。"}</p>
+        <Link className="co-focusable text-brand" href="/auth/login">去登录</Link>
+      </div>
+    );
+  }
   if (identity === null && !identityFailed) {
     return <LoadingSkeleton variant="detail" count={2} />;
   }
@@ -181,8 +204,10 @@ export function AppealFormView() {
       }
     } catch (caught) {
       // 失败不清空输入：用户可修改后重试
-      if (caught instanceof ApiError && caught.code !== 404 && caught.code < 500) {
-        setSubmitError(caught.message); // 400/403 等业务错误透传后端中文原因
+      if (isSessionError(caught) && (caught.code === 401 || currentIdentity.status === "banned")) {
+        setSessionError(caught.message);
+      } else if (caught instanceof ApiError && caught.code !== 404 && caught.code < 500) {
+        setSubmitError(caught.message);
       } else {
         setSubmitError(APPEAL_UNAVAILABLE); // 网络错误 / 5xx
       }

@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session
 
 from app.core.logging import action_logger
 from app.core.principal_cache import invalidate_principal
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import (
+    appeal_lifetime_minutes,
+    create_access_token,
+    hash_password,
+    verify_password,
+)
 from app.modules.identity import domain, repository, throttle
 from app.modules.identity.schemas import (
     AppealIdentityResponse,
@@ -24,6 +29,7 @@ from app.modules.identity.schemas import (
 
 def register(db: Session, username: str, email: str, password: str) -> UserResponse:
     """用户注册：校验用户名/邮箱唯一，哈希密码后入库，默认学生角色。"""
+    domain.ensure_not_reserved_identity(username, email)
     if repository.username_or_email_exists(db, username, email):
         raise domain.AccountExistsError()
     user = repository.create_user(
@@ -71,7 +77,7 @@ def appeal_login(
     token = create_access_token(
         user.id, user.role, user.token_version, purpose="appeal",
     )
-    return AppealLoginResponse(access_token=token)
+    return AppealLoginResponse(access_token=token, expires_in=appeal_lifetime_minutes() * 60)
 
 
 def revoke_sessions(db: Session, user_id: int, actor_id: int) -> int:
@@ -167,6 +173,8 @@ def update_profile(
     """更新本人资料，昵称沿用账号唯一性规则。"""
     try:
         current = get_by_id(db, user_id)
+        if username is not None:
+            domain.ensure_not_reserved_identity(username)
         if username is not None and repository.username_or_email_exists(
             db, username, current.email, user_id,
         ):

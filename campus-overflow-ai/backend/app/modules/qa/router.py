@@ -1,13 +1,13 @@
 # qa 路由层：入参出参校验、权限依赖注入、调 service、返回统一响应
 # 分层基线 D-2/D-9：本层不 import models、不触碰 ORM；当前用户一律 UserPrincipal。
 # 评论接口随 T-06、标签接口随 T-07 落地；回答/评论 POST 编排端点随 T-10 迁入 interaction。
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.permissions import get_current_user
 from app.core.response import ok
 from app.db.session import get_db
-from app.modules.qa import domain, service
+from app.modules.qa import ai_answer, domain, service
 from app.modules.qa.schemas import (
     AnswerUpdateRequest,
     CourseOfficialTagCreateRequest,
@@ -44,12 +44,22 @@ def _answer_message(truncated: bool) -> str:
 @qa_router.post("")
 def publish_question(
     req: QuestionCreateRequest,
+    request: Request,
+    background: BackgroundTasks,
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """发布问题：登录用户；未加入课程 403，课程不存在 404（学生端接口文档 §3）。"""
+    """发布问题：登录用户；未加入课程 403，课程不存在 404（学生端接口文档 §3）。
+
+    提问即自动触发 AI 回答生成（RAG，后台任务，不阻塞提问）。
+    """
     question, truncated = service.publish_question(
         db, current_user.id, req.title, req.body, req.course_id, req.tag_ids
+    )
+    background.add_task(
+        ai_answer.generate_for_question,
+        question.id,
+        request.headers.get("authorization", ""),
     )
     return ok(
         {
@@ -60,6 +70,49 @@ def publish_question(
         },
         _question_message(truncated),
     )
+
+
+@qa_router.get("/{question_id}/ai-answer")
+def get_ai_answer(
+    question_id: int,
+    request: Request,
+    background: BackgroundTasks,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """AI 回答卡片（独立于回答列表：不计入回答数、不可采纳/投票）。
+
+    历史问题无 AI 行时首次访问自动补建占位并触发后台生成（懒生成）；
+    补建后的轮询只读不重复触发，重新生成走 /ai-answer/retry。
+    """
+    view, created = service.get_ai_answer_view(db, question_id)
+    if created:
+        background.add_task(
+            ai_answer.generate_for_question,
+            question_id,
+            request.headers.get("authorization", ""),
+        )
+    return ok(view)
+
+
+@qa_router.post("/{question_id}/ai-answer/retry")
+def retry_ai_answer(
+    question_id: int,
+    request: Request,
+    background: BackgroundTasks,
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """重新生成 AI 回答：提问者/教师/管理员；后台执行，前端轮询卡片状态。"""
+    result = service.mark_ai_answer_generating(
+        db, current_user.id, current_user.role, question_id
+    )
+    background.add_task(
+        ai_answer.generate_for_question,
+        question_id,
+        request.headers.get("authorization", ""),
+    )
+    return ok(result, "AI 回答重新生成中")
 
 
 @qa_router.patch("/{question_id}")

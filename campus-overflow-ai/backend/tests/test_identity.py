@@ -240,6 +240,13 @@ def test_banned_user_appeal_login_token_is_limited_to_appeal_routes(
     assert appeal_identity.json()["data"]["status"] == "banned"
     eligibility = client.get("/api/appeals/eligibility", headers=headers)
     assert eligibility.status_code == 200
+    assert 0 < appeal_login.json()["data"]["expires_in"] <= 1800
+    repository.set_active(db_session, user.id)
+    db_session.commit()
+    assert client.get("/api/users/me/appeal", headers=headers).status_code == 403
+    repository.bump_token_version(db_session, user.id)
+    db_session.commit()
+    assert client.get("/api/users/me/appeal", headers=headers).status_code == 401
 
 
 def test_admin_list_users(client: TestClient, db_session: Session) -> None:

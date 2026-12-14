@@ -13,6 +13,7 @@ from app.core.maintenance import ReadOnlyMaintenanceMiddleware
 from app.core.otel import OtelTraceMiddleware
 from app.core.response import ok
 from app.modules.courses.router import courses_router
+from app.modules.courses.router_materials import materials_router
 from app.modules.discovery.router import router as discovery_router
 from app.modules.governance.cleanup_control import run_control_cleanup_loop
 from app.modules.governance.lease_guard import lease_guard
@@ -87,6 +88,8 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(discovery_router)
 app.include_router(courses_router)
+# 课程教材知识库（KB）：上传→切分→建卡，Agent 从知识目录只读检索
+app.include_router(materials_router)
 app.include_router(qa_router)
 app.include_router(answers_router)
 app.include_router(comments_router)

@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -53,6 +54,14 @@ describe("AppealFormView", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it.each([401, 403])("申诉身份凭证错误 %i 时提供重新登录入口", async (code) => {
+    mocks.apiFetch.mockRejectedValueOnce(new ApiError(code, "申诉凭证已失效"));
+    render(<AppealFormView />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("申诉凭证已失效");
+    expect(screen.getByRole("link", { name: "去登录" })).toHaveAttribute("href", "/auth/login");
+    expect(screen.queryByRole("button", { name: "重新加载" })).toBeNull();
   });
 
   it("没有可申诉工单：显示 EmptyState 与返回链接，不渲染申诉表单", async () => {
@@ -128,6 +137,15 @@ describe("AppealFormView", () => {
         ([path, init]) => path === "/appeals" && (init as RequestInit | undefined)?.method === "POST",
       ),
     ).toBe(false);
+  });
+
+  it("填写期间账号解封，提交时提示重新登录", async () => {
+    setMe({ status: "banned", ban_reason: "违规发帖", banned_until: null });
+    render(<AppealFormView />);
+    fireEvent.change(await screen.findByLabelText("申诉理由"), { target: { value: LONG_REASON } });
+    mocks.apiFetch.mockRejectedValueOnce(new ApiError(403, "申诉凭证已失效"));
+    fireEvent.click(screen.getByRole("button", { name: "提交申诉" }));
+    expect(await screen.findByRole("link", { name: "去登录" })).toHaveAttribute("href", "/auth/login");
   });
 
   it("提交失败（服务不可用）：显示兜底文案且保留已输入内容", async () => {

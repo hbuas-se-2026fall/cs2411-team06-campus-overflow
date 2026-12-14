@@ -190,6 +190,8 @@ export const resolveEmbeddingConfig = (
   const apiKey = env.RAG_EMBEDDING_API_KEY?.trim();
   const model = env.RAG_EMBEDDING_MODEL?.trim();
   if (!baseUrl || !apiKey || !model) {
+    // 部署里没有 embedding 服务时允许显式退化为纯关键词检索，而不是整体关闭 RAG
+    if (env.RAG_LEXICAL_ONLY === "true") return null;
     throw new Error("RAG embedding 配置不完整：需要 RAG_EMBEDDING_BASE_URL/API_KEY/MODEL");
   }
   const dimensions = env.RAG_EMBEDDING_DIMENSIONS === undefined

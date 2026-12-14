@@ -132,16 +132,14 @@ def get_current_user_allow_banned(
     """
     user_id, version, purpose = _token_claims(token)
     if purpose not in {None, "appeal"}:
-        _ensure_full_access(purpose)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="凭证用途不匹配")
     try:
         user = db.get(User, user_id)
     except (TypeError, ValueError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在")
-    if purpose == "appeal" and user.status != "banned":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="申诉凭证已失效")
-    return _ensure_token_version(
+    principal = _ensure_token_version(
         UserPrincipal(
             id=user.id,
             role=user.role,
@@ -151,6 +149,9 @@ def get_current_user_allow_banned(
         ),
         version,
     )
+    if purpose == "appeal" and principal.status != "banned":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="申诉凭证已失效")
+    return principal
 
 
 # 常用类型别名：路由中以 current_user: CurrentUser 注入当前用户

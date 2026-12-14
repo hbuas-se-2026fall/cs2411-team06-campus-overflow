@@ -85,6 +85,7 @@ class LoginResponse(BaseModel):
 
 class AppealLoginResponse(BaseModel):
     """封禁账号使用的受限申诉令牌；不得包含普通用户资料。"""
+    expires_in: int
     access_token: str
     token_type: str = "bearer"
 

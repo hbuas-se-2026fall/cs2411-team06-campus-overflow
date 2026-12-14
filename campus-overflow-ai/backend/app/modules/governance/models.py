@@ -460,7 +460,7 @@ class AgentChatStreamEvent(Base):
         Integer, ForeignKey("agent_chat_streams.id"), nullable=False, index=True
     )
     seq: Mapped[int] = mapped_column(Integer, nullable=False)
-    # meta / delta / notice / done / error
+    # meta / step / delta / notice / done / error
     event_type: Mapped[str] = mapped_column(String(20), nullable=False)
     payload: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

@@ -1,7 +1,8 @@
-import { AdminMcpUpstreamView } from "@/features/admin/AdminMcpUpstreamView";
+import { AdminMcpView } from "@/features/admin/AdminMcpView";
 
-export const metadata = { title: "外部 MCP 接入 · CampusOverflow" };
+// 兼容旧深链：/admin/agent/mcp/upstream 直接落在「外部接入」签上，不再作为独立入口
+export const metadata = { title: "MCP 调用与接入 · CampusOverflow" };
 
 export default function AdminMcpUpstreamPage() {
-  return <AdminMcpUpstreamView />;
+  return <AdminMcpView initialTab="upstream" />;
 }

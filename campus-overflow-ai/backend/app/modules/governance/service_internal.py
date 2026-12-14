@@ -35,7 +35,7 @@ from app.modules.governance.schemas import (
     PatrolNoteCreateItem,
     PatrolNoteOut,
     ReportSaveRequest,
-    RunEventOut,
+    RunEventDetailOut,
     SandboxEventCreateRequest,
     SandboxEventOut,
     SlotLeaseClaimRequest,
@@ -196,7 +196,7 @@ def record_run_event(
     db: Session, agent_run_id: str, user_id: int, event_type: str, plan_revision: int,
     steps: list[dict[str, str]] | None, step_id: str | None,
     tool_name: str | None, duration_ms: int | None,
-) -> RunEventOut:
+) -> RunEventDetailOut:
     current = repository.get_run_by_agent_run_id(db, agent_run_id, for_update=True)
     if current is None:
         raise domain.RunNotFoundError()

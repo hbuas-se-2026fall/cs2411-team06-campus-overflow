@@ -126,12 +126,8 @@ export function ProfileCard({ me }: { me: UserMe }) {
       <h2 className="text-[16px] font-semibold text-ink">我的资料</h2>
 
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
-        {/* TODO(二期)：头像上传/预览（后端暂无文件上传接口），本期仅展示头像 */}
         <div className="flex items-center gap-4">
           <Avatar name={me.username} src={me.avatar_url ?? undefined} size="lg" />
-          <Button variant="ghost" disabled title="头像上传即将开放">
-            上传头像
-          </Button>
         </div>
 
         <Input

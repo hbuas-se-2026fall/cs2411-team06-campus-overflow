@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -109,6 +110,21 @@ class Answer(Base):
     # 要求修改（T-15-E）：同 Question.needs_revision
     needs_revision: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
+    )
+    # AI 回答（需求语义：提问即自动 RAG 生成）：独立卡片仅供参考，
+    # 不计入回答数、不可采纳/投票（service 拦截）；评论区即「追问」线程
+    is_ai: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    # 生成状态：""（人答）/ generating / ready / failed
+    ai_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="", server_default=""
+    )
+    # 引用来源清单（[{kind,id,chunkId,title,url}]，由服务端按检索结果组装）
+    ai_sources: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
+    # AI 说明（请自行核实 / 依据不足）
+    ai_note: Mapped[str] = mapped_column(
+        String(500), nullable=False, default="", server_default=""
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False

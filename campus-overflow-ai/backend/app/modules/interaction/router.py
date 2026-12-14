@@ -2,7 +2,7 @@
 # 分层基线 D-9：当前用户一律 UserPrincipal，本层不 import models。
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.permissions import get_current_user
@@ -10,6 +10,7 @@ from app.core.response import ok
 from app.db.session import get_db
 from app.modules.interaction import service
 from app.modules.interaction.schemas import VoteCreateRequest
+from app.modules.qa import ai_answer as qa_ai_answer
 from app.modules.qa import domain as qa_domain
 from app.modules.qa import service as qa_service
 from app.modules.qa.schemas import AnswerCreateRequest, CommentCreateRequest
@@ -141,14 +142,25 @@ def publish_question_comment(
 def publish_answer_comment(
     answer_id: int,
     req: CommentCreateRequest,
+    request: Request,
+    background: BackgroundTasks,
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """评论回答：空评论 400（E-01）；回答不存在或已删 404；同事务通知目标作者。"""
+    """评论回答：空评论 400（E-01）；回答不存在或已删 404；同事务通知目标作者。
+
+    AI 回答的评论线程即「追问」：发布后后台触发 RAG 续答（回复落为二级回复）。
+    """
     comment, truncated = service.publish_comment(
         db, current_user.id, qa_service.COMMENT_TARGET_ANSWER, answer_id,
         req.body, req.parent_id,
     )
+    if qa_service.is_ai_answer(db, answer_id):
+        background.add_task(
+            qa_ai_answer.generate_followup_reply,
+            answer_id, comment.id,
+            request.headers.get("authorization", ""),
+        )
     return ok(
         {
             "id": comment.id,

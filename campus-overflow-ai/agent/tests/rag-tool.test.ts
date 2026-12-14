@@ -142,4 +142,20 @@ describe("searchKnowledge 工具", () => {
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("rag_rerank_degraded"));
     errorSpy.mockRestore();
   });
+
+  it("计划步骤漏填 query 时软失败而不是抛错", async () => {
+    const index = await buildIndex();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const tool = createSearchKnowledgeTool(async () => index, 1);
+
+    const result = await tool.execute!({}, context) as {
+      configured: boolean; hits: unknown[]; degraded?: boolean;
+    };
+
+    expect(result.configured).toBe(true);
+    expect(result.hits).toEqual([]);
+    expect(result.degraded).toBe(true);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("rag_tool_missing_query"));
+    errorSpy.mockRestore();
+  });
 });
