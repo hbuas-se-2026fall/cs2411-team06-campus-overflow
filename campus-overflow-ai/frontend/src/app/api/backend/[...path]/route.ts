@@ -75,9 +75,9 @@ function cookieSecure(): string {
     : "";
 }
 
-function tokenCookie(token: string, name: string): string {
+function tokenCookie(token: string, name: string, maxAge = TOKEN_MAX_AGE): string {
   const secure = cookieSecure();
-  return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${TOKEN_MAX_AGE}${secure}`;
+  return `${name}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
 
 function clearCookie(name: string): string {
@@ -206,7 +206,7 @@ async function proxy(
   }
 
   // 登录成功：把 access_token 写进 HttpOnly Cookie，响应体里不带出 token
-  if (route === "api/auth/login" && resp.ok) {
+  if ((route === "api/auth/login" || route === "api/auth/appeal-login") && resp.ok) {
     let parsed: { code?: number; data?: Partial<BackendLoginResult>; message?: string } | null = null;
     try {
       const text = new TextDecoder().decode(bytes);
@@ -217,7 +217,11 @@ async function proxy(
     if (parsed) {
       const accessToken = parsed.data?.access_token;
       if (accessToken && parsed.data) {
-        responseHeaders.append("set-cookie", tokenCookie(accessToken, tokenCookieName(request.url)));
+        const lifetime = "expires_in" in parsed.data ? parsed.data.expires_in : undefined;
+        const maxAge = route === "api/auth/appeal-login"
+          ? Math.min(1800, typeof lifetime === "number" ? lifetime : 1800)
+          : TOKEN_MAX_AGE;
+        responseHeaders.append("set-cookie", tokenCookie(accessToken, tokenCookieName(request.url), maxAge));
         delete parsed.data?.access_token;
       }
       return Response.json(parsed, { status: resp.status, headers: responseHeaders });

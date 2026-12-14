@@ -63,6 +63,58 @@ describe("BFF /api/backend/**", () => {
     expect(body.data.user).toEqual({ id: 1 });
   });
 
+  it("申诉 Cookie 尊重更短期限，且不回传受限令牌", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({
+        code: 200,
+        data: { access_token: "appeal-jwt", token_type: "bearer", expires_in: 900 },
+        message: "申诉身份验证成功",
+      })),
+    );
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/backend/api/auth/appeal-login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ account: "someone", password: TEST_PASSWORD }),
+      }),
+      context(["api", "auth", "appeal-login"]),
+    );
+
+    expect(response.headers.get("set-cookie")).toContain("Max-Age=900");
+    expect(response.headers.get("set-cookie") ?? "").toContain("HttpOnly");
+    const body = await response.json();
+    expect(body.data.access_token).toBeUndefined();
+    expect(body.data.token_type).toBe("bearer");
+  });
+
+  it("旧版后端未返回有效期时申诉 Cookie 上限为半小时", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({
+        code: 200,
+        data: { access_token: "appeal-jwt", token_type: "bearer" },
+        message: "申诉身份验证成功",
+      })),
+    );
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/backend/api/auth/appeal-login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ account: "someone", password: TEST_PASSWORD }),
+      }),
+      context(["api", "auth", "appeal-login"]),
+    );
+
+    expect(response.headers.get("set-cookie")).toContain("co_token_3000=appeal-jwt");
+    expect(response.headers.get("set-cookie")).toContain("Max-Age=1800");
+    const body = await response.json();
+    expect(body.data.access_token).toBeUndefined();
+    expect(body.data.token_type).toBe("bearer");
+  });
+
   it("退出登录由 BFF 清 Cookie，不请求后端", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

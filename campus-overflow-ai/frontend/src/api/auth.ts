@@ -19,6 +19,14 @@ export function login(input: { account: string; password: string }) {
   });
 }
 
+// POST /auth/appeal-login：封禁账号取得仅可访问申诉白名单接口的受限 Cookie。
+export function appealLogin(input: { account: string; password: string }) {
+  return apiFetch<{ token_type: string }>("/auth/appeal-login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 // GET /users/me：当前登录用户完整信息
 export function fetchMe() {
   return apiFetch<UserMe>("/users/me");

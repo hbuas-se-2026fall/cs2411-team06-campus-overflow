@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { AdminShell } from "@/features/layout/AdminShell";
 import { TeacherShell } from "@/features/layout/TeacherShell";
-import { TopNav } from "@/features/layout/TopNav";
+import { StudentNavigation } from "@/features/layout/StudentNavigation";
 import { shellKindFor } from "@/features/layout/shell-kind";
 import { getServerMe } from "@/shared/utils/server-auth";
 
@@ -23,8 +23,9 @@ export default async function StudentLayout({ children }: { children: ReactNode 
 
   return (
     <div className="flex min-h-screen flex-col bg-panel">
-      <TopNav />
-      <div className="flex-1">{children}</div>
+      <StudentNavigation active={Boolean(me)}>
+        <div className="flex-1">{children}</div>
+      </StudentNavigation>
     </div>
   );
 }

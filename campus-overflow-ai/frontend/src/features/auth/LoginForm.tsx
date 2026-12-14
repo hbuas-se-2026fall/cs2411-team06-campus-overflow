@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { ApiError } from "@/api/client";
+import { appealLogin } from "@/api/auth";
 import { Button } from "@/shared/components/Button";
 import { Input } from "@/shared/components/Input";
 import { homePathFor, useSessionStore } from "@/shared/stores/session-store";
@@ -22,7 +23,8 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   const [accountError, setAccountError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [appealLoginAvailable, setAppealLoginAvailable] = useState(false);
+  const [pending, setPending] = useState<"login" | "appeal" | null>(null);
 
   // 非空校验：失焦与提交共用；返回是否全部通过
   function validatePresence(): boolean {
@@ -39,7 +41,8 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
     if (pending) return;
     setFormError(null);
     if (!validatePresence()) return;
-    setPending(true);
+    setPending("login");
+    setAppealLoginAvailable(false);
     try {
       const user = await signIn(account.trim(), password);
       // 有站内 returnTo 回跳原路径，否则按角色分流到对应端首页
@@ -48,11 +51,31 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
       if (caught instanceof ApiError) {
         // 401 固定文案，不区分"账号不存在/密码错误"，避免账号枚举；其余透传后端中文 message
         setFormError(caught.code === 401 ? "账号或密码不正确" : caught.message);
+        setAppealLoginAvailable(caught.code === 403);
       } else {
         setFormError("服务暂时不可用，请稍后重试");
       }
     } finally {
-      setPending(false);
+      setPending(null);
+    }
+  }
+
+  async function handleAppealLogin() {
+    if (pending) return;
+    if (!validatePresence()) return;
+    setPending("appeal");
+    setFormError(null);
+    try {
+      await appealLogin({ account: account.trim(), password });
+      router.replace("/appeals/new");
+    } catch (caught) {
+      setFormError(
+        caught instanceof ApiError && caught.code < 500
+          ? caught.message
+          : "暂时无法验证申诉身份，请稍后重试",
+      );
+    } finally {
+      setPending(null);
     }
   }
 
@@ -78,7 +101,12 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           autoComplete="username"
           placeholder="邮箱或用户名"
           error={accountError ?? undefined}
-          onChange={(event) => setAccount(event.target.value)}
+          disabled={pending !== null}
+          onChange={(event) => {
+            setAccount(event.target.value);
+            setAppealLoginAvailable(false);
+            setFormError(null);
+          }}
           onBlur={() => setAccountError(account.trim() ? null : "请输入账号")}
         />
 
@@ -92,7 +120,12 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
             placeholder="请输入密码"
             className="pr-10"
             error={passwordError ?? undefined}
-            onChange={(event) => setPassword(event.target.value)}
+            disabled={pending !== null}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setAppealLoginAvailable(false);
+              setFormError(null);
+            }}
             onBlur={() => setPasswordError(password ? null : "请输入密码")}
           />
           <button
@@ -114,8 +147,19 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           </p>
         ) : null}
 
-        <Button type="submit" isLoading={pending} className="mt-1 w-full">
-          {pending ? "登录中…" : "登录"}
+        {appealLoginAvailable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={pending !== null}
+            onClick={() => void handleAppealLogin()}
+          >
+            {pending === "appeal" ? "验证申诉身份中…" : "进入封禁申诉"}
+          </Button>
+        ) : null}
+
+        <Button type="submit" disabled={pending !== null} isLoading={pending === "login"} className="mt-1 w-full">
+          {pending === "login" ? "登录中…" : "登录"}
         </Button>
       </form>
 

@@ -442,6 +442,15 @@ def test_appeal_accept_reverses_ban(
     db_session.expire_all()
     banned = db_session.query(User).filter(User.id == student.id).one()
     assert banned.status == "banned"
+    appeal_identity = client.get("/api/users/me/appeal", headers=_auth(student))
+    assert appeal_identity.status_code == 200, appeal_identity.text
+    appeal_identity_data = appeal_identity.json()["data"]
+    assert appeal_identity_data == {
+        "status": "banned",
+        "ban_reason": banned.ban_reason,
+        "banned_until": None,
+    }
+    assert "email" not in appeal_identity_data
     # 封禁后 JWT 状态校验拒绝（数据库为真值源）
     assert client.get("/api/users/me", headers=_auth(student)).status_code == 403
 

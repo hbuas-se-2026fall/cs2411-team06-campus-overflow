@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.permissions import get_current_user, require_roles
+from app.core.permissions import get_current_user, get_current_user_allow_banned, require_roles
 from app.core.response import ok
 from app.db.session import get_db
 from app.modules.identity import service
@@ -90,6 +90,13 @@ def login(req: UserLoginRequest, request: Request, db: Session = Depends(get_db)
     return ok(result.model_dump(), "登录成功")
 
 
+@auth_router.post("/appeal-login")
+def appeal_login(req: UserLoginRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    """验证封禁账号并签发只允许访问申诉接口的受限凭证。"""
+    result = service.appeal_login(db, req.account, req.password, _client_ip(request))
+    return ok(result.model_dump(), "申诉身份验证成功")
+
+
 @users_router.get("/me")
 def get_me(
     current_user=Depends(get_current_user),
@@ -98,6 +105,16 @@ def get_me(
     """获取当前登录用户完整信息（含邮箱）。"""
     user = service.get_me(db, current_user.id)
     return ok(user.model_dump())
+
+
+@users_router.get("/me/appeal")
+def get_appeal_identity(
+    current_user=Depends(get_current_user_allow_banned),
+    db: Session = Depends(get_db),
+) -> dict:
+    """读取申诉页所需的最小身份信息；不赋予封禁用户普通接口权限。"""
+    identity = service.get_appeal_identity(db, current_user.id)
+    return ok(identity.model_dump())
 
 
 @users_router.patch("/me")

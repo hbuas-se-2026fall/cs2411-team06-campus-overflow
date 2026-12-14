@@ -7,7 +7,10 @@ const TEST_PASSWORD = `Aa1!${crypto.randomUUID().slice(0, 8)}`;
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   signIn: vi.fn(),
+  appealLogin: vi.fn(),
 }));
+
+vi.mock("@/api/auth", () => ({ appealLogin: mocks.appealLogin }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
@@ -29,6 +32,7 @@ afterEach(() => {
   cleanup();
   mocks.replace.mockReset();
   mocks.signIn.mockReset();
+  mocks.appealLogin.mockReset();
 });
 
 function fillAndSubmit() {
@@ -38,6 +42,25 @@ function fillAndSubmit() {
 }
 
 describe("LoginForm", () => {
+  it.each(["账号", "密码"])("修改%s后取消申诉入口", async (label) => {
+    mocks.signIn.mockRejectedValue(new ApiError(403, "账号已被封禁"));
+    render(<LoginForm />);
+    fillAndSubmit();
+    await screen.findByText("进入封禁申诉");
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "" } });
+    expect(screen.queryByText("进入封禁申诉")).toBeNull();
+    expect(mocks.appealLogin).not.toHaveBeenCalled();
+  });
+
+  it("申诉验证期间普通登录不显示加载文案", async () => {
+    mocks.signIn.mockRejectedValue(new ApiError(403, "账号已被封禁"));
+    mocks.appealLogin.mockReturnValue(new Promise(() => {}));
+    render(<LoginForm />);
+    fillAndSubmit();
+    fireEvent.click(await screen.findByText("进入封禁申诉"));
+    expect(screen.getByText("验证申诉身份中…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "登录" }).hasAttribute("disabled")).toBe(true);
+  });
   it("登录成功后回到站内 returnTo", async () => {
     mocks.signIn.mockResolvedValue({ id: 1, role: "student" });
     render(<LoginForm returnTo="/me" />);
@@ -113,6 +136,21 @@ describe("LoginForm", () => {
       expect(screen.getByRole("alert").textContent).toBe("账号已被封禁，请联系管理员。"),
     );
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("封禁登录失败后可验证申诉身份并进入申诉页", async () => {
+    mocks.signIn.mockRejectedValue(new ApiError(403, "账号已被封禁，请联系管理员。"));
+    mocks.appealLogin.mockResolvedValue({ token_type: "bearer" });
+    render(<LoginForm />);
+
+    fillAndSubmit();
+    const appealButton = await screen.findByRole("button", { name: "进入封禁申诉" });
+    fireEvent.click(appealButton);
+
+    await waitFor(() => expect(mocks.appealLogin).toHaveBeenCalledWith({
+      account: "stu001", password: TEST_PASSWORD,
+    }));
+    expect(mocks.replace).toHaveBeenCalledWith("/appeals/new");
   });
 
   it("明文切换按钮可切换密码输入框类型", () => {
