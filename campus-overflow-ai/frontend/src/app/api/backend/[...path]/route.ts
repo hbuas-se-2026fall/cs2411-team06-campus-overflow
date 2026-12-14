@@ -193,12 +193,22 @@ async function proxy(
     return gatewayError(502, traceId);
   }
 
-  // 按字节透传：文件导出（如带 BOM 的 CSV）不会被文本解码破坏
-  const bytes = await resp.arrayBuffer();
   const responseHeaders = new Headers({
     "content-type": upstreamType || "application/json",
   });
   if (disposition) responseHeaders.set("content-disposition", disposition);
+
+  // SSE（AI 回答进度流）不能缓冲：arrayBuffer 会等到上游关闭才开始吐字节，
+  // 前端就永远看不到中间事件；这里直接把上游可读流原样透传。
+  if (upstreamType.includes("text/event-stream")) {
+    if (malformed) {
+      responseHeaders.append("set-cookie", clearCookie(tokenCookieName(request.url)));
+    }
+    return new Response(resp.body, { status: resp.status, headers: responseHeaders });
+  }
+
+  // 按字节透传：文件导出（如带 BOM 的 CSV）不会被文本解码破坏
+  const bytes = await resp.arrayBuffer();
 
   // 损坏的 Cookie：清掉它，并按未登录继续返回后端结果
   if (malformed) {

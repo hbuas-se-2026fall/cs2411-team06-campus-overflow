@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   fetchAiAnswer: vi.fn(),
   retryAiAnswer: vi.fn(),
+  streamAiAnswerProgress: vi.fn(),
 }));
 
 vi.mock("@/api/ai-answer", () => ({
   fetchAiAnswer: mocks.fetchAiAnswer,
   retryAiAnswer: mocks.retryAiAnswer,
+  streamAiAnswerProgress: mocks.streamAiAnswerProgress,
 }));
 
 // 追问线程独立测试（CommentList.test）；这里只验证卡片编排
@@ -36,6 +38,8 @@ const READY_VIEW = {
 beforeEach(() => {
   mocks.fetchAiAnswer.mockReset();
   mocks.retryAiAnswer.mockReset().mockResolvedValue({ answer_id: 7, status: "generating" });
+  // 进度流默认「打开即挂起」：不产生事件、不结束，轮询用例仍按原节奏断言
+  mocks.streamAiAnswerProgress.mockReset().mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -55,6 +59,24 @@ describe("AiAnswerCard（提问即自动生成的 AI 回答）", () => {
     // 未展开时也必须是渲染后的富文本：加粗文本存在，字面星号不存在
     expect(screen.getByText("结论").tagName).toBe("STRONG");
     expect(screen.queryByText(/\*\*结论\*\*/)).toBeNull();
+  });
+
+  it("生成中：进度流事件把「正在检索」阶段与已用时显示出来", async () => {
+    mocks.fetchAiAnswer.mockResolvedValue({ ...READY_VIEW, status: "generating", body: "" });
+    mocks.streamAiAnswerProgress.mockImplementation(
+      async (_id: number, options: { onEvent: (event: unknown) => void }) => {
+        options.onEvent({
+          status: "generating",
+          stage: "正在检索课程教材与历史问题",
+          elapsed_s: 5,
+        });
+      },
+    );
+    render(<AiAnswerCard questionId={3} />);
+
+    await waitFor(() =>
+      expect(screen.getByText(/正在检索课程教材与历史问题/)).toBeTruthy());
+    expect(screen.getByText(/已用时 5 秒/)).toBeTruthy();
   });
 
   it("就绪：展示回答与引用来源，追问按钮展开追问线程", async () => {

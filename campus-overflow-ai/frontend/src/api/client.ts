@@ -72,6 +72,28 @@ export async function apiFetchWithMessage<T>(
 }
 
 // 查询参数序列化：蛇形键直传，跳过 undefined/null（可选参数不出现）、空串。
+/**
+ * 原始响应：用于 SSE 等需要自己读流的场景（整体 JSON 解析会把流读死）。
+ * 非 2xx 仍按 ApiError 抛出，错误文案取后端 message。
+ */
+export async function apiFetchRaw(path: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(`${BASE}${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: init?.headers,
+  });
+  if (!response.ok) {
+    let message = "服务暂时不可用，请稍后重试";
+    try {
+      const envelope = (await response.json()) as ApiEnvelope<unknown>;
+      message = envelope.message || message;
+    } catch {
+      // 非 JSON 错误体：保留默认文案
+    }
+    throw new ApiError(response.status, message);
+  }
+  return response;
+}
 // 入参收 object 而非 Record<string, ...>：调用方多为 interface 类型，没有隐式索引签名
 export function buildQuery(params: object = {}): string {
   const search = new URLSearchParams();
