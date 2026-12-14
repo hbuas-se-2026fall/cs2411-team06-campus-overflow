@@ -413,4 +413,43 @@ describe("受控计划执行（PlanList）", () => {
     expect(parsed.steps[0]?.stepId).toBe("s1");
     expect(parsed.steps[0]?.toolName).toBe("echo");
   });
+
+  it("工具名写成一整句描述时吸附到唯一包含的工具名", async () => {
+    const registry = createToolRegistry();
+    const echo = makeEchoTool();
+    registry.registerTool(echo);
+    // 真机复现：deepseek 把工具名写成「echo 回显输入内容」这类描述，直接比对白名单会判未知工具
+    const plan = planWith([
+      { stepId: "s1", objective: "按描述命名", toolName: "echo 回显输入内容", args: { keyword: "检索", limit: 2 } },
+    ]);
+
+    expect(() => validatePlan(plan, { registry })).not.toThrow();
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(echo.execute).toHaveBeenCalledTimes(1);
+    expect(result.stepResults.get("s1")).toMatchObject({ items: expect.any(Array) });
+  });
+
+  it("描述里包含多个已注册工具名时不做猜测，仍按未知工具返工", () => {
+    const registry = createToolRegistry();
+    registry.registerTool(makeEchoTool());
+    registry.registerTool({ ...makeEchoTool(), name: "echoDetail" });
+    const plan = planWith([
+      { stepId: "s1", objective: "歧义命名", toolName: "echo 与 echoDetail 组合", args: {} },
+    ]);
+
+    expect(() => validatePlan(plan, { registry })).toThrow(PlanValidationError);
+  });
+
+  it("超长工具名不再卡 schema 自检，转为可返工的未知工具", () => {
+    const longName = "检索课程教材中与该问题相关的知识点并返回原文片段";
+    const parsed = PlanListSchema.parse({
+      steps: [{ stepId: "s1", objective: "长工具名", toolName: longName }],
+    });
+    expect(parsed.steps[0]?.toolName).toBe(longName);
+    const registry = createToolRegistry();
+    registry.registerTool(makeEchoTool());
+    expect(() => validatePlan(parsed, { registry })).toThrow(PlanValidationError);
+  });
 });
