@@ -23,7 +23,7 @@ interface AgentEnvelope<T> {
 }
 
 async function postTask<T>(
-  task: "similar_questions" | "suggest_tags",
+  task: "similar_questions" | "suggest_tags" | "answer_assist",
   body: Record<string, unknown>,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -69,4 +69,27 @@ export function suggestTags(
   signal?: AbortSignal,
 ) {
   return postTask<SuggestTagsResult>("suggest_tags", input, signal);
+}
+
+export interface AnswerAssistSource {
+  kind: "question" | "knowledge";
+  id?: number;
+  chunkId?: string;
+  title: string;
+  url?: string;
+}
+
+export interface AnswerAssistResult {
+  answerMarkdown: string;
+  sources: AnswerAssistSource[];
+  hasInSiteEvidence: boolean;
+  note: string;
+}
+
+/** AI 辅助回答（需求 5.7）：只产出参考答案草稿与站内来源，不自动发布 */
+export function answerAssist(
+  input: { questionTitle: string; questionBody: string; courseId?: number },
+  signal?: AbortSignal,
+) {
+  return postTask<AnswerAssistResult>("answer_assist", input, signal);
 }

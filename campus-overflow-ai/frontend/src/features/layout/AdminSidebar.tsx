@@ -16,16 +16,13 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { key: "users", label: "用户管理", href: "/admin/users" },
   { key: "courses", label: "课程管理", href: "/admin/courses" },
   { key: "assistant-certifications", label: "助教认证", href: "/admin/assistant-certifications" },
-  { key: "moderation-cases", label: "审核队列", href: "/admin/moderation/cases" },
-  { key: "moderation-approvals", label: "审批中心", href: "/admin/moderation/approvals" },
-  { key: "moderation-appeals", label: "申诉处理", href: "/admin/moderation/appeals" },
-  { key: "agent-loop", label: "Agent Loop 治理", href: "/admin/agent" },
-  { key: "agent-mcp-calls", label: "MCP 调用审计", href: "/admin/agent/mcp" },
-  { key: "agent-mcp-upstream", label: "外部 MCP 接入", href: "/admin/agent/mcp/upstream" },
+  // 审核队列 / 审批中心 / 申诉材料是同一模块的子页，用顶部标签切换
+  { key: "moderation", label: "内容治理", href: "/admin/moderation" },
+  { key: "agent-mcp-calls", label: "MCP 调用与接入", href: "/admin/agent/mcp" },
   { key: "agent-skills", label: "工作流 Skill", href: "/admin/agent/skills" },
   { key: "agent-settings", label: "运行设置", href: "/admin/agent/settings" },
-  { key: "agent-assistant", label: "治理助手", href: "/admin?panel=assistant", panel: "assistant" },
-  { key: "agent-runs", label: "Agent 运行", href: "/admin?panel=runs", panel: "runs" },
+  // 治理助手是独立模块：页面内自带右侧工单报告面板
+  { key: "agent-assistant", label: "治理助手", href: "/admin/agent/assistant" },
 ];
 
 // 嵌套路径命中多条时取最长前缀（如 /admin/moderation/cases 优先于 /admin）

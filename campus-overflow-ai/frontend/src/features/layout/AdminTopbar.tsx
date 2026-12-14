@@ -9,6 +9,33 @@ import { useSessionStore } from "@/shared/stores/session-store";
 import { activeAdminMenuItem } from "./AdminSidebar";
 import { LogoutButton } from "./LogoutButton";
 
+// 管理端身份也会落在公开 / 角色中性页面（广场、课程、个人中心、通知…）上，
+// 这些路径不在管理端菜单里，activeAdminMenuItem 返回 null，需要一份兜底面包屑，
+// 否则顶栏会一律显示「治理总览」，与页面内容不符。
+const PUBLIC_PAGE_LABELS: ReadonlyArray<{ prefix: string; label: string }> = [
+  { prefix: "/action-result", label: "操作结果" },
+  { prefix: "/assistant-certifications", label: "助教认证" },
+  { prefix: "/assistant", label: "教学助手" },
+  { prefix: "/appeals", label: "申诉" },
+  { prefix: "/courses", label: "课程" },
+  { prefix: "/me", label: "个人中心" },
+  { prefix: "/notifications", label: "通知" },
+  { prefix: "/questions", label: "问题" },
+  { prefix: "/rankings", label: "榜单" },
+  { prefix: "/search", label: "搜索" },
+  { prefix: "/tags", label: "标签" },
+  { prefix: "/users", label: "用户主页" },
+];
+
+/** 管理端顶栏当前页名：优先取管理端菜单项，其次取公开页兜底名，根路径即问题广场。 */
+export function pageLabelFor(pathname: string): string {
+  const hit = PUBLIC_PAGE_LABELS.find(
+    (item) => pathname === item.prefix || pathname.startsWith(`${item.prefix}/`),
+  );
+  if (hit) return hit.label;
+  return pathname === "/" ? "问题广场" : "治理总览";
+}
+
 // 管理端顶栏：面包屑（当前菜单名）+ 管理员身份（Avatar + 昵称，§1.3）
 export function AdminTopbar() {
   const pathname = usePathname();
@@ -31,7 +58,7 @@ export function AdminTopbar() {
             /
           </span>
           <span aria-current="page" className="truncate font-medium text-ink">
-            {current?.label ?? "治理总览"}
+            {current?.label ?? pageLabelFor(pathname)}
           </span>
         </nav>
         {status === "authed" && me ? (

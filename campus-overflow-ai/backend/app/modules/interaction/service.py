@@ -167,17 +167,19 @@ def read_all_notifications(db: Session, user_id: int) -> int:
 def accept_answer(db: Session, user_id: int, answer_id: int) -> dict:
     try:
         accepted = qa_service.prepare_answer_acceptance(db, user_id, answer_id)
-        grant_reputation(
-            db,
-            user_id=accepted.author_id,
-            delta=domain.REPUTATION_ACCEPTED,
-            reason=domain.REASON_ACCEPT,
-            ref_type=domain.TARGET_ANSWER,
-            ref_id=accepted.answer_id,
-            course_id=accepted.course_id,
-        )
-        notify(db, user_id, [accepted.author_id], "accepted", "你的回答已被采纳",
-               f"/questions/{accepted.question_id}#answer-{accepted.answer_id}")
+        if not accepted.is_ai:
+            # AI 回答采纳：作者为系统 AI 账号，不记声望、不发通知
+            grant_reputation(
+                db,
+                user_id=accepted.author_id,
+                delta=domain.REPUTATION_ACCEPTED,
+                reason=domain.REASON_ACCEPT,
+                ref_type=domain.TARGET_ANSWER,
+                ref_id=accepted.answer_id,
+                course_id=accepted.course_id,
+            )
+            notify(db, user_id, [accepted.author_id], "accepted", "你的回答已被采纳",
+                   f"/questions/{accepted.question_id}#answer-{accepted.answer_id}")
         db.commit()
     except Exception:
         db.rollback()
@@ -198,7 +200,7 @@ def vote(
         target = qa_service.lock_vote_target(db, target_type, target_id)
         if target is None or not domain.is_visible(
             target.deleted_at, target.is_hidden
-        ):
+        ) or target.is_ai:  # AI 回答仅供参考，不可投票
             raise domain.VoteTargetNotFoundError()
         current = repository.lock_vote_value(db, target_type, target_id, user_id)
         action = domain.next_vote_action(current, value)

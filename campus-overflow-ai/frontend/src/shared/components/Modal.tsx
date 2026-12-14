@@ -30,6 +30,14 @@ export function Modal({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // 焦点只在「打开」这一拍落入面板：若并入下面的 keydown effect，
+  // 父组件任意重渲染（弹窗内受控输入框每敲一个字）都会因 onClose 身份变化
+  // 重跑 effect 并把焦点抢回面板，输入框就再也打不进字了。
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -40,8 +48,6 @@ export function Modal({
       if (event.key === "Tab") trapFocus(event, panelRef.current);
     };
     document.addEventListener("keydown", handleKeyDown);
-    // 打开后焦点先落在面板上，避免焦点残留在被遮住的页面里
-    panelRef.current?.focus();
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose, dismissible]);
 

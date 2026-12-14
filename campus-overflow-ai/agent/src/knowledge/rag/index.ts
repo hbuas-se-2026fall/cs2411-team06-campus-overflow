@@ -62,8 +62,8 @@ export class RagIndex {
     private readonly byId: ReadonlyMap<string, RagChunk>,
     private readonly byCard: ReadonlyMap<string, readonly RagChunk[]>,
     private readonly byTag: ReadonlyMap<number, ReadonlySet<string>>,
-    private readonly embedder: EmbeddingProvider,
-    private readonly hnsw: HnswIndex,
+    private readonly embedder: EmbeddingProvider | undefined,
+    private readonly hnsw: HnswIndex | undefined,
     private readonly bm25: Bm25Index,
     private readonly rrfK: number,
     private readonly reranker: RerankProvider | undefined,
@@ -81,19 +81,24 @@ export class RagIndex {
       if (known.has(chunk.id)) throw new Error(`RAG 片段 id 重复：${chunk.id}`);
       known.add(chunk.id);
     }
-    const vectors = await options.embedder.embed(
-      options.chunks.map(chunk => `${chunk.title ?? ""}\n${chunk.text}`),
-    );
-    if (vectors.length !== options.chunks.length) {
-      throw new Error("embedding 返回条数与片段数不一致");
+    // 无 embedding 服务时退化为纯关键词索引：只保留 BM25 召回路，不造零向量假稠密通道。
+    let hnsw: HnswIndex | undefined;
+    if (options.embedder) {
+      const vectors = await options.embedder.embed(
+        options.chunks.map(chunk => `${chunk.title ?? ""}\n${chunk.text}`),
+      );
+      if (vectors.length !== options.chunks.length) {
+        throw new Error("embedding 返回条数与片段数不一致");
+      }
+      const dimensions = vectors[0]?.length ?? 0;
+      if (dimensions === 0) throw new Error("embedding 返回空向量");
+      if (vectors.some(vector => vector.length !== dimensions)) {
+        throw new Error("embedding 返回向量维度不一致");
+      }
+      const built = new HnswIndex({ dimensions, ...options.hnsw });
+      for (const vector of vectors) built.add(vector);
+      hnsw = built;
     }
-    const dimensions = vectors[0]?.length ?? 0;
-    if (dimensions === 0) throw new Error("embedding 返回空向量");
-    if (vectors.some(vector => vector.length !== dimensions)) {
-      throw new Error("embedding 返回向量维度不一致");
-    }
-    const hnsw = new HnswIndex({ dimensions, ...options.hnsw });
-    for (const vector of vectors) hnsw.add(vector);
     const bm25 = new Bm25Index(options.chunks.map(chunk => ({
       id: chunk.id,
       tokens: tokenize(`${chunk.title ?? ""} ${chunk.text}`),
@@ -162,13 +167,15 @@ export class RagIndex {
       : Math.max(topN * 2, topN + 10);
     // 候选数可能超过默认 efSearch；至少按候选数探索，避免 HNSW 参数校验失败。
     const efSearch = Math.max(options.efSearch ?? 64, fetchSize);
-    const [queryVector] = await this.embedder.embed([trimmed]);
-    if (!queryVector) throw new Error("embedding 返回空查询向量");
-
-    const denseChunks = this.hnsw.search(queryVector, fetchSize, efSearch)
-      .map(hit => this.chunks[hit.id])
-      .filter(chunk => !options.courseId || chunk.courseId === options.courseId)
-      .slice(0, topN);
+    const denseChunks: RagChunk[] = [];
+    if (this.embedder && this.hnsw) {
+      const [queryVector] = await this.embedder.embed([trimmed]);
+      if (!queryVector) throw new Error("embedding 返回空查询向量");
+      denseChunks.push(...this.hnsw.search(queryVector, fetchSize, efSearch)
+        .map(hit => this.chunks[hit.id])
+        .filter(chunk => !options.courseId || chunk.courseId === options.courseId)
+        .slice(0, topN));
+    }
 
     const keywordChunks = this.bm25.search(tokenize(trimmed), fetchSize)
       .map(hit => this.byId.get(hit.id))

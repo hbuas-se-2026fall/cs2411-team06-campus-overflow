@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   fetchWeeklyReports: vi.fn(),
   fetchWeeklyReportCsv: vi.fn(),
   analyzeOutline: vi.fn(),
+  fetchMaterials: vi.fn(),
 }));
 
 vi.mock("@/api/knowledge", () => ({
@@ -29,6 +30,15 @@ vi.mock("@/api/knowledge", () => ({
   fetchWeeklyReports: mocks.fetchWeeklyReports,
   fetchWeeklyReportCsv: mocks.fetchWeeklyReportCsv,
   analyzeOutline: mocks.analyzeOutline,
+}));
+
+// 教材知识库工作台挂在同一页面，避免它的请求穿透到真实 fetch
+vi.mock("@/api/materials", () => ({
+  fetchMaterials: mocks.fetchMaterials,
+  fetchMaterialChunks: vi.fn(),
+  rebuildMaterial: vi.fn(),
+  deleteMaterial: vi.fn(),
+  uploadMaterial: vi.fn(),
 }));
 
 import { KnowledgeView } from "./KnowledgeView";
@@ -74,6 +84,11 @@ beforeEach(() => {
   mocks.addKnowledgeNodes.mockReset().mockResolvedValue({ data: TREE, message: "ok" });
   mocks.createTeachingPlanItem.mockReset().mockResolvedValue({ data: {}, message: "ok" });
   mocks.updateTeachingPlanItem.mockReset().mockResolvedValue({ data: {}, message: "ok" });
+  mocks.fetchMaterials.mockReset().mockResolvedValue({
+    items: [],
+    total: 0,
+    stats: { course_id: 7, material_count: 0, chunk_count: 0, indexed_count: 0 },
+  });
   mocks.analyzeOutline.mockReset();
 });
 

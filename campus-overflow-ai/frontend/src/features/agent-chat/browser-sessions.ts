@@ -1,12 +1,16 @@
 export interface SessionMessage { role: "user" | "assistant"; text: string }
 export interface BrowserSession { id: string; title: string; messages: SessionMessage[] }
+// 会话 id 走 uid()：HTTP + IP 部署下 crypto.randomUUID 不存在（安全上下文专属），
+// 直接用会让「教学助手」页一进就抛错并落到 "This page couldn't load"
+import { uid } from "@/shared/utils/uid";
+
 const key = (userId: number) => `co_chat_user_${userId}`;
 const isMessage = (value: unknown): value is SessionMessage => {
   if (!value || typeof value !== "object") return false;
   const item = value as SessionMessage;
   return (item.role === "user" || item.role === "assistant") && typeof item.text === "string";
 };
-export const createBrowserSession = (): BrowserSession => ({ id: crypto.randomUUID(), title: "新会话", messages: [] });
+export const createBrowserSession = (): BrowserSession => ({ id: uid(), title: "新会话", messages: [] });
 export const historyForRequest = (messages: SessionMessage[]): SessionMessage[] => {
   let budget = 8000;
   const result: SessionMessage[] = [];

@@ -190,4 +190,38 @@ describe("RAG 运行时", () => {
     expect(after).toHaveLength(1);
     errorSpy.mockRestore();
   });
+  it("无 embedding 配置且允许纯关键词时仍能建索引与检索", async () => {
+    const { catalog } = createCatalog();
+    let embedCalls = 0;
+    const runtime = createRagRuntime({
+      getCatalog: () => catalog,
+      enabled: () => true,
+      resolveConfig: () => null,
+      lexicalOnly: () => true,
+      createEmbedder: () => {
+        embedCalls += 1;
+        throw new Error("纯关键词模式不应创建 embedder");
+      },
+    });
+
+    const index = await runtime.getIndex(1);
+    expect(index).toBeDefined();
+    expect(embedCalls).toBe(0);
+    if (!index) throw new Error("索引未构建");
+    const result = await index.search("矩阵", { topK: 1 });
+    expect(result.hits.length).toBeGreaterThan(0);
+    expect(result.diagnostics.denseCandidates).toBe(0);
+  });
+
+  it("无 embedding 配置且未允许纯关键词时视为未启用", async () => {
+    const { catalog } = createCatalog();
+    const runtime = createRagRuntime({
+      getCatalog: () => catalog,
+      enabled: () => true,
+      resolveConfig: () => null,
+      createEmbedder: () => createHashEmbeddingProvider({ dimensions: 64 }),
+    });
+
+    await expect(runtime.getIndex(1)).resolves.toBeUndefined();
+  });
 });

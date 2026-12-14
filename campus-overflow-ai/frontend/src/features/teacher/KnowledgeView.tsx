@@ -25,6 +25,7 @@ import {
   type ToastTone,
 } from "@/shared/components";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
+import { MaterialsView } from "./MaterialsView";
 import type {
   KnowledgeTreeNode,
   KnowledgeTreeSuggestion,
@@ -253,6 +254,9 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
       {toast !== null && (
         <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
       )}
+
+      {/* 教材知识库置顶：先有教材与切片，知识树与教学计划的依据才是可检索的 */}
+      <MaterialsView courseId={courseId} />
 
       <section className="rounded-lg border bg-white p-4">
         <h2 className="mb-2 text-base font-semibold">课程知识树</h2>

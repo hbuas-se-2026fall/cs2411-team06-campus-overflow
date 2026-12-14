@@ -55,7 +55,8 @@ export interface HnswOptions {
 
 export interface RagIndexOptions {
   chunks: readonly RagChunk[];
-  embedder: EmbeddingProvider;
+  /** 稠密召回用；不提供时退化为纯关键词（BM25）索引，用于无 embedding 服务的部署 */
+  embedder?: EmbeddingProvider;
   hnsw?: Omit<HnswOptions, "dimensions">;
   /** RRF 常数 k，默认 60 */
   rrfK?: number;

@@ -14,6 +14,7 @@ import {
 } from "../src/loop/plan-executor";
 import { createToolRegistry, type AgentTool } from "../src/tools/registry";
 import type { PlanList } from "../src/types/plan";
+import { PlanListSchema } from "../src/types/plan";
 
 /** 测试工具：回显输入并构造可引用结果 */
 const makeEchoTool = (): AgentTool => ({
@@ -324,5 +325,92 @@ describe("受控计划执行（PlanList）", () => {
     ]);
     await expect(executePlan(plan, { registry, toolContext, input: {} })).rejects.toBeInstanceOf(PlanExecutionError);
     expect(echo.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("低风险工具漏写必填参数时只降级该步，不中断整轮计划", async () => {
+    const registry = createToolRegistry();
+    const echo = makeEchoTool();
+    registry.registerTool(echo);
+    const plan = planWith([
+      { stepId: "s1", objective: "忘了写 keyword", toolName: "echo", args: { limit: 3 } },
+      { stepId: "s2", objective: "参数完整", toolName: "echo", args: { keyword: "索引", limit: 2 } },
+    ]);
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(echo.execute).toHaveBeenCalledTimes(1);
+    expect(result.failures.get("s1")).toBeInstanceOf(PlanExecutionError);
+    expect(result.stepResults.get("s2")).toMatchObject({ items: expect.any(Array) });
+  });
+
+  it("低风险工具幻觉出 schema 外的多余键时剥离后继续执行，不让整轮 500", async () => {
+    // 真机复现：glm 给 searchKnowledge（strict schema）编造 keyword/courseId → 硬失败 500
+    const registry = createToolRegistry();
+    const strictTool: AgentTool = {
+      name: "strictSearch",
+      description: "strict schema 只读工具",
+      riskLevel: "low",
+      inputSchema: z.object({ query: z.string().min(1) }).strict(),
+      execute: vi.fn(async () => ({ hits: [{ chunk_id: "c1" }] })),
+    };
+    registry.registerTool(strictTool);
+    const plan = planWith([
+      { stepId: "s1", objective: "检索教材", toolName: "strictSearch",
+        args: { query: "链表", keyword: "链表", courseId: 1 } },
+    ]);
+
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(strictTool.execute).toHaveBeenCalledTimes(1);
+    expect(result.failures.size).toBe(0);
+    expect(result.stepResults.get("s1")).toMatchObject({ hits: [{ chunk_id: "c1" }] });
+  });
+
+  it("多余键与其他类型错误并存时不剥离，仍硬失败", async () => {
+    const registry = createToolRegistry();
+    const strictTool2: AgentTool = {
+      name: "strictSearch2",
+      description: "strict schema 只读工具",
+      riskLevel: "low",
+      inputSchema: z.object({ query: z.string() }).strict(),
+      execute: vi.fn(async () => ({})),
+    };
+    registry.registerTool(strictTool2);
+    const plan = planWith([
+      // query 类型非法（args 里存在该键）+ 多余键：不属于纯多余键场景，不剥离
+      { stepId: "s1", objective: "混合违规", toolName: "strictSearch2",
+        args: { query: 123, keyword: "y" } },
+    ]);
+
+    await expect(executePlan(plan, { registry, toolContext, input: {} }))
+      .rejects.toBeInstanceOf(PlanExecutionError);
+    expect(strictTool2.execute).not.toHaveBeenCalled();
+  });
+
+  it("工具名带零宽字符时按净化后的名字匹配白名单，不再判成未知工具", async () => {
+    const registry = createToolRegistry();
+    const echo = makeEchoTool();
+    registry.registerTool(echo);
+    // 真机复现：模型在工具名后附了 64 个零宽空格，白名单比对失败整轮报错
+    const dirtyName = `echo${"\u200B".repeat(64)}`;
+    const plan = planWith([
+      { stepId: "s1\u200B", objective: "带不可见字符的步骤", toolName: dirtyName, args: { keyword: "检索", limit: 1 } },
+    ]);
+
+    expect(() => validatePlan(plan, { registry })).not.toThrow();
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(echo.execute).toHaveBeenCalledTimes(1);
+    expect(result.stepResults.get("s1")).toMatchObject({ items: expect.any(Array) });
+  });
+
+  it("计划 schema 解析时即净化标识符中的不可见字符", () => {
+    const parsed = PlanListSchema.parse({
+      steps: [{ stepId: "s1\u200B", objective: "净化", toolName: "echo\u200B\uFEFF" }],
+    });
+    expect(parsed.steps[0]?.stepId).toBe("s1");
+    expect(parsed.steps[0]?.toolName).toBe("echo");
   });
 });

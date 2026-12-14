@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     active: { id: "admin-session", title: "治理会话", messages: [] },
     sending: false,
     error: null,
+    steps: [] as Array<{ id: string; label?: string; detail?: string; status: "pending" | "running" | "done" | "failed" }>,
     send: vi.fn(),
     newSession: vi.fn(),
     selectSession: vi.fn(),
@@ -37,8 +38,40 @@ vi.mock("@/features/agent-chat/useServerChat", () => ({
   useServerChat: () => mocks.serverFlow,
 }));
 
+vi.mock("@/api/agent-sandboxes", () => ({
+  fetchAgentSandboxes: vi.fn(async () => ({
+    items: [
+      ...[1, 2, 3].map((index) => ({
+        key: `router-agent-${index}`, name: `ROUTER AGENT${index}`,
+        purpose: "治理路由沙箱", boundary: "只读", mode: "manual" as const,
+      })),
+      ...[1, 2, 3, 4, 5].map((index) => ({
+        key: `mul-agent-${index}`, name: `MUL AGENT${index}`,
+        purpose: "多智能体协作沙箱", boundary: "请求级只读工具", mode: "manual" as const,
+      })),
+    ],
+    online_probe: false,
+  })),
+}));
+
 vi.mock("@/api/governance", () => ({
   fetchModerationCases: mocks.fetchModerationCases,
+  fetchAdminOverview: vi.fn(async () => ({
+    users: 47, today_questions: 50, pending_cases: 1, agent_proposed_cases: 0, pending_appeals: 0,
+  })),
+  resolveModerationCase: vi.fn(),
+}));
+
+// 课程条常驻渲染：课程列表与知识库概况都要隔离，否则失败态会插入额外 role="alert"
+vi.mock("@/api/courses", () => ({
+  fetchCourses: vi.fn(async () => ({ items: [], total: 0, page: 1, page_size: 50 })),
+  fetchCourseDetail: vi.fn(),
+}));
+
+vi.mock("@/api/materials", () => ({
+  fetchMaterialStats: vi.fn(async () => ({
+    course_id: 1, material_count: 0, chunk_count: 0, indexed_count: 0,
+  })),
 }));
 
 import { AssistantChatView } from "./AssistantChatView";
@@ -77,27 +110,80 @@ const flush = async (times = 20) => {
 };
 
 describe("AssistantChatView AI 课程助手", () => {
-  it("管理员显示会话、对话和待审核工单三栏；学生不显示审核栏", async () => {
+  it("管理员显示会话、对话与右侧治理工单面板；学生不显示面板", async () => {
     mocks.me.role = "admin";
 
     const admin = render(<AssistantChatView />);
-    expect(await screen.findByText("会话列表")).toBeInTheDocument();
+    expect((await screen.findAllByText("会话列表")).length).toBeGreaterThan(0);
     expect(screen.getByText("对话记录")).toBeInTheDocument();
-    expect(screen.getByText("待审核工单")).toBeInTheDocument();
-    const conversation = screen.getByText("对话记录").closest("section");
-    const sessionsPanel = screen.getByRole("complementary", { name: "会话列表" });
-    const reviewPanel = screen.getByRole("complementary", { name: "待审核工单" });
-    expect(conversation).toHaveClass("order-1", "xl:order-2");
-    expect(sessionsPanel).toHaveClass("order-2", "xl:order-1");
-    expect(reviewPanel).toHaveClass("order-3");
-    fireEvent.click(await screen.findByRole("button", { name: "交给 AI 分析" }));
+    // 面板默认收起为导轨（入口常驻），展开后才渲染工单卡片
+    fireEvent.click(screen.getByRole("button", { name: "展开治理工单报告" }));
+    fireEvent.click(await screen.findByRole("button", { name: "带入对话" }));
     expect((screen.getByLabelText("消息输入") as HTMLTextAreaElement).value).toContain("工单 #9");
     expect(mocks.send).not.toHaveBeenCalled();
     admin.unmount();
 
     mocks.me.role = "student";
     render(<AssistantChatView />);
-    expect(screen.queryByText("待审核工单")).toBeNull();
+    expect(screen.queryByRole("button", { name: "展开治理工单报告" })).toBeNull();
+  });
+
+  it("步骤清单在管理端左侧逐条展开，沙箱卡片留在对话区底部", async () => {
+    mocks.me.role = "admin";
+    mocks.serverFlow.steps = [
+      { id: "plan", label: "拆解问题", detail: "1 个检索步骤", status: "done" },
+      { id: "a1-s1", label: "检索课程教材", detail: "searchKnowledge", status: "running" },
+    ];
+    const admin = render(<AssistantChatView />);
+    // 步骤清单挂在左侧会话栏，右侧对话区底部是沙箱实例卡片
+    expect(await screen.findByText("ROUTER AGENT1")).toBeInTheDocument();
+    expect(screen.getByText("MUL AGENT5")).toBeInTheDocument();
+    expect(screen.getAllByText("拆解问题").length).toBeGreaterThan(0);
+    // 摘要行与步骤行都会出现同一个动作名
+    expect(screen.getAllByText("检索课程教材").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("searchKnowledge").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("进行中").length).toBeGreaterThan(0);
+    // 8 张卡（ROUTER 1-3 / MUL 1-5）；工具步骤 a1-s1 运行中 → MUL AGENT1 使用中
+    expect(screen.getAllByText("空闲").length).toBe(7);
+    expect(screen.getAllByText("使用中").length).toBe(1);
+    admin.unmount();
+
+    mocks.me.role = "teacher";
+    mocks.serverFlow.steps = [];
+    render(<AssistantChatView mode="teacher" />);
+    expect(await screen.findByLabelText("运行步骤")).toBeInTheDocument();
+    expect(screen.queryByText("ROUTER AGENT1")).toBeNull();
+  });
+
+  it("规划步骤运行中点亮 ROUTER 卡，步骤完成后沙箱回到空闲", async () => {
+    mocks.me.role = "admin";
+    mocks.serverFlow.steps = [{ id: "plan", label: "拆解问题", status: "running" }];
+    const admin = render(<AssistantChatView />);
+    expect(await screen.findByText("ROUTER AGENT1")).toBeInTheDocument();
+    expect(screen.getAllByText("使用中").length).toBe(1);
+    expect(screen.getAllByText("空闲").length).toBe(7);
+    admin.unmount();
+
+    mocks.serverFlow.steps = [{ id: "plan", label: "拆解问题", status: "done" }];
+    render(<AssistantChatView />);
+    expect(await screen.findByText("ROUTER AGENT1")).toBeInTheDocument();
+    expect(screen.queryByText("使用中")).toBeNull();
+    expect(screen.getAllByText("空闲").length).toBe(8);
+  });
+
+  it("删除当前会话是居中组件按钮，走 ConfirmDialog 二次确认", async () => {
+    mocks.me.role = "admin";
+    mocks.serverFlow.deleteSession = vi.fn(async () => {});
+    render(<AssistantChatView />);
+    const deleteButtons = await screen.findAllByRole("button", { name: "删除当前会话" });
+    expect(deleteButtons.length).toBeGreaterThan(0);
+    fireEvent.click(deleteButtons[0]);
+    // 居中确认对话框（role=dialog）而不是浏览器 window.confirm
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("删除当前服务器会话？");
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    await waitFor(() => expect(mocks.serverFlow.deleteSession).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("点击加号创建独立会话，可以切回原会话且历史按账号保存", async () => {

@@ -30,6 +30,13 @@ export function Drawer({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // 焦点只在「打开」这一拍落入面板（同 Modal）：否则父级重渲染
+  // （抽屉内受控输入）会因 onClose 身份变化重跑 effect 抢走输入框焦点。
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.focus();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -40,7 +47,6 @@ export function Drawer({
       if (event.key === "Tab") trapFocus(event, panelRef.current);
     };
     document.addEventListener("keydown", handleKeyDown);
-    panelRef.current?.focus();
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose, dismissible]);
 

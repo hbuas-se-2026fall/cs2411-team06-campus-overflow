@@ -319,7 +319,11 @@ def test_vote_outer_log_failure_rolls_back(client, db_session, monkeypatch,
         service.vote(db_session, voter, "answer", ctx["answer_id"], value)
     assert db_session.is_active
     assert repository.get_vote_value(db_session, "answer", ctx["answer_id"], voter) == initial
-    assert db_session.query(Answer.vote_score).scalar() == (initial or 0)
+    # 提问会随建 AI 回答占位行，这里只看目标回答的票数回滚
+    assert (
+        db_session.query(Answer.vote_score).filter(Answer.id == ctx["answer_id"]).scalar()
+        == (initial or 0)
+    )
     assert db_session.query(User.reputation_score).filter(User.id == author).scalar() == (
         10 if initial else 0
     )
@@ -421,6 +425,7 @@ def test_composition_qa_participants_flush_only(client, db_session, monkeypatch)
         "answer_id": ctx["answer_id"],
         "author_id": db_session.query(User.id).filter(User.username == "u_CP1").scalar(),
         "course_id": ctx["course_id"],
+        "is_ai": False,
     }
     assert db_session.query(ReputationLog).count() == 0
     db_session.rollback()
