@@ -343,6 +343,43 @@ describe("受控计划执行（PlanList）", () => {
     expect(result.stepResults.get("s2")).toMatchObject({ items: expect.any(Array) });
   });
 
+  it("低风险工具参数类型写错时也只降级该步，不中断整轮计划", async () => {
+    // 真机复现：deepseek 把 courseId(7) 填进 searchCourses.keyword → expected string,
+    // received number → 整轮 answer_assist 硬失败 500。低风险只读工具的类型误写应可降级。
+    const registry = createToolRegistry();
+    const echo = makeEchoTool();
+    registry.registerTool(echo);
+    const plan = planWith([
+      { stepId: "s1", objective: "把课程号填进了关键词", toolName: "echo", args: { keyword: 7, limit: 3 } },
+      { stepId: "s2", objective: "参数完整", toolName: "echo", args: { keyword: "索引", limit: 2 } },
+    ]);
+    const result = await executePlan(plan, { registry, toolContext, input: {} });
+
+    expect(result.state).toBe("completed");
+    expect(echo.execute).toHaveBeenCalledTimes(1);
+    expect(result.failures.get("s1")).toBeInstanceOf(PlanExecutionError);
+    expect(result.stepResults.get("s2")).toMatchObject({ items: expect.any(Array) });
+  });
+
+  it("高风险工具的同类参数问题仍然硬失败，不被降级掩盖", async () => {
+    const registry = createToolRegistry();
+    const riskyTool: AgentTool = {
+      name: "riskyWrite",
+      description: "高风险写入工具",
+      riskLevel: "high",
+      inputSchema: z.object({ keyword: z.string().min(1) }),
+      execute: vi.fn(async () => ({ ok: true })),
+    };
+    registry.registerTool(riskyTool);
+    const plan = planWith([
+      { stepId: "s1", objective: "类型写错", toolName: "riskyWrite", args: { keyword: 7 } },
+    ]);
+    // 高风险工具在 requireExecutableTool 就被拦下，不会进入降级分支
+    await expect(executePlan(plan, { registry, toolContext, input: {} }))
+      .rejects.toBeInstanceOf(Error);
+    expect(riskyTool.execute).not.toHaveBeenCalled();
+  });
+
   it("低风险工具幻觉出 schema 外的多余键时剥离后继续执行，不让整轮 500", async () => {
     // 真机复现：glm 给 searchKnowledge（strict schema）编造 keyword/courseId → 硬失败 500
     const registry = createToolRegistry();

@@ -324,13 +324,25 @@ export const executePlan = async (
               ? error.message
               : String(error);
         const message = `步骤 ${step.stepId}（${step.toolName}）参数校验失败：${detail}`;
-        // 只有「漏写必填参数」在低风险只读工具上降级该步：模型少写一个字段不该让整轮问答 500，
-        // 失败会进 failures 并随回答提示回喂。其他违规（超范围、非法类型、多余字段）仍然硬失败。
-        // zod v4 的漏参 issue 不带 received 字段，改为比对 args 里是否真的没有这个键
-        const missingOnly = error instanceof z.ZodError && error.issues.length > 0
-          && error.issues.every((issue) => issue.code === "invalid_type"
-            && !Object.prototype.hasOwnProperty.call(args, String(issue.path[0])));
-        if (missingOnly && tool.riskLevel === "low") {
+        // 低风险只读工具：模型「漏写字段」或「类型写错」（如把课程号 7 填进 keyword）只降级该步，
+        // 不让整轮问答 500——检索类工具在本任务里是补充证据，少一条不该让回答判死。
+        // 以下违规仍然硬失败，不能被降级掩盖：
+        //   1) 数值越界（too_big/too_small）：说明模型试图扩大查询范围或突破预算，属越权意图；
+        //   2) 引用了不存在的对象 / 自定义 refine 失败：语义不合法，不是可修复的写法问题；
+        //   3) 高风险工具的任何参数问题；
+        //   4) 非 Zod 校验错误。
+        const MALFORMED_CODES = new Set([
+          "invalid_type", "invalid_string", "invalid_enum_value", "invalid_union",
+          "invalid_literal", "invalid_date", "unrecognized_keys", "invalid_key",
+        ]);
+        const fieldIssues = error instanceof z.ZodError
+          ? error.issues.filter((issue) => issue.path.length > 0)
+          : [];
+        const malformedOnly = error instanceof z.ZodError
+          && fieldIssues.length > 0
+          && fieldIssues.length === error.issues.length
+          && error.issues.every((issue) => MALFORMED_CODES.has(String(issue.code)));
+        if (malformedOnly && tool.riskLevel === "low") {
           failures.set(step.stepId, new PlanExecutionError(message));
           return false;
         }
