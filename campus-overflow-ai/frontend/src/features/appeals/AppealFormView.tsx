@@ -96,13 +96,17 @@ export function AppealFormView() {
       })
       .catch((error) => {
         if (cancelled) return;
-        if (isSessionError(error)) setSessionError(error.message);
-        else setEligibilityFailed(true);
+        if (isSessionError(error)) {
+          reportStatus?.("restricted");
+          setSessionError(error.message);
+        } else {
+          setEligibilityFailed(true);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [identity, eligibilityAttempt]);
+  }, [identity, eligibilityAttempt, reportStatus]);
 
   if (sessionError !== null) {
     return (
@@ -205,6 +209,7 @@ export function AppealFormView() {
     } catch (caught) {
       // 失败不清空输入：用户可修改后重试
       if (isSessionError(caught) && (caught.code === 401 || currentIdentity.status === "banned")) {
+        reportStatus?.("restricted");
         setSessionError(caught.message);
       } else if (caught instanceof ApiError && caught.code !== 404 && caught.code < 500) {
         setSubmitError(caught.message);
