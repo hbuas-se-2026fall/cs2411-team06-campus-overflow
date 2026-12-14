@@ -417,6 +417,8 @@ class ApiError(RuntimeError):
 # 这里固定不走代理；需要代理时用环境变量把目标主机加入 NO_PROXY。
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 MAX_ATTEMPTS = 4
+# 后端过载时会短时返回这些状态码（槽位忙、执行池排队、网关抖动），退避后重试即可
+RETRYABLE_STATUS = frozenset({502, 503, 504})
 # BFF 的登录态 Cookie 名按端口区分（co_token_3000 等），这里只按前缀识别
 TOKEN_COOKIE_HINT = "co_token"
 COOKIE_PREFIX = "ck:"
@@ -441,7 +443,11 @@ class Api:
         token: str | None = None,
         allow: tuple[int, ...] = (200,),
     ) -> dict:
-        """带退避重试的调用：连续提交上百个请求时，链路偶发掐连接不该中断整个播种。"""
+        """带退避重试的调用：链路掐连接与 502/503/504 都重试，不中断整个播种。
+
+        提问会触发后台 AI 回答，连着灌几十条时后端可能短时返回「服务繁忙」，
+        这类过载是瞬时的，退避后重试即可，不该让整批数据半途而废。
+        """
         last: Exception | None = None
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
@@ -451,6 +457,11 @@ class Api:
                 if attempt == MAX_ATTEMPTS:
                     break
                 time.sleep(0.5 * attempt)
+            except ApiError as error:
+                last = error
+                if error.status not in RETRYABLE_STATUS or attempt == MAX_ATTEMPTS:
+                    raise
+                time.sleep(3.0 * attempt)
         raise RuntimeError(
             f"请求失败（已重试 {MAX_ATTEMPTS} 次）：{method} "
             f"{self.base_url}{self.api_prefix}{path}：{last}"
@@ -1241,6 +1252,52 @@ def ensure_skills(
     print(f"skill 新建 {created} 个，发布 {published} 个（共 {len(SKILLS)} 个）")
 
 
+def ensure_ai_answers(
+    api: Api, engine: Engine | None, password: str, limit: int, wait_s: int, dry_run: bool
+) -> int:
+    """把失败或卡住的 AI 回答逐条重跑：串行触发 + 等待，避免把执行池一次挤爆。"""
+    if engine is None or limit <= 0:
+        return 0
+    names = _usernames(engine)
+    rows = _rows(
+        engine,
+        "select a.question_id, q.author_id, a.ai_status from answers a "
+        "join questions q on q.id = a.question_id "
+        "where a.is_ai = 1 and a.deleted_at is null "
+        "and a.ai_status in ('failed', 'generating') order by a.question_id",
+    )
+    if not rows:
+        print("AI 回答无需重跑")
+        return 0
+    todo = rows[:limit]
+    print(f"AI 回答待重跑 {len(todo)} 条（库内失败/生成中共 {len(rows)} 条）")
+    triggered = 0
+    for question_id, author_id, status in todo:
+        author = names.get(int(author_id))
+        if not author:
+            continue
+        if dry_run:
+            print(f"[dry-run] 重跑问题 {question_id}（{status}）")
+            triggered += 1
+            continue
+        token = api.login(author, password)
+        try:
+            if status == "failed":
+                api.call(
+                    "POST", f"/api/questions/{question_id}/ai-answer/retry", token=token
+                )
+            else:
+                api.call("GET", f"/api/questions/{question_id}/ai-answer", token=token)
+        except ApiError as error:
+            print(f"  跳过问题 {question_id}：HTTP {error.status}")
+            continue
+        triggered += 1
+        print(f"  已触发问题 {question_id}（{status}），等待 {wait_s}s")
+        time.sleep(wait_s)
+    print(f"AI 回答重跑触发 {triggered} 条")
+    return triggered
+
+
 def report(engine: Engine | None, api: Api, password: str) -> None:
     if engine is None:
         report_via_api(api, password)
@@ -1357,6 +1414,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=0,
         help="两条提问之间的额外间隔毫秒（默认 0；线上补数据建议 3000，避免挤爆执行池）",
     )
+    parser.add_argument(
+        "--only-ai",
+        action="store_true",
+        help="只做 AI 回答重跑（配合 --ai-retry-limit 使用，其余步骤全部跳过）",
+    )
+    parser.add_argument(
+        "--ai-retry-limit",
+        type=int,
+        default=0,
+        help="本次最多重跑多少条失败/卡住的 AI 回答（默认 0 表示不做）",
+    )
+    parser.add_argument(
+        "--ai-wait-s",
+        type=int,
+        default=60,
+        help="每条 AI 回答触发后的等待秒数（串行执行，给上游模型留出生成时间）",
+    )
     return parser.parse_args(argv)
 
 
@@ -1395,16 +1469,26 @@ def main(argv: list[str] | None = None) -> int:
     else:
         enrolled = ensure_memberships(api, ids, password, args.dry_run)
         ensure_assistants(api, ids, password, args.dry_run)
+    if args.only_ai:
+        ensure_ai_answers(
+            api, engine, password, args.ai_retry_limit, args.ai_wait_s, args.dry_run
+        )
+        report(engine, api, password)
+        return 0
+    # 顺序有讲究：先导入教材，再提问 —— AI 回答在提问时就生成，教材没进库就检索不到依据
+    ensure_materials(api, ids, password, args.dry_run)
     if not args.skip_questions:
         ensure_questions(
             api, engine, ids, enrolled, password, args.dry_run, args.question_delay_ms
         )
-    ensure_materials(api, ids, password, args.dry_run)
     ensure_answers(api, engine, ids, password, args.dry_run)
     ensure_comments(api, engine, ids, password, args.dry_run)
     ensure_votes(api, engine, ids, password, args.dry_run)
     ensure_question_tags(api, engine, ids, password, args.dry_run)
     ensure_skills(api, ids, password, args.dry_run)
+    ensure_ai_answers(
+        api, engine, password, args.ai_retry_limit, args.ai_wait_s, args.dry_run
+    )
     report(engine, api, password)
     return 0
 
