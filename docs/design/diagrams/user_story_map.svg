@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 540" width="1120" height="540">
+  <defs>
+    <style>
+      .t-title { font-family: "Microsoft YaHei", sans-serif; font-size: 18px; font-weight: 700; fill: #1B365D; }
+      .t-sub { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; fill: #475569; }
+      .t-col { font-family: "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 700; fill: #FFFFFF; }
+      .t-lane { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #1B365D; }
+      .t-lane-sub { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #475569; }
+      .t-card-h { font-family: "Microsoft YaHei", sans-serif; font-size: 12.5px; font-weight: 700; fill: #1E293B; }
+      .t-card-b { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1120" height="540" fill="#FFFFFF" rx="8"/>
+  <text x="24" y="34" class="t-title">CampusOverflow AI 用户故事地图（按用户活动与交付优先级分层）</text>
+  <text x="24" y="54" class="t-sub">横向为 4 条端到端业务活动主线；纵向区分课程任务书 MVP 必做闭环（Must）与自主拓展 Sprint 4+ AI/治理增强（Should）</text>
+
+  <!-- Column headers -->
+  <g transform="translate(150, 72)">
+    <rect x="0" y="0" width="225" height="40" rx="6" fill="#1B365D"/>
+    <text x="112" y="25" text-anchor="middle" class="t-col">1. 浏览与知识检索</text>
+
+    <rect x="240" y="0" width="225" height="40" rx="6" fill="#1B365D"/>
+    <text x="352" y="25" text-anchor="middle" class="t-col">2. 问答与社区互动</text>
+
+    <rect x="480" y="0" width="225" height="40" rx="6" fill="#1B365D"/>
+    <text x="592" y="25" text-anchor="middle" class="t-col">3. 教学资料与助教辅助</text>
+
+    <rect x="720" y="0" width="225" height="40" rx="6" fill="#1B365D"/>
+    <text x="832" y="25" text-anchor="middle" class="t-col">4. 治理审批与运行观测</text>
+  </g>
+
+  <!-- Swimlane 1: Must -->
+  <rect x="20" y="128" width="1080" height="190" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <rect x="20" y="128" width="116" height="190" rx="8" fill="#EEF2F7" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="78" y="205" text-anchor="middle" class="t-lane">MVP 必做层</text>
+  <text x="78" y="226" text-anchor="middle" class="t-lane">（Must）</text>
+  <text x="78" y="248" text-anchor="middle" class="t-lane-sub">课程任务书基线</text>
+  <text x="78" y="264" text-anchor="middle" class="t-lane-sub">100% 达成</text>
+
+  <!-- Must cards -->
+  <!-- Col 1 -->
+  <g transform="translate(150, 142)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="24" class="t-card-h">US-01A 课程广场与筛选</text>
+    <text x="12" y="44" class="t-card-b">按课程、标签、状态筛选问答列表</text>
+    <text x="12" y="61" class="t-card-b">支持关键字搜索与排序分页</text>
+
+    <rect x="0" y="86" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="110" class="t-card-h">US-01B 个人主页与声望榜</text>
+    <text x="12" y="130" class="t-card-b">查看个人提问、回答与声望明细</text>
+    <text x="12" y="147" class="t-card-b">全站/课程声望排行榜与站内通知</text>
+  </g>
+
+  <!-- Col 2 -->
+  <g transform="translate(390, 142)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="24" class="t-card-h">US-01 发布/编辑/删除问题</text>
+    <text x="12" y="44" class="t-card-b">支持 Markdown 代码块与 1–5 标签</text>
+    <text x="12" y="61" class="t-card-b">入库前经 bleach 严格 XSS 清洗</text>
+
+    <rect x="0" y="86" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="110" class="t-card-h">US-02/03 回答、投票与采纳</text>
+    <text x="12" y="130" class="t-card-b">回答与评论；赞成/反对幂等投票</text>
+    <text x="12" y="147" class="t-card-b">采纳置顶并事务级增加声望 +15</text>
+  </g>
+
+  <!-- Col 3 -->
+  <g transform="translate(630, 142)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="24" class="t-card-h">US-04A 课程与成员管理</text>
+    <text x="12" y="44" class="t-card-b">创建课程、学生加入/退出课程</text>
+    <text x="12" y="61" class="t-card-b">维护课程官方标签与课程分类</text>
+
+    <rect x="0" y="86" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="110" class="t-card-h">US-04B 身份认证与 RBAC</text>
+    <text x="12" y="130" class="t-card-b">注册登录、bcrypt 密码、JWT 鉴权</text>
+    <text x="12" y="147" class="t-card-b">学生/教师/管理员三角色严格隔离</text>
+  </g>
+
+  <!-- Col 4 -->
+  <g transform="translate(870, 142)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="24" class="t-card-h">US-05A 账号治理与强制下线</text>
+    <text x="12" y="44" class="t-card-b">限时封禁/解封与 user_status_audits</text>
+    <text x="12" y="61" class="t-card-b">token_version 读库立即撤销旧会话</text>
+
+    <rect x="0" y="86" width="225" height="72" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <text x="12" y="110" class="t-card-h">US-05B 登录防爆破与多端口隔离</text>
+    <text x="12" y="130" class="t-card-b">SQL 原子防爆破（第 5 次锁定）</text>
+    <text x="12" y="147" class="t-card-b">co_token_&lt;port&gt; 同浏览器三端并行</text>
+  </g>
+
+  <!-- Swimlane 2: Should -->
+  <rect x="20" y="334" width="1080" height="186" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-dasharray="5,4" stroke-width="1.2"/>
+  <rect x="20" y="334" width="116" height="186" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-dasharray="5,4" stroke-width="1.2"/>
+  <text x="78" y="408" text-anchor="middle" class="t-lane">拓展增强层</text>
+  <text x="78" y="429" text-anchor="middle" class="t-lane">（Should）</text>
+  <text x="78" y="451" text-anchor="middle" class="t-lane-sub">Sprint 4+ 加分项</text>
+  <text x="78" y="467" text-anchor="middle" class="t-lane-sub">开关可控演进</text>
+
+  <!-- Should cards -->
+  <g transform="translate(150, 348)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="24" class="t-card-h">混合 RAG 教材检索管线</text>
+    <text x="12" y="44" class="t-card-b">课程闭包过滤 + HNSW + BM25 + RRF</text>
+    <text x="12" y="61" class="t-card-b">默认关闭（RAG_ENABLED=false）</text>
+
+    <rect x="0" y="84" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="108" class="t-card-h">个人记忆与会话隔离</text>
+    <text x="12" y="128" class="t-card-b">ADR-004 用户级个人记忆开关</text>
+    <text x="12" y="145" class="t-card-b">跨用户严格隔离，不污染公共库</text>
+  </g>
+
+  <g transform="translate(390, 348)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="24" class="t-card-h">AI 自动参考回答与追问</text>
+    <text x="12" y="44" class="t-card-b">发帖后异步生成可采纳参考回答</text>
+    <text x="12" y="61" class="t-card-b">受控计划主干（≤8步/12工具）</text>
+
+    <rect x="0" y="84" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="108" class="t-card-h">编排和执行池并行加速</text>
+    <text x="12" y="128" class="t-card-b">3 主编排 + 5 执行 + 跨实例租约</text>
+    <text x="12" y="145" class="t-card-b">无依赖只读步并发，P95 降 74.7%</text>
+  </g>
+
+  <g transform="translate(630, 348)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="24" class="t-card-h">US-04 课程级助教权限体系</text>
+    <text x="12" y="44" class="t-card-b">course_assistants 按课程申请审核</text>
+    <text x="12" y="61" class="t-card-b">仅在本课内推荐/认证，防跨课越权</text>
+
+    <rect x="0" y="84" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="108" class="t-card-h">教材知识树与教学周报</text>
+    <text x="12" y="128" class="t-card-b">教材上传切分建卡、知识树维护</text>
+    <text x="12" y="145" class="t-card-b">教学热点周报导出与教学计划</text>
+  </g>
+
+  <g transform="translate(870, 348)">
+    <rect x="0" y="0" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="24" class="t-card-h">US-05 五轮治理审批闭环</text>
+    <text x="12" y="44" class="t-card-b">巡检冻结版本建工单，人工核准执行</text>
+    <text x="12" y="61" class="t-card-b">学生申诉受理与低风险教师处置</text>
+
+    <rect x="0" y="84" width="225" height="72" rx="6" fill="#EEF2F7" stroke="#64748B" stroke-width="1"/>
+    <text x="12" y="108" class="t-card-h">Agent 运行监控与 MCP 审计</text>
+    <text x="12" y="128" class="t-card-b">运行链追踪、暂停/恢复/人工引导</text>
+    <text x="12" y="145" class="t-card-b">MCP 工具审计日志与并行开关控制</text>
+  </g>
+</svg>

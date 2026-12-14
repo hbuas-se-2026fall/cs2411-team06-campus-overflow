@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560" width="1080" height="560">
+  <defs>
+    <style>
+      .t-title { font-family: "Microsoft YaHei", sans-serif; font-size: 17px; font-weight: 700; fill: #1B365D; }
+      .t-sub { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .t-actor { font-family: "Microsoft YaHei", sans-serif; font-size: 12.5px; font-weight: 700; fill: #FFFFFF; }
+      .t-msg { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #1E293B; }
+      .t-note { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #1B365D; font-weight: 600; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arr-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1080" height="560" fill="#FFFFFF" rx="8"/>
+  <text x="24" y="30" class="t-title">采纳答案与声望通知核心流程时序图</text>
+  <text x="24" y="48" class="t-sub">体现 4.5 层事务边界：qa/service 编排跨模块公开函数调用（interaction/service），repository 只 flush、service 末尾单点 commit</text>
+
+  <!-- Actors (x centers: 105, 315, 535, 765, 975) -->
+  <g transform="translate(0, 66)">
+    <rect x="25" y="0" width="160" height="42" rx="6" fill="#1B365D"/>
+    <text x="105" y="25" text-anchor="middle" class="t-actor">提问者（学生端 :3000）</text>
+
+    <rect x="235" y="0" width="160" height="42" rx="6" fill="#1B365D"/>
+    <text x="315" y="25" text-anchor="middle" class="t-actor">Next.js BFF 转发层</text>
+
+    <rect x="445" y="0" width="180" height="42" rx="6" fill="#1B365D"/>
+    <text x="535" y="25" text-anchor="middle" class="t-actor">qa/router + qa/service</text>
+
+    <rect x="675" y="0" width="180" height="42" rx="6" fill="#2B547E"/>
+    <text x="765" y="25" text-anchor="middle" class="t-actor">interaction/service</text>
+
+    <rect x="895" y="0" width="160" height="42" rx="6" fill="#334155"/>
+    <text x="975" y="25" text-anchor="middle" class="t-actor">MySQL（单一事务）</text>
+  </g>
+
+  <!-- Lifelines -->
+  <line x1="105" y1="108" x2="105" y2="532" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="315" y1="108" x2="315" y2="532" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="535" y1="108" x2="535" y2="532" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="765" y1="108" x2="765" y2="532" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="975" y1="108" x2="975" y2="532" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+
+  <!-- Transaction frame -->
+  <rect x="470" y="205" width="565" height="252" rx="6" fill="#EEF2F7" fill-opacity="0.55" stroke="#1B365D" stroke-dasharray="4,4"/>
+  <text x="480" y="222" class="t-note">SQLAlchemy 单一同步数据库事务（任一步失败则整体回滚）</text>
+
+  <!-- Step 1 -->
+  <line x1="105" y1="138" x2="313" y2="138" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="115" y="131" class="t-msg">1. POST /api/backend/answers/{id}/accept</text>
+
+  <!-- Step 2 -->
+  <line x1="315" y1="176" x2="533" y2="176" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="325" y="169" class="t-msg">2. 读 co_token_3000 注入 Bearer + trace_id</text>
+
+  <!-- Step 3 -->
+  <line x1="535" y1="246" x2="973" y2="246" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="546" y="239" class="t-msg">3. 校验 token_version + 查询问题与回答归属（非提问者抛 403）</text>
+
+  <!-- Step 4 -->
+  <line x1="535" y1="288" x2="973" y2="288" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="546" y="281" class="t-msg">4. UPDATE questions.accepted_answer_id（repository.flush，不提交）</text>
+
+  <!-- Step 5 -->
+  <line x1="535" y1="330" x2="763" y2="330" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="546" y="323" class="t-msg">5. 调公开函数 add_reputation(+15) &amp; notify</text>
+
+  <!-- Step 6 -->
+  <line x1="765" y1="368" x2="973" y2="368" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="774" y="361" class="t-msg">6. 写 reputation_logs 与 notifications</text>
+
+  <!-- Step 7 -->
+  <line x1="765" y1="402" x2="537" y2="402" stroke="#64748B" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arr-ret)"/>
+  <text x="565" y="395" class="t-msg">7. 返回更新结果（不独立 commit）</text>
+
+  <!-- Step 8 -->
+  <line x1="535" y1="440" x2="973" y2="440" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="546" y="433" class="t-msg">8. qa/service 末尾统一 db.commit()，持久化采纳、声望与通知</text>
+
+  <!-- Step 9 -->
+  <line x1="535" y1="484" x2="317" y2="484" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-ret)"/>
+  <text x="328" y="477" class="t-msg">9. HTTP 200 { code: 200, data, message }</text>
+
+  <!-- Step 10 -->
+  <line x1="315" y1="518" x2="107" y2="518" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-ret)"/>
+  <text x="118" y="511" class="t-msg">10. 前端刷新：答案置顶并展示“已采纳”标识</text>
+</svg>
