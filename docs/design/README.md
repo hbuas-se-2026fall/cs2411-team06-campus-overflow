@@ -1,4 +1,4 @@
-# CampusOverflow AI 系统设计文档总索引（`docs/design/`）
+﻿# CampusOverflow AI 系统设计文档总索引（`docs/design/`）
 
 > 本目录依据《软件工程》课程表 3 仓库目录规范建立，集中索引本项目的 **架构图、ER 图、时序图、前端/后端/Agent 三端设计基线、20 份 ADR 决策记录及接口文档**，便于评委在仓库预审阶段一站式查阅。
 
