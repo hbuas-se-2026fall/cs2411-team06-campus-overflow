@@ -39,7 +39,7 @@
 ## 二、提交规范与三端子系统活跃度实测
 
 - **Conventional Commits 实测合规率 99.2%**：解析全部 528 条非合并提交，仅 4 条（0.8%）为非标准前缀；其中 `feat` 184 次（34.8%）、`fix` 140 次（26.5%）、`docs` 124 次（23.5%）、`chore` 30 次（5.7%）、`test` 26 次（4.9%）、`perf/refactor/ci/build` 20 次（3.8%）。
-- **三端子系统均衡推进**：按 `git log --name-only` 统计各目录涉及提交数，**`frontend/` 181 次、`backend/` 170 次、`docs/specs/wiki` 164 次、`agent/` 124 次、`deploy/tests/CI` 39 次**（单次跨端契约提交可同时触及多端），客观印证前端、业务后端、Agent 与规格文档同步演进。
+- **三端子系统均衡推进**：按 `git log --name-only` 统计各目录涉及提交数，**`frontend/` 181 次、`backend/` 170 次、`docs/specs/wiki` 164 次、`agent/` 124 次、`deploy/tests/CI` 39 次**（单次跨端契约提交可同时触及多端），反映出前端、业务后端、Agent 与规格文档同步演进。
 
 <div class="figure-block">
   <img src="./diagrams/d5_commit_types.png" alt="图 3 528 次提交类型分布图" style="max-width: 88%;"/>
