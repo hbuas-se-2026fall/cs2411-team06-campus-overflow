@@ -14,10 +14,17 @@
 </div>
 
 <p align="center">
-  <img src="./assets/architecture.svg" alt="CampusOverflow AI 架构：三端接入、Agent 编排与子 Agent 池、FastAPI 业务边界、MySQL 与知识层" width="100%" />
+  <img src="./assets/architecture.svg" alt="CampusOverflow AI 架构：三端接入、Agent 编排和执行池（3 主编排 + 5 执行）、FastAPI 业务边界、MySQL 与知识层" width="100%" />
 </p>
 
 它不是一个“给论坛加一个聊天框”的项目，而是一套把 AI 放进真实业务约束里的系统：课程是权限边界，业务事实只由 FastAPI 与 MySQL 决定，AI 只负责分析、检索和建议，高风险动作必须经过人工确认后由后端执行。
+
+> **《软件工程》课程结项快速导航（Team 06）**
+>
+> - **答辩提交物总目录（D1–D8）**：[`docs/defense/`](./docs/defense/)（含答辩 PPT/PDF、项目总结报告、敏捷证据包、测试报告与覆盖率 HTML、Git 协作报告、演示脚本、源代码部署说明与个人贡献声明）
+> - **系统设计文档汇总（架构图 / ER 图 / 20 份 ADR / 接口文档）**：[`docs/design/`](./docs/design/)
+> - **公网三端口演示环境**：学生端 `http://106.54.208.203:3000/`（`student1`）｜教师端 `http://106.54.208.203:3010/`（`teacher1`）｜管理端 `http://106.54.208.203:3020/`（`admin`），演示账号统一密码 `Campus@6948`
+> - **一键部署**：仓库根目录提供 [`docker-compose.yml`](./docker-compose.yml)（引入 `campus-overflow-ai/deploy/docker-compose.prod.yml`）
 
 ## 目录
 
@@ -49,7 +56,7 @@
 | --- | --- | --- |
 | Next.js | 三端页面、BFF 转发、SSE 透传、文件导出 | 不写核心业务规则 |
 | FastAPI | 认证、RBAC、课程、问答、事务、审批、审计 | 不调用模型做决策 |
-| Agent | 主 Agent 编排 + 子 Agent 池（3 治理 + 5 问答）、任务路由、工具调用、RAG、MCP、审批编排 | 不直连 MySQL，不执行高风险处置 |
+| Agent | 编排和执行池（3 个主编排 + 5 个执行）、任务路由、工具调用、RAG、MCP、审批编排 | 不直连 MySQL，不执行高风险处置 |
 | MySQL | 业务事实、权限、审批与回执 | 不存模型临时状态 |
 | PostgreSQL | Workflow 运行状态、队列与恢复数据 | 不替代业务库，不存私人会话 |
 | Markdown | 教材与知识参考 | 不承担授权，不作为业务事实 |
@@ -111,13 +118,13 @@
 - MCP 只读、白名单、scope 映射；每客户端支持主/备双 token 轮换与过期，进程内令牌桶默认 60 次/分钟。
 - 限流发生在鉴权之后、工具执行之前；拒绝会写审计，不触发工具。
 
-### 3.5 主 Agent 编排与子 Agent 池
+### 3.5 编排和执行池（3 个主编排 + 5 个执行）
 
-- 每个 Agent 实例固定 8 个槽位：3 个治理槽 + 5 个问答槽；问答优先，治理积压不阻塞问答。
-- 5 个问答槽空闲时可承接治理任务（支援）；问答队列出现新请求时，支援槽在安全检查点（模型或工具调用结束）归还，任务按同一标识重新排队并从检查点续接，不重放已提交动作。
-- 子 Agent 是同进程逻辑隔离执行单元：独立身份、工具表、预算与 trace；槽位复用整体重建上下文，不继承上一任务的凭证或会话。
-- 外部命令、浏览器、MCP 与文件执行统一走沙箱；子 Agent 不直连业务库，也不写共享记忆。
-- 主 Agent 负责编排、结果汇总与共享记忆唯一写入；管理端可查看池状态、子 Agent 运行与工具调用，并对支援槽执行让位（drain）或终止。
+- 每个 Agent 实例固定 8 个槽位：3 个主编排槽（治理） + 5 个执行槽（问答）；问答优先，治理积压不阻塞问答。
+- 5 个执行槽空闲时可承接治理任务（支援）；问答队列出现新请求时，支援槽在安全检查点（模型或工具调用结束）归还，任务按同一标识重新排队并从检查点续接，不重放已提交动作。
+- 执行单元为同进程逻辑隔离：独立身份、工具表、预算与 trace；槽位复用整体重建上下文，不继承上一任务的凭证或会话。
+- 外部命令、浏览器、MCP 与文件执行统一走沙箱；执行单元不直连业务库，也不写共享记忆。
+- 主编排负责任务调度、结果汇总与共享记忆唯一写入；管理端可查看池状态、运行记录与工具调用，并对支援槽执行让位（drain）或终止。
 - 跨实例并发由数据库租约约束：治理槽位使用 `fencing_token`；问答超限进入 FIFO 排队；同一 job 的顶替/重试共享重试预算。
 
 ### 3.6 可观测与可回滚
@@ -171,25 +178,56 @@ npm run rag       # 生成 results/ablation.md 与 .csv
 
 当前 fixture 是合成数据与确定性哈希向量，只证明对比管线可运行；真实结论必须使用真实教材、真实 embedding 与人工标注。方法与限制见 [Cross_testing/README.md](./Cross_testing/README.md)。
 
-## 6. 目录
+## 6. 目录（含课程表 3 仓库规范映射）
 
 ```text
 workplace/
-├── assets/                     README 架构图（SVG）
+├── docker-compose.yml          一键启动配置（引入 campus-overflow-ai/deploy/docker-compose.prod.yml）
+├── .github/workflows/ci.yml    后端 / 前端 / Agent 三路并行持续集成
 ├── campus-overflow-ai/
-│   ├── backend/                FastAPI + SQLAlchemy + Alembic + MySQL
-│   ├── frontend/               Next.js 16 App Router + BFF
-│   ├── agent/                  TypeScript Agent：Loop、工具、RAG、MCP、Workflow、沙箱
-│   ├── deploy/                 部署配置（含沙箱运行容器）
-│   └── tests/                  跨服务测试
+│   ├── backend/                后端源码（FastAPI 4.5 层 6 模块）+ 单元与集成测试（1,035 passed）
+│   ├── frontend/               前端源码（Next.js 16 三端布局 + BFF）+ 组件测试（683 passed）
+│   ├── agent/                  Agent 运行时（编排执行池 / 双鉴权 / RAG / MCP）+ 测试（918 passed）
+│   ├── tests/acceptance/       端到端验收测试（e2e，217/217 passed 含无头 Edge）
+│   └── deploy/                 生产与沙箱 Docker Compose / Nginx 配置
+├── docs/
+│   ├── design/                 架构图、ER 图、时序图、20 份 ADR 与接口文档总索引
+│   ├── defense/                《软件工程》课程答辩交付物（D1–D6、D8）
+│   ├── decisions/              ADR-001 ~ ADR-020 架构决策记录原件
+│   └── 审查记录/               60+ 代码板块质量审计与复审证据
 ├── Cross_testing/              RAG 切分与检索策略对照实验
-├── .github/                    CI
+├── specs/                      规格定义、状态机与需求基线
+├── assets/                     README 架构图（SVG）
 └── README.md
 ```
 
-`specs/`、`docs/decisions/` 与 `docs/审查记录/` 是权威规格、决策和验收证据，随仓库发布；`.trae/`、个人笔记与本地归档不随仓库发布。
+> 说明：因仓库同时承载多服务代码与规格/评测目录，源码保持在 `campus-overflow-ai/{backend,frontend,agent,tests/acceptance}` 子目录以避免破坏既有 CI 与包导入；根目录已提供 `docker-compose.yml`、`docs/design/` 与 `docs/defense/` 对齐课程表 3 规范。
 
-## 7. 本地运行
+## 7. 一键启动、本地运行与测试账号
+
+### 7.1 Docker Compose 一键启动（推荐）
+
+```bash
+# 1. 复制生产环境变量模板并填写真实密码、JWT 密钥与服务间令牌
+cp campus-overflow-ai/deploy/.env.prod.example campus-overflow-ai/deploy/.env
+
+# 2. 在仓库根目录一键启动全套服务（MySQL + FastAPI + Agent + Next.js + Nginx）
+docker compose up -d --build
+```
+
+> 4C4G 资源受限服务器建议使用 `campus-overflow-ai/deploy/README.md` 中的**构建与运行分离**流程，避免宿主机全量构建 OOM。
+
+### 7.2 公网三端口演示环境与测试账号
+
+已在公网云服务器完成三端口隔离部署，同一浏览器可同时打开三个标签页并行登录（通过 `co_token_<port>` 端口级 Cookie 隔离，互不顶号）：
+
+| 角色 | 公网演示入口 | 用户名 | 密码 | 典型验收路径 |
+| --- | --- | --- | --- | --- |
+| 学生 | `http://106.54.208.203:3000/` | `student1` | `Campus@6948` | 发带代码块与 `<script>` 的问题、投票、采纳答案、课程 AI 助手 |
+| 教师 | `http://106.54.208.203:3010/` | `teacher1` | `Campus@6948` | 课程教材知识树、教学周报、课程级助教申请审核（`course_assistants`） |
+| 管理员 | `http://106.54.208.203:3020/` | `admin` | `Campus@6948` | 治理总览、审批中心核准待确认工单、用户封禁与申诉、Agent/MCP 审计 |
+
+### 7.3 本地开发运行
 
 ```bash
 # 后端：campus-overflow-ai/backend
@@ -207,7 +245,7 @@ npm ci
 npm run dev
 ```
 
-默认端口：Next.js `3000`、FastAPI `8000`、Agent `8787`。数据库、内部回调与 MCP 不作为浏览器入口。
+默认本地端口：Next.js `3000`、FastAPI `8000`、Agent `8787`。数据库、内部回调与 MCP 不作为浏览器入口。
 
 ## 8. 验证
 
@@ -239,14 +277,15 @@ CI 在 main 推送或 PR 时执行各服务检查。开发期按改动范围跑�
 
 - 一期后端与二期基座完成；前端核心功能、课程级助教、治理助手、MCP、Skill 与运行设置已进入 `main`。
 - P0-1～P0-6 与 RAG 检索管线已实现并测试；RAG 默认关闭，真实 embedding、50 题评测与阈值校准未执行。
-- 子 Agent 池已接入生产入口；SA-03/04/05、多实例容量与真实模型压测未验收。
+- 编排和执行池（3 个主编排 + 5 个执行）已接入生产入口；SA-03/04/05、多实例容量与真实模型压测待后续专项验收。
 - 合成数据与 HTTP 替身只能证明编排与安全链路，不能证明真实模型效果。
 
-## 11. 文档
+## 11. 文档与答辩资料
 
+- **《软件工程》课程答辩交付包（D1–D6、D8）**：[`docs/defense/README.md`](./docs/defense/README.md)
+- **系统设计文档总索引（架构 / ER / 时序 / ADR / API）**：[`docs/design/README.md`](./docs/design/README.md)
 - 项目 Wiki（架构、治理、沙箱、RAG、测试、燃尽）：[wiki/README.md](./wiki/README.md)
 - Agent 运行、工具与 RAG 接入：[campus-overflow-ai/agent/README.md](./campus-overflow-ai/agent/README.md)
 - 对比实验方法：[Cross_testing/README.md](./Cross_testing/README.md)
 - 后端模块与分层：[campus-overflow-ai/backend/app/modules/](./campus-overflow-ai/backend/app/modules/)
-- [答辩总览与演示手册](./docs/答辩/答辩总览与演示手册.md)
-- 设计与验收记录：[docs/decisions](./docs/decisions/)、[docs/审查记录](./docs/审查记录/) 与 [specs](./specs/)
+- 设计决策与审计记录：[docs/decisions](./docs/decisions/)、[docs/审查记录](./docs/审查记录/) 与 [specs](./specs/)

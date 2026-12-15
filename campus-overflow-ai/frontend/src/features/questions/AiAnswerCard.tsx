@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { fetchAiAnswer, retryAiAnswer, type AiAnswerView } from "@/api/ai-answer";
+import { fetchAiAnswer, retryAiAnswer, streamAiAnswerProgress, type AiAnswerView } from "@/api/ai-answer";
 import { Button, MarkdownBody } from "@/shared/components";
 
 import { CommentList } from "./CommentList";
@@ -54,6 +54,7 @@ export function AiAnswerCard({
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState("");
   const [accepting, setAccepting] = useState(false);
+  const [progress, setProgress] = useState<{ stage: string; elapsed: number } | null>(null);
   const pollsRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -75,6 +76,25 @@ export function AiAnswerCard({
       active = false;
     };
   }, [questionId]);
+
+  // 生成中订阅进度流：把「正在检索 / 正在组织答案」实时显示出来，轮询只作兜底。
+  // 不在这里清空 progress：渲染处已由 generating 把关，非生成态不会展示旧进度。
+  const generatingNow = status === "ready" && view?.status === "generating";
+  useEffect(() => {
+    if (!generatingNow) return;
+    const controller = new AbortController();
+    void streamAiAnswerProgress(questionId, {
+      signal: controller.signal,
+      onEvent: (event) => {
+        setProgress({ stage: event.stage, elapsed: event.elapsed_s });
+        // 生成结束（ready/failed）时拉一次最终结果，正文以落库为准
+        if (event.status !== "generating") void load();
+      },
+    }).catch(() => {
+      // 流被代理缓冲或网络中断时不额外提示：原有轮询会在 10s 内补齐状态
+    });
+    return () => controller.abort();
+  }, [generatingNow, questionId, load]);
 
   // 生成中轮询；成功/失败即停
   useEffect(() => {
@@ -169,7 +189,11 @@ export function AiAnswerCard({
       ) : null}
 
       {generating ? (
-        <p className="text-[13px] text-ink-muted">AI 正在根据站内资料生成回答，可稍后展开查看…</p>
+        <p className="text-[13px] text-ink-muted" aria-live="polite">
+          {progress
+            ? `${progress.stage}…（已用时 ${progress.elapsed} 秒）`
+            : "AI 正在根据站内资料生成回答，可稍后展开查看…"}
+        </p>
       ) : null}
 
       {retryError ? <p role="alert" className="text-sm text-danger">{retryError}</p> : null}
@@ -186,9 +210,8 @@ export function AiAnswerCard({
           {!hasBody ? null : expanded ? (
             <MarkdownBody content={view.body} />
           ) : (
-            <p className="line-clamp-3 whitespace-pre-wrap text-[14px] leading-relaxed text-ink">
-              {view.body}
-            </p>
+            // 折叠态也用渲染后的富文本：直接输出原文会把 **加粗** 之类的记号露给用户
+            <MarkdownBody content={view.body} className="line-clamp-3 overflow-hidden" />
           )}
 
           {expanded && view.sources.length > 0 ? (

@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 670" width="1120" height="670">
+  <defs>
+    <style>
+      .t-title { font-family: "Microsoft YaHei", sans-serif; font-size: 18px; font-weight: 700; fill: #1B365D; }
+      .t-sub { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; fill: #475569; }
+      .t-zone { font-family: "Microsoft YaHei", sans-serif; font-size: 12.5px; font-weight: 700; fill: #1B365D; }
+      .t-tbl { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #FFFFFF; }
+      .t-col { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 10.5px; fill: #1E293B; }
+      .t-pk { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; fill: #1B365D; }
+      .t-fk { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; fill: #0369A1; }
+      .t-rel { font-family: "Microsoft YaHei", sans-serif; font-size: 10.5px; fill: #334155; font-weight: 700; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="670" fill="#FFFFFF" rx="8"/>
+  <text x="24" y="32" class="t-title">CampusOverflow AI 核心数据库 ER 关系图（共 49 张表，节选 12 张核心实体表）</text>
+  <text x="24" y="51" class="t-sub">依据 backend/app/modules/*/models.py 实际模型生成；全部业务表由 Alembic 单头迁移管理并归属 MySQL 8.x 唯一事实源</text>
+
+  <!-- Zone backgrounds -->
+  <rect x="20" y="68" width="335" height="580" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="34" y="90" class="t-zone">域 A：身份认证与课程授权（Identity / Courses）</text>
+
+  <rect x="372" y="68" width="368" height="580" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="386" y="90" class="t-zone">域 B：问答、标签与互动声望（Q&amp;A / Interaction）</text>
+
+  <rect x="758" y="68" width="342" height="580" rx="8" fill="#EEF2F7" stroke="#94A3B8"/>
+  <text x="772" y="90" class="t-zone">域 C：内容治理、审批与 Agent 租约（Governance）</text>
+
+  <!-- Helper function visually expanded as SVG groups -->
+  <!-- Zone A Tables -->
+  <!-- users -->
+  <g transform="translate(36, 106)">
+    <rect width="302" height="148" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+    <rect width="302" height="28" rx="6" fill="#1B365D"/>
+    <rect y="20" width="302" height="8" fill="#1B365D"/>
+    <text x="10" y="19" class="t-tbl">users（用户表，15列）</text>
+    <text x="10" y="46" class="t-pk">PK  id</text>
+    <text x="10" y="63" class="t-col">UK  username, email, password_hash</text>
+    <text x="10" y="80" class="t-col">    role (student/teacher/admin), status</text>
+    <text x="10" y="97" class="t-col">    token_version (强制下线版本号)</text>
+    <text x="10" y="114" class="t-col">    reputation_score, banned_until</text>
+    <text x="10" y="131" class="t-col">    注：ADR-019 已移除账号级助教字段</text>
+  </g>
+
+  <!-- courses -->
+  <g transform="translate(36, 286)">
+    <rect width="302" height="106" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+    <rect width="302" height="28" rx="6" fill="#1B365D"/>
+    <rect y="20" width="302" height="8" fill="#1B365D"/>
+    <text x="10" y="19" class="t-tbl">courses（课程表，9列）</text>
+    <text x="10" y="46" class="t-pk">PK  id</text>
+    <text x="10" y="63" class="t-fk">FK  teacher_id -&gt; users.id</text>
+    <text x="10" y="80" class="t-col">    code, name, semester, status</text>
+    <text x="10" y="97" class="t-col">    关联：course_materials / course_chunks</text>
+  </g>
+
+  <!-- course_assistants -->
+  <g transform="translate(36, 424)">
+    <rect width="302" height="104" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+    <rect width="302" height="28" rx="6" fill="#2B547E"/>
+    <rect y="20" width="302" height="8" fill="#2B547E"/>
+    <text x="10" y="19" class="t-tbl">course_assistants（课程助教，ADR-019）</text>
+    <text x="10" y="46" class="t-pk">PK  id   UK (course_id, user_id)</text>
+    <text x="10" y="63" class="t-fk">FK  course_id -&gt; courses.id</text>
+    <text x="10" y="80" class="t-fk">FK  user_id, reviewed_by -&gt; users.id</text>
+    <text x="10" y="96" class="t-col">    status (pending/approved/rejected)</text>
+  </g>
+
+  <!-- course_members & login_throttles -->
+  <g transform="translate(36, 548)">
+    <rect width="302" height="82" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.1"/>
+    <rect width="302" height="26" rx="6" fill="#475569"/>
+    <rect y="18" width="302" height="8" fill="#475569"/>
+    <text x="10" y="18" class="t-tbl">course_members / login_throttles</text>
+    <text x="10" y="44" class="t-col">course_members: (course_id, user_id)</text>
+    <text x="10" y="61" class="t-col">login_throttles: key_hash, failures, locked_until</text>
+    <text x="10" y="75" class="t-col">user_status_audits: 封禁/解封审计流水</text>
+  </g>
+
+  <!-- Zone B Tables -->
+  <!-- questions -->
+  <g transform="translate(390, 106)">
+    <rect width="332" height="122" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+    <rect width="332" height="28" rx="6" fill="#1B365D"/>
+    <rect y="20" width="332" height="8" fill="#1B365D"/>
+    <text x="10" y="19" class="t-tbl">questions（问题表，14列）</text>
+    <text x="10" y="46" class="t-pk">PK  id</text>
+    <text x="10" y="63" class="t-fk">FK  course_id -&gt; courses.id | author_id -&gt; users.id</text>
+    <text x="10" y="80" class="t-fk">FK  accepted_answer_id -&gt; answers.id</text>
+    <text x="10" y="97" class="t-col">    title, body (bleach清洗), status</text>
+    <text x="10" y="113" class="t-col">    view_count, vote_score, t26 组合索引</text>
+  </g>
+
+  <!-- answers -->
+  <g transform="translate(390, 256)">
+    <rect width="332" height="118" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+    <rect width="332" height="28" rx="6" fill="#1B365D"/>
+    <rect y="20" width="332" height="8" fill="#1B365D"/>
+    <text x="10" y="19" class="t-tbl">answers（回答表，17列）</text>
+    <text x="10" y="46" class="t-pk">PK  id</text>
+    <text x="10" y="63" class="t-fk">FK  question_id -&gt; questions.id | author_id</text>
+    <text x="10" y="80" class="t-col">    body, vote_score, deleted_at</text>
+    <text x="10" y="97" class="t-col">    recommended_by_assistant, certified_by_*</text>
+    <text x="10" y="111" class="t-col">    含 AI 自动参考回答状态与生成标识</text>
+  </g>
+
+  <!-- comments & tags -->
+  <g transform="translate(390, 400)">
+    <rect width="332" height="102" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <rect width="332" height="26" rx="6" fill="#2B547E"/>
+    <rect y="18" width="332" height="8" fill="#2B547E"/>
+    <text x="10" y="18" class="t-tbl">comments / tags / question_tags</text>
+    <text x="10" y="44" class="t-fk">comments: question_id, answer_id, parent_id</text>
+    <text x="10" y="61" class="t-col">tags: id, name, type (official/custom)</text>
+    <text x="10" y="78" class="t-col">question_tags: PK(question_id, tag_id)</text>
+    <text x="10" y="94" class="t-col">course_official_tags: 课程官方标签绑定</text>
+  </g>
+
+  <!-- votes / reputation / notifications -->
+  <g transform="translate(390, 526)">
+    <rect width="332" height="104" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <rect width="332" height="26" rx="6" fill="#2B547E"/>
+    <rect y="18" width="332" height="8" fill="#2B547E"/>
+    <text x="10" y="18" class="t-tbl">question_votes / answer_votes / reputation_logs</text>
+    <text x="10" y="44" class="t-col">question_votes: UK(question_id, user_id), value</text>
+    <text x="10" y="61" class="t-col">answer_votes:   UK(answer_id, user_id), value</text>
+    <text x="10" y="78" class="t-col">reputation_logs: user_id, delta, reason, ref_id</text>
+    <text x="10" y="95" class="t-col">notifications: recipient_id, type, link, is_read</text>
+  </g>
+
+  <!-- Zone C Tables -->
+  <!-- moderation_cases -->
+  <g transform="translate(774, 106)">
+    <rect width="310" height="108" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+    <rect width="310" height="28" rx="6" fill="#1B365D"/>
+    <rect y="20" width="310" height="8" fill="#1B365D"/>
+    <text x="10" y="19" class="t-tbl">moderation_cases（治理工单，19列）</text>
+    <text x="10" y="46" class="t-pk">PK  id</text>
+    <text x="10" y="63" class="t-col">    target_type, target_id, risk_level</text>
+    <text x="10" y="80" class="t-col">    source, reason, snapshot, status</text>
+    <text x="10" y="97" class="t-fk">FK  resolved_by -&gt; users.id | 关联 appeals</text>
+  </g>
+
+  <!-- governance_approval_requests -->
+  <g transform="translate(774, 244)">
+    <rect width="310" height="118" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+    <rect width="310" height="28" rx="6" fill="#1B365D"/>
+    <rect y="20" width="310" height="8" fill="#1B365D"/>
+    <text x="10" y="19" class="t-tbl">governance_approval_requests（审批单）</text>
+    <text x="10" y="46" class="t-pk">PK  request_id</text>
+    <text x="10" y="63" class="t-fk">FK  case_id -&gt; moderation_cases.id</text>
+    <text x="10" y="80" class="t-fk">FK  agent_run_id -&gt; agent_runs.agent_run_id</text>
+    <text x="10" y="97" class="t-col">    frozen_call, args_hash, status (版本冻结)</text>
+    <text x="10" y="111" class="t-col">    approved_by, requester_id -&gt; users.id</text>
+  </g>
+
+  <!-- governance_execution_jobs -->
+  <g transform="translate(774, 392)">
+    <rect width="310" height="98" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <rect width="310" height="26" rx="6" fill="#2B547E"/>
+    <rect y="18" width="310" height="8" fill="#2B547E"/>
+    <text x="10" y="18" class="t-tbl">governance_execution_jobs（执行单）</text>
+    <text x="10" y="44" class="t-pk">PK  execution_id</text>
+    <text x="10" y="61" class="t-fk">FK  request_id -&gt; approval_requests</text>
+    <text x="10" y="78" class="t-col">    state, lease_hash, lease_epoch, result</text>
+    <text x="10" y="92" class="t-col">    保证审批通过后的处置仅精确执行一次</text>
+  </g>
+
+  <!-- agent_runs & agent_slot_leases -->
+  <g transform="translate(774, 518)">
+    <rect width="310" height="112" rx="6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+    <rect width="310" height="26" rx="6" fill="#2B547E"/>
+    <rect y="18" width="310" height="8" fill="#2B547E"/>
+    <text x="10" y="18" class="t-tbl">agent_runs / agent_slot_leases / mcp_logs</text>
+    <text x="10" y="44" class="t-col">agent_runs: agent_run_id, slot_kind, trace_id</text>
+    <text x="10" y="61" class="t-col">agent_slot_leases: PK(kind, slot_no),</text>
+    <text x="10" y="76" class="t-col">  fencing_token, retry_count (ADR-006)</text>
+    <text x="10" y="93" class="t-col">agent_slot_waiters: FIFO 全局排队表</text>
+    <text x="10" y="106" class="t-col">mcp_call_logs / tool_call_logs: 审计日志</text>
+  </g>
+
+  <!-- Connector arrows -->
+  <!-- users -> courses -->
+  <line x1="187" y1="254" x2="187" y2="284" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="194" y="274" class="t-rel">1:N 授课</text>
+
+  <!-- courses -> course_assistants -->
+  <line x1="187" y1="392" x2="187" y2="422" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="194" y="412" class="t-rel">1:N 助教授权</text>
+
+  <!-- users -> questions -->
+  <path d="M 338 158 L 388 158" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <text x="346" y="150" class="t-rel">1:N</text>
+
+  <!-- courses -> questions -->
+  <path d="M 338 320 L 364 320 L 364 195 L 388 195" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- questions <-> answers -->
+  <line x1="556" y1="228" x2="556" y2="254" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="564" y="246" class="t-rel">1:N 回答 / 采纳外键</text>
+
+  <!-- answers -> comments/tags -->
+  <line x1="556" y1="374" x2="556" y2="398" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- comments -> votes/rep -->
+  <line x1="556" y1="502" x2="556" y2="524" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- questions/answers -> moderation_cases (logical target_id) -->
+  <path d="M 722 158 L 772 158" stroke="#0369A1" stroke-width="1.5" stroke-dasharray="4,3" fill="none" marker-end="url(#arrow)"/>
+  <text x="728" y="149" class="t-rel">巡检目标</text>
+
+  <!-- moderation_cases -> approval_requests -->
+  <line x1="929" y1="214" x2="929" y2="242" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="936" y="233" class="t-rel">1:N 审批单</text>
+
+  <!-- approval_requests -> execution_jobs -->
+  <line x1="929" y1="362" x2="929" y2="390" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="936" y="381" class="t-rel">1:1 原子执行</text>
+
+  <!-- execution_jobs -> agent_runs -->
+  <line x1="929" y1="490" x2="929" y2="516" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="936" y="507" class="t-rel">归属运行链</text>
+</svg>

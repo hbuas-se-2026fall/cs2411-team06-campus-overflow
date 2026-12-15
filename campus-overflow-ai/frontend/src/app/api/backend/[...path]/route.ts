@@ -10,6 +10,9 @@ const BACKEND_ORIGIN = process.env.BACKEND_ORIGIN ?? "http://localhost:8000";
 // 上游超时放宽：普通接口 60s、导出接口 300s；扩容由多 worker/多线程承担（ADR-012）
 const FETCH_TIMEOUT_MS = Number(process.env.BACKEND_FETCH_TIMEOUT_MS ?? 60_000);
 const EXPORT_TIMEOUT_MS = Number(process.env.BACKEND_EXPORT_TIMEOUT_MS ?? 300_000);
+// SSE 会长时间挂着连接：若沿用 60s 超时，AbortSignal 会在生成中途掐断正文流，
+// 前端表现为进度停在最后一帧；比后端 300s 采样上限略长即可。
+const STREAM_TIMEOUT_MS = Number(process.env.BACKEND_STREAM_TIMEOUT_MS ?? 330_000);
 
 // 登录态用 HttpOnly Cookie 保存，前端组件不读取 token（见 前端服务需求文档 §3.3）
 // Cookie 名按端口区分：Cookie 不按端口隔离，否则三端并行登录互相覆盖
@@ -17,6 +20,7 @@ const TOKEN_MAX_AGE = 60 * 60 * 24; // 24h，与后端 jwt_expire_minutes 对齐
 
 /** 导出类接口允许更长的上游耗时。 */
 function fetchTimeout(route: string): number {
+  if (route.endsWith("/ai-answer/stream")) return STREAM_TIMEOUT_MS;
   return route.endsWith("/export") ? EXPORT_TIMEOUT_MS : FETCH_TIMEOUT_MS;
 }
 
@@ -180,7 +184,9 @@ async function proxy(
   // 上游 2xx 非 JSON/非文件：视为契约异常，避免把纯文本错误页当成功响应
   const isJson = upstreamType.toLowerCase().includes("json");
   const isFile = Boolean(disposition) || route.endsWith("/export");
-  if (resp.ok && !isJson && !isFile) {
+  // SSE（AI 回答进度流）是合法契约：content-type 为 text/event-stream，不能按「非 JSON 即异常」拦
+  const isStream = upstreamType.toLowerCase().includes("text/event-stream");
+  if (resp.ok && !isJson && !isFile && !isStream) {
     await resp.body?.cancel();
     console.error(JSON.stringify({
       event: "bff_upstream_error",
@@ -193,12 +199,25 @@ async function proxy(
     return gatewayError(502, traceId);
   }
 
-  // 按字节透传：文件导出（如带 BOM 的 CSV）不会被文本解码破坏
-  const bytes = await resp.arrayBuffer();
   const responseHeaders = new Headers({
     "content-type": upstreamType || "application/json",
   });
   if (disposition) responseHeaders.set("content-disposition", disposition);
+
+  // SSE（AI 回答进度流）不能缓冲：arrayBuffer 会等到上游关闭才开始吐字节，
+  // 前端就永远看不到中间事件；这里直接把上游可读流原样透传。
+  if (isStream) {
+    if (malformed) {
+      responseHeaders.append("set-cookie", clearCookie(tokenCookieName(request.url)));
+    }
+    // 上游已声明不缓存/不缓冲；经 nginx 等反向代理时丢掉这两个头会被攒帧，逐帧透传失效
+    responseHeaders.set("cache-control", "no-store");
+    responseHeaders.set("x-accel-buffering", "no");
+    return new Response(resp.body, { status: resp.status, headers: responseHeaders });
+  }
+
+  // 按字节透传：文件导出（如带 BOM 的 CSV）不会被文本解码破坏
+  const bytes = await resp.arrayBuffer();
 
   // 损坏的 Cookie：清掉它，并按未登录继续返回后端结果
   if (malformed) {

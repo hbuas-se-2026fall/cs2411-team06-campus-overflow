@@ -43,6 +43,20 @@ def _public(item: GovernanceApprovalRecord) -> GovernanceApprovalOut:
     return GovernanceApprovalOut.model_validate(item.model_dump())
 
 
+def _reject_if_already_executed(item: GovernanceApprovalRecord) -> None:
+    """审批状态还停在 pending/approved，但执行任务已 completed——不一致，不能当成功返回。
+
+    正常收尾时 finish_governance_execution 会同时把 job.state 置 completed、
+    approval.status 置 executed。两者对不上只剩一种可能：有人直接改了库，
+    或者执行链路中途崩了。此时 claim 会把 completed 且无回执的任务当"中断恢复"重跑，
+    再批准一次就可能对同一目标二次处置，所以必须硬报错，让人去核对。
+    """
+    if item.execution_state == "completed" and item.status != "executed":
+        raise domain.CaseTargetNotReadyError(
+            "执行任务已完成但审批状态未同步，请联系运维核查后再操作"
+        )
+
+
 def _current(db: Session, call: FrozenGovernanceCall) -> None:
     current = service_approvals.get_target_state(
         db,
@@ -196,7 +210,15 @@ def decide_request(
     if item.args_hash != decision.args_hash or item.args_hash != _hash(item.frozen_call):
         raise domain.CaseTargetNotReadyError("批准参数与冻结清单不一致")
     if item.status == "approved" and approve or item.status == "rejected" and not approve:
+        # 幂等返回：同向重复决策不再入队（仓储层对执行任务做了唯一键 + 存在性判断，
+        # 这里直接返回既避免重复入队，也避免并发下撞唯一键冒成 500）。
+        # 但如果执行任务已经是 completed，说明动作早已落库、审批状态却没跟上（数据不一致），
+        # 这时假装成功会让调用方误以为"刚批准完"，必须报出来而不是静默返回。
+        _reject_if_already_executed(item)
         return _public(item)
+    if item.status == "executed":
+        # 已执行完成的申请不能再被"批准"一次：冻结动作已经落库，重复执行会二次处置同一目标
+        raise domain.CaseTargetNotReadyError("申请已执行完成，不能重复批准")
     if item.status != "pending":
         raise domain.CaseTargetNotReadyError("申请已不处于待审状态")
     if item.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC):
@@ -242,6 +264,14 @@ def decide_request(
             )
         db.commit()
         return _public(result)
+    except IntegrityError as error:
+        # 兜底：并发双批准时唯一键仍可能撞上（两个事务都通过了存在性判断）。
+        # 这是"已经批准过"的幂等语义，不该冒成 500——回滚后回读当前状态返回。
+        db.rollback()
+        latest = repository.get_governance_approval(db, request_id)
+        if latest is not None and latest.status != "pending":
+            return _public(latest)
+        raise domain.CaseTargetNotReadyError("申请状态已变化，请刷新后重试") from error
     except Exception:
         db.rollback()
         raise

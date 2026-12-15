@@ -84,10 +84,16 @@ htmlcov/
 /docs/*
 !/docs/decisions/
 !/docs/decisions/**
+!/docs/design/
+!/docs/design/**
+!/docs/defense/
+!/docs/defense/**
 !/docs/审查记录/
 !/docs/审查记录/**
 !/docs/答辩/
 !/docs/答辩/**
+# 课程规范要求：备用演示录屏体积较大，仅上传教学平台，不提交进 Git 仓库
+/docs/defense/**/*.mp4
 /my_engineer_docs/
 /.workbuddy/
 /_archive/

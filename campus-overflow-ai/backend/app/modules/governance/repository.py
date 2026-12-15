@@ -121,7 +121,14 @@ def decide_governance_approval(
     row.status, row.review_note = status, note
     if status == "approved":
         row.approved_by, row.approved_at = reviewer_id, datetime.now(UTC).replace(tzinfo=None)
-        db.add(GovernanceExecutionJob(execution_id=str(uuid4()), request_id=request_id))
+        # 一次性语义：同一 request_id 只允许入队一个执行任务。
+        # 并发/重放时 uq_governance_execution_jobs_request_id 会拦住重复插入，
+        # 这里是幂等而不是冲突——已有任务就复用，不能让 IntegrityError 冒成 500。
+        exists = db.query(GovernanceExecutionJob.execution_id).filter_by(
+            request_id=request_id,
+        ).first()
+        if exists is None:
+            db.add(GovernanceExecutionJob(execution_id=str(uuid4()), request_id=request_id))
     elif status == "expired":
         case = db.get(ModerationCase, row.case_id, with_for_update=True)
         if case.status == "pending":

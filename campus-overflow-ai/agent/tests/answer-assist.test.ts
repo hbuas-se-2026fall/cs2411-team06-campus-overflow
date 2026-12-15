@@ -152,6 +152,49 @@ describe("answer_assist（需求 5.7）", () => {
     ).rejects.toThrow("backend down");
   });
 
+  it("附带检索（searchCourses）参数写错时不影响整轮回答：按已有证据继续作答", async () => {
+    // 真机复现：deepseek 把 courseId 填进 searchCourses.keyword，此前会让整轮 500。
+    // 现在 searchCourses 只补充课程上下文，它降级不应连累 searchQuestions 的证据。
+    const { client } = buildClientMock([{ id: 11, title: "红黑树旋转条件", courseId: 1 }]);
+    const model = modelWithText(JSON.stringify({
+      steps: [
+        { stepId: "s1", objective: "检索站内历史问题", toolName: "searchQuestions",
+          args: { keyword: "$input.questionTitle", courseId: "$input.courseId", limit: 5 } },
+        { stepId: "s2", objective: "补充课程上下文", toolName: "searchCourses",
+          args: { keyword: 1, limit: 3 } },
+      ],
+    }), JSON.stringify({
+      answerMarkdown: "只有当变色无法消除红红相连时才需要旋转。",
+      citedQuestionIds: [11],
+      citedKnowledgeChunks: [],
+    }));
+    const context = buildContext(model, client);
+    registerKnowledgeStub(context, []);
+    const result = (await dispatchTask(
+      "answer_assist", { questionTitle: "红黑树插入后为什么一定要旋转", questionBody: "正文", courseId: 1 }, context,
+    )) as { answerMarkdown: string; sources: unknown[]; hasInSiteEvidence: boolean };
+    expect(result.hasInSiteEvidence).toBe(true);
+    expect(result.sources.length).toBeGreaterThan(0);
+    expect(result.answerMarkdown.length).toBeGreaterThan(0);
+  });
+
+  it("取证必需工具 searchQuestions 失败仍然整轮报错，不被附带工具降级带过", async () => {
+    const { client } = buildClientMock([], true);
+    const model = modelWithText(JSON.stringify({
+      steps: [
+        { stepId: "s1", objective: "检索站内历史问题", toolName: "searchQuestions",
+          args: { keyword: "$input.questionTitle", courseId: "$input.courseId", limit: 5 } },
+        { stepId: "s2", objective: "补充课程上下文", toolName: "searchCourses",
+          args: { keyword: 1, limit: 3 } },
+      ],
+    }));
+    const context = buildContext(model, client);
+    registerKnowledgeStub(context, []);
+    await expect(
+      dispatchTask("answer_assist", { questionTitle: "题目", questionBody: "正文", courseId: 1 }, context),
+    ).rejects.toThrow("backend down");
+  });
+
   it("无客户端：以依据不足模式返回，不空转模型", async () => {
     const model = modelWithText(ANSWER_PLAN);
     const result = (await dispatchTask(

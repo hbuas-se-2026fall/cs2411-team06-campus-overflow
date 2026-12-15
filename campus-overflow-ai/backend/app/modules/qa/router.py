@@ -1,12 +1,17 @@
 # qa 路由层：入参出参校验、权限依赖注入、调 service、返回统一响应
 # 分层基线 D-2/D-9：本层不 import models、不触碰 ORM；当前用户一律 UserPrincipal。
 # 评论接口随 T-06、标签接口随 T-07 落地；回答/评论 POST 编排端点随 T-10 迁入 interaction。
+import asyncio
+import json
+import time
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.core.permissions import get_current_user
 from app.core.response import ok
-from app.db.session import get_db
+from app.db.session import SessionLocal, get_db
 from app.modules.qa import ai_answer, domain, service
 from app.modules.qa.schemas import (
     AnswerUpdateRequest,
@@ -93,6 +98,49 @@ def get_ai_answer(
             request.headers.get("authorization", ""),
         )
     return ok(view)
+
+
+def _sse(payload: dict) -> str:
+    """SSE 帧：单行 data，JSON 不转义中文，便于前端直接 JSON.parse。"""
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+async def _answer_progress_events(question_id: int):
+    """进度流主体：每 1.5s 推一次状态与阶段，生成结束即收尾。
+
+    只读生成状态：不触发、不改变生成；前端收到 ready/failed 后重取卡片拿最终正文。
+    每次采样单独开会话，避免长连接把连接池占住。
+    """
+    started = time.monotonic()
+    while True:
+        db = SessionLocal()
+        try:
+            view, _ = service.get_ai_answer_view(db, question_id)
+            status = str(view.get("status") or "generating")
+            stage = ai_answer.describe_progress(db, question_id, status)
+        finally:
+            db.close()
+        elapsed = int(time.monotonic() - started)
+        yield _sse({"status": status, "stage": stage, "elapsed_s": elapsed})
+        if status != "generating" or elapsed >= 300:
+            return
+        await asyncio.sleep(1.5)
+
+
+@qa_router.get("/{question_id}/ai-answer/stream")
+def stream_ai_answer_progress(
+    question_id: int,
+    current_user=Depends(get_current_user),
+) -> StreamingResponse:
+    """AI 回答进度流（SSE）：把生成阶段实时推给前端，等待期不再白屏。
+
+    只服务「生成中」的观感；正文仍以后端落库结果为准，`GET /ai-answer` 拿最终值。
+    """
+    return StreamingResponse(
+        _answer_progress_events(question_id),
+        media_type="text/event-stream",
+        headers={"cache-control": "no-store", "x-accel-buffering": "no"},
+    )
 
 
 @qa_router.post("/{question_id}/ai-answer/retry")
