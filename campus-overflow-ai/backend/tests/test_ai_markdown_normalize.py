@@ -54,3 +54,18 @@ def test_multi_line_answer_not_reflowed() -> None:
     """已按行排版的答案不能被打散：正常列表与代码块的原样保留。"""
     source = "## 标题\n\n1. 第一条\n2. 第二条\n\n```\na  b\n```"
     assert normalize_ai_markdown(source) == source
+
+
+def test_overlong_line_is_wrapped_at_punctuation() -> None:
+    """单行超过阈值时在标点处换行，折叠预览才读得出层次。"""
+    source = (
+        "**结论要点**：固定取首元素作基准的快速排序在有序或近乎有序输入上，"
+        "每次划分只能把区间缩小一个元素，递归深度退化到 O(n)，整体代价退化为 O(n²)；"
+        "工程实现上通常确实会用内省排序兜底，同时配合三数取中、三路划分等手段。"
+    )
+    result = normalize_ai_markdown(source)
+    lines = result.split("\n")
+    assert len(lines) > 1, "超长单行没有被切开"
+    assert all(len(line) <= 90 for line in lines), f"仍有超长行：{[len(x) for x in lines]}"
+    # 不能丢内容：切开后重新拼回去应与清洗后的原文一致
+    assert "".join(lines) == source
