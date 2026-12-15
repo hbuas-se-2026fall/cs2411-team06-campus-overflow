@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
 
-import { generatePlan, normalizePlanWire } from "../src/loop/plan-generator";
+import { generatePlan, normalizePlanWire, snapWireToolNames } from "../src/loop/plan-generator";
 import { createRepairBudget } from "../src/loop/repair-budget";
 import { createToolRegistry } from "../src/tools/registry";
 import { PlanListSchema } from "../src/types/plan";
@@ -121,5 +121,36 @@ describe("计划字段别名归一", () => {
     expect(() => PlanListSchema.parse(normalizePlanWire({
       steps: [{ objective: "检索", tool_name: "searchQuestions" }],
     }))).toThrow();
+  });
+});
+
+describe("schema 之前的工具名吸附", () => {
+  it("超长描述型工具名先吸附，不再被 zod 长度上限判死", () => {
+    const registry = registryWithSearch();
+    // 线上实测：deepseek 把工具名写成一句话，超过 toolName 的 120 字符上限，
+    // 原流程在 PlanListSchema 就炸（plan zod steps.0.toolName:too_big），轮不到白名单校验。
+    const verbose = `searchQuestions ${"检索站内问题并返回相关标题与摘要，".repeat(8)}`;
+    expect(verbose.length).toBeGreaterThan(120);
+
+    const wire = snapWireToolNames(
+      normalizePlanWire({
+        steps: [{ stepId: "s1", objective: "检索站内问题", toolName: verbose, args: { keyword: "红黑树" } }],
+      }),
+      registry,
+    );
+    expect(PlanListSchema.parse(wire).steps[0]).toMatchObject({
+      stepId: "s1", toolName: "searchQuestions",
+    });
+  });
+
+  it("吸附不到唯一工具时原样保留，交给白名单给出精确错误", () => {
+    const registry = registryWithSearch();
+    const wire = snapWireToolNames(
+      normalizePlanWire({
+        steps: [{ stepId: "s1", objective: "撰写答案", toolName: "draftAnswer", args: {} }],
+      }),
+      registry,
+    );
+    expect(PlanListSchema.parse(wire).steps[0].toolName).toBe("draftAnswer");
   });
 });

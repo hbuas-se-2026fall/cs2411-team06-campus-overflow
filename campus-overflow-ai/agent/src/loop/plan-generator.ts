@@ -4,7 +4,13 @@ import type { LanguageModel } from "ai";
 import { z } from "zod";
 
 import { MAX_PLAN_STEPS, PlanListSchema, type PlanList } from "../types/plan.js";
-import { PlanValidationError, validatePlan, type PlanValidationOptions } from "./plan-executor.js";
+import {
+  PlanValidationError,
+  snapToolName,
+  validatePlan,
+  type PlanValidationOptions,
+} from "./plan-executor.js";
+import type { ToolRegistry } from "../tools/registry.js";
 import { describeStructuredFailure, generateStructured, SelfCheckError } from "./self-check.js";
 import type { RepairBudget } from "./repair-budget.js";
 
@@ -65,6 +71,26 @@ export const normalizePlanWire = (wire: LooseWire): unknown => ({
   })),
 });
 
+/**
+ * schema 之前的工具名吸附：模型常把工具名写成一整句描述（deepseek 偶发，超过 toolName 的
+ * 120 字符上限），此时 PlanListSchema 会先在 zod 层判自检失败，轮不到 validatePlan 里的
+ * snapToolName 兜底。这里在归一化阶段先吸附一次，命中唯一注册名就换掉，
+ * 命不中则原样保留，仍由 schema/白名单给出精确错误。
+ */
+export const snapWireToolNames = (wire: unknown, registry: ToolRegistry): unknown => {
+  if (typeof wire !== "object" || wire === null) return wire;
+  const steps = (wire as { steps?: unknown }).steps;
+  if (!Array.isArray(steps)) return wire;
+  return {
+    ...wire,
+    steps: steps.map((step) =>
+      typeof step === "object" && step !== null && typeof (step as { toolName?: unknown }).toolName === "string"
+        ? { ...step, toolName: snapToolName(registry, (step as { toolName: string }).toolName) }
+        : step,
+    ),
+  };
+};
+
 export interface GeneratePlanOptions extends PlanValidationOptions {
   repairBudget?: RepairBudget;
   signal?: AbortSignal;
@@ -87,7 +113,9 @@ export const generatePlan = async (options: GeneratePlanOptions): Promise<PlanLi
     });
     let plan: PlanList;
     try {
-      plan = PlanListSchema.parse(normalizePlanWire(wire));
+      plan = PlanListSchema.parse(
+        snapWireToolNames(normalizePlanWire(wire), options.registry),
+      );
     } catch (error) {
       // 归一后仍不合法时按自检失败处理，日志带字段路径，便于定位模型的字段名变体
       throw new SelfCheckError(`plan ${describeStructuredFailure(error)}`);
