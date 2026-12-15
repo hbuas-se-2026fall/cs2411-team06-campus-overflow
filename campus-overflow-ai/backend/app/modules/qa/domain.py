@@ -31,6 +31,23 @@ _CLEANER = bleach.Cleaner(tags=[], attributes={}, strip=True, strip_comments=Tru
 _BR_OPEN = re.compile(r"<br\s*/?\s*>", re.IGNORECASE)
 _BR_CLOSE = re.compile(r"</br\s*>", re.IGNORECASE)
 
+# 模型有时把整篇答案写成一行：标题、编号条目之间没有换行，Markdown 渲染出来
+# 是一大块文字，折叠预览里尤其读不出层次。下面两个模式把这些结构标记前的
+# 空白（或无空白）切开，补回换行。
+# 只在「行内」位置补：已在行首的不再重复插入空行。
+_HEADING_INLINE = re.compile(r"[ \t]*(#{1,6})\s+")
+_ORDERED_INLINE = re.compile(r"[ \t]+(?=\d{1,2}\.\s)")
+
+
+def _restore_line_structure(text: str) -> str:
+    """单行答案补回段落结构：标题独占一行、编号条目各占一行。"""
+    if "\n" in text:
+        # 已有换行说明模型按规矩排版了，不再二次加工，避免把正常的等宽对齐打散
+        return text
+    text = _HEADING_INLINE.sub(lambda m: f"\n\n{m.group(1)} ", text)
+    text = _ORDERED_INLINE.sub("\n", text)
+    return text.lstrip("\n")
+
 
 def normalize_ai_markdown(text: str) -> str:
     """把模型产出的换行标签转成换行，再剥离其余 HTML（X-03）。
@@ -38,7 +55,7 @@ def normalize_ai_markdown(text: str) -> str:
     仅用于 AI 生成内容：用户提交的正文保持原有 strip 语义不变。
     """
     # </br> 先删：它与后面的 <br/> 是同一处换行，留着会多出一行
-    return _CLEANER.clean(_BR_OPEN.sub("\n", _BR_CLOSE.sub("", text)))
+    return _CLEANER.clean(_restore_line_structure(_BR_OPEN.sub("\n", _BR_CLOSE.sub("", text))))
 
 
 # ---------- 领域异常（http_status 由 core/errors.py 统一映射） ----------

@@ -37,3 +37,20 @@ def test_plain_markdown_untouched() -> None:
     """本来就合规的 Markdown 不应被改动。"""
     source = "## 小标题\n\n- 条目一\n- 条目二\n\n**加粗** 与 `代码`"
     assert normalize_ai_markdown(source) == source
+
+
+def test_single_line_answer_gets_structure_back() -> None:
+    """模型把整篇写成一行时，标题与编号条目要各自成行，否则渲染是一大块。"""
+    source = "## 结论要点（草稿） 1. **随机访问**优先顺序表。 2. **频繁插入**选链表。"
+    result = normalize_ai_markdown(source)
+    lines = result.split("\n")
+    assert len(lines) == 3, f"应拆成标题 + 两个条目，实际 {lines!r}"
+    assert lines[0].startswith("## 结论要点")
+    assert lines[1].startswith("1. **随机访问**")
+    assert lines[2].startswith("2. **频繁插入**")
+
+
+def test_multi_line_answer_not_reflowed() -> None:
+    """已按行排版的答案不能被打散：正常列表与代码块的原样保留。"""
+    source = "## 标题\n\n1. 第一条\n2. 第二条\n\n```\na  b\n```"
+    assert normalize_ai_markdown(source) == source
