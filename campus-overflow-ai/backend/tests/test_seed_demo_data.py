@@ -24,10 +24,17 @@ def test_assistants_are_students() -> None:
     assert {code for _, code in ASSISTANTS} <= {spec.code for spec in COURSES}
 
 
-def test_question_bank_has_fifty_questions_on_four_core_courses() -> None:
+def test_question_bank_covers_every_course() -> None:
+    """题库须覆盖全部 8 门课：只播种 4 门核心课会让其余课程首页空荡荡。
+
+    数量约束用下限而非等值——后续按课程补题不应该逼着改测试，
+    但覆盖度一旦缺课必须立刻失败。
+    """
     total = sum(len(items) for items in QUESTION_BANK.values())
-    assert total == 50, f"问题总数应为 50，实际 {total}"
-    assert set(QUESTION_BANK) == {"CS101", "CS102", "CS103", "CS104"}
+    assert total >= 50, f"问题总数至少 50，实际 {total}"
+    assert set(QUESTION_BANK) == {spec.code for spec in COURSES}, "题库与课程表不一致"
+    for code, items in QUESTION_BANK.items():
+        assert len(items) >= 10, f"{code} 题量不足 10，实际 {len(items)}"
     titles = [title for items in QUESTION_BANK.values() for title, _ in items]
     assert len(set(titles)) == len(titles), "标题重复会让幂等去重误跳过"
     for items in QUESTION_BANK.values():

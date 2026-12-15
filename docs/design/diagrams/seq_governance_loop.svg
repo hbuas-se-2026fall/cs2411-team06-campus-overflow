@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 580" width="1080" height="580">
+  <defs>
+    <style>
+      .t-title { font-family: "Microsoft YaHei", sans-serif; font-size: 17px; font-weight: 700; fill: #1B365D; }
+      .t-sub { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .t-actor { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; font-weight: 700; fill: #FFFFFF; }
+      .t-msg { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #1E293B; }
+      .t-note { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #1B365D; font-weight: 600; }
+    </style>
+    <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arr2-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1080" height="580" fill="#FFFFFF" rx="8"/>
+  <text x="24" y="30" class="t-title">AI 治理五轮闭环与高风险人工审批时序图</text>
+  <text x="24" y="48" class="t-sub">安全红线：Agent 不直连数据库；高风险动作只建冻结目标版本的待确认工单，人工批准后由后端复核权限与版本原子执行</text>
+
+  <!-- Actors (centers: 105, 315, 535, 765, 975) -->
+  <g transform="translate(0, 66)">
+    <rect x="25" y="0" width="160" height="42" rx="6" fill="#1B365D"/>
+    <text x="105" y="25" text-anchor="middle" class="t-actor">管理员（管理端 :3020）</text>
+
+    <rect x="225" y="0" width="180" height="42" rx="6" fill="#2B547E"/>
+    <text x="315" y="25" text-anchor="middle" class="t-actor">Agent 编排池 / Workflow</text>
+
+    <rect x="445" y="0" width="180" height="42" rx="6" fill="#1B365D"/>
+    <text x="535" y="25" text-anchor="middle" class="t-actor">/internal/agent/* 通道</text>
+
+    <rect x="675" y="0" width="180" height="42" rx="6" fill="#1B365D"/>
+    <text x="765" y="25" text-anchor="middle" class="t-actor">/api/governance/* 审批</text>
+
+    <rect x="895" y="0" width="160" height="42" rx="6" fill="#334155"/>
+    <text x="975" y="25" text-anchor="middle" class="t-actor">MySQL（工单/审计）</text>
+  </g>
+
+  <!-- Lifelines -->
+  <line x1="105" y1="108" x2="105" y2="554" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="315" y1="108" x2="315" y2="554" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="535" y1="108" x2="535" y2="554" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="765" y1="108" x2="765" y2="554" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="975" y1="108" x2="975" y2="554" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5,5"/>
+
+  <!-- Loop Frame -->
+  <rect x="200" y="122" width="845" height="420" rx="6" fill="#EEF2F7" fill-opacity="0.45" stroke="#1B365D" stroke-dasharray="5,4"/>
+  <text x="212" y="140" class="t-note">Loop：受控治理闭环（单任务最多 5 轮：观察 → 计划/建单 → 审批执行 → 再观察评估）</text>
+
+  <!-- Step 1 -->
+  <line x1="105" y1="168" x2="313" y2="168" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <text x="114" y="161" class="t-msg">1. 发起巡检或治理任务（trace_id）</text>
+
+  <!-- Step 2 -->
+  <line x1="315" y1="204" x2="533" y2="204" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <text x="325" y="197" class="t-msg">2. 申请跨实例槽位租约（fencing_token）</text>
+
+  <!-- Step 3 -->
+  <line x1="315" y1="242" x2="533" y2="242" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <text x="325" y="235" class="t-msg">3. 只读拉取目标快照与 target_version</text>
+
+  <!-- Step 4 -->
+  <line x1="315" y1="282" x2="973" y2="282" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <text x="325" y="275" class="t-msg">4. 建待确认工单：写入 frozen_call + args_hash + target_version（挂起等待人工）</text>
+
+  <!-- Step 5 -->
+  <line x1="105" y1="336" x2="763" y2="336" stroke="#1B365D" stroke-width="1.8" marker-end="url(#arr2)"/>
+  <text x="114" y="329" class="t-msg">5. 管理员核验工单快照后点击“批准” POST /api/governance/approval-requests/{id}/approve</text>
+
+  <!-- Step 6 -->
+  <line x1="765" y1="378" x2="973" y2="378" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <text x="774" y="371" class="t-msg">6. 复核权限 + 校验目标版本未漂移</text>
+
+  <!-- Step 7 -->
+  <line x1="765" y1="418" x2="973" y2="418" stroke="#1B365D" stroke-width="1.6" marker-end="url(#arr2)"/>
+  <text x="774" y="411" class="t-msg">7. 原子执行处置 + 写 execution_jobs 审计</text>
+
+  <!-- Step 8 -->
+  <line x1="765" y1="458" x2="317" y2="458" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr2-ret)"/>
+  <text x="380" y="451" class="t-msg">8. 唤醒 Workflow 回传执行回执（若目标版本变化则拒执行并触发重规划）</text>
+
+  <!-- Step 9 -->
+  <line x1="315" y1="504" x2="107" y2="504" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr2-ret)"/>
+  <text x="114" y="497" class="t-msg">9. 再观察评估：达标结束 / 下一轮 / 超限转人工</text>
+</svg>

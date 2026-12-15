@@ -18,6 +18,10 @@ import type { TaskHandler } from "./router.js";
 const NO_EVIDENCE_NOTE = "检索不到可用的站内来源，依据不足，无法生成可靠参考答案。";
 const WITH_EVIDENCE_NOTE = "参考答案由 AI 依据站内历史问题与课程资料生成，请自行核实、修改后再发布。";
 
+/** 取证必需的工具：这些步骤失败说明检索链路本身有问题，必须明确报错；
+ * 其余计划内工具（如 searchCourses）只补充上下文，失败可跳过、按已有证据继续作答。 */
+const REQUIRED_EVIDENCE_TOOLS = new Set(["searchQuestions", "searchKnowledge"]);
+
 interface KnowledgeHit {
   chunk_id: string;
   title?: string;
@@ -68,10 +72,15 @@ export const answerAssistHandler: TaskHandler<AnswerAssistInput> = {
     let knowledge: KnowledgeHit[] = [];
     if (client && toolRegistry) {
       const { plan, execution } = await runPlannedTools("answer_assist", input, context);
-      // 检索执行失败保持任务失败语义（明确失败，不用「依据不足」掩盖故障）
-      if (execution.failures.size > 0) {
-        throw execution.failures.values().next().value;
-      }
+      // 检索执行失败保持任务失败语义（明确失败，不用「依据不足」掩盖故障），但只管「取证必需」的工具：
+      // answer_assist 的取证必需项是 searchQuestions；searchCourses 只是补充课程上下文，
+      // 它参数写错/查不到不该让整轮回答判死（此前模型把 courseId 填进 keyword 就会整轮 500）。
+      const requiredFailure = [...execution.failures.entries()]
+        .find(([stepId]) => {
+          const step = plan.steps.find((item) => item.stepId === stepId);
+          return step !== undefined && REQUIRED_EVIDENCE_TOOLS.has(step.toolName);
+        });
+      if (requiredFailure) throw requiredFailure[1];
       ({ questions, knowledge } = collectEvidence(plan.steps, execution.stepResults));
     }
     // 无客户端或无命中：直接说明依据不足，不生成无来源的答案（需求 5.7）

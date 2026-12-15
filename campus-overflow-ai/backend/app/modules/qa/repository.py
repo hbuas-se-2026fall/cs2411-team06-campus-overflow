@@ -3,7 +3,7 @@
 # 事务约定 D-8：本层只 flush 不 commit，事务边界（commit）在 service 用例层。
 from datetime import datetime
 
-from sqlalchemy import and_, desc, func, literal, or_, select, union_all
+from sqlalchemy import and_, desc, func, literal, or_, select, text, union_all
 from sqlalchemy.orm import Session, aliased
 
 from app.modules.qa import domain
@@ -322,6 +322,24 @@ def get_ai_answer_by_question(db: Session, question_id: int) -> AnswerResponse |
         .first()
     )
     return AnswerResponse.model_validate(answer) if answer else None
+
+
+def list_answer_run_events(db: Session, trace_id: str) -> list[tuple[str, str | None]]:
+    """按 trace 取最近一次 answer_assist 运行的步骤事件，供进度流使用（只读投影）。
+
+    这里直接用 SQL 而不是引治理层仓储：qa 不得依赖 governance 的模型与仓储，
+    而进度流只关心 (event_type, tool_name) 两列，用一次只读查询换取分层干净。
+    """
+    rows = db.execute(
+        text(
+            "select e.event_type, e.tool_name from agent_runs r "
+            "join agent_run_events e on e.agent_run_id = r.agent_run_id "
+            "where r.trace_id = :trace and r.task_type = 'answer_assist' "
+            "order by e.sequence_no"
+        ),
+        {"trace": trace_id},
+    ).all()
+    return [(str(row[0]), None if row[1] is None else str(row[1])) for row in rows]
 
 
 def update_ai_answer_result(

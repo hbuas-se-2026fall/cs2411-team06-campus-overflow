@@ -31,8 +31,10 @@ const cleanIdentifier = (max: number) => z.preprocess(
 
 export const PlanStepSchema = z.object({
   stepId: cleanIdentifier(8).pipe(z.string().regex(PLAN_STEP_ID_PATTERN, "步骤 ID 必须形如 s1、s2")),
-  objective: z.string().min(1).max(200),
-  toolName: cleanIdentifier(50),
+  // 上限放宽而非收紧：部分模型（deepseek 等）会把工具名写成一句描述，
+  // 卡在 schema 上会直接判自检失败；放宽后交给白名单校验，可按「未知工具」返工。
+  objective: z.string().min(1).max(300),
+  toolName: cleanIdentifier(120),
   args: z.record(z.string(), z.unknown()).default({}),
 });
 export type PlanStep = z.infer<typeof PlanStepSchema>;

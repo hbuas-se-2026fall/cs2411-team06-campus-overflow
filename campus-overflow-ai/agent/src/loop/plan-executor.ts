@@ -127,6 +127,24 @@ const requireExecutableTool = (registry: ToolRegistry, name: string) => {
   return tool;
 };
 
+/**
+ * 工具名吸附：部分模型（deepseek 常见）把工具名写成一句描述，例如
+ * 「searchKnowledge 检索课程教材中的知识点」。此时若注册表里恰好一个工具名
+ * 是该描述的子串，就吸附过去，避免为一次命名风格差异白白消耗返工预算；
+ * 命中多个时不做猜测，仍按未知工具返工。
+ */
+export const snapToolName = (registry: ToolRegistry, raw: string): string => {
+  const name = sanitizeIdentifier(raw);
+  if (registry.getTool(name)) return name;
+  const compact = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!compact) return name;
+  const matched = registry
+    .listTools()
+    .map((tool) => tool.name)
+    .filter((candidate) => compact.includes(candidate.toLowerCase()));
+  return matched.length === 1 ? matched[0] : name;
+};
+
 /** 计划静态校验：步骤数、ID 唯一、工具在白名单且低风险可执行、必需工具、引用语法、拒绝身份字段 */
 export const validatePlan = (plan: PlanList, options: PlanValidationOptions): void => {
   if (plan.steps.length > MAX_PLAN_STEPS) {
@@ -137,7 +155,7 @@ export const validatePlan = (plan: PlanList, options: PlanValidationOptions): vo
   for (const step of plan.steps) {
     // 防御性净化：计划也可能来自反序列化/返工通道，绕过 schema 的标识符净化时仍然能命中白名单。
     step.stepId = sanitizeIdentifier(step.stepId);
-    step.toolName = sanitizeIdentifier(step.toolName);
+    step.toolName = snapToolName(options.registry, step.toolName);
     if (seenStepIds.has(step.stepId)) {
       throw new PlanValidationError(`步骤 ID 重复：${step.stepId}`);
     }
@@ -306,13 +324,25 @@ export const executePlan = async (
               ? error.message
               : String(error);
         const message = `步骤 ${step.stepId}（${step.toolName}）参数校验失败：${detail}`;
-        // 只有「漏写必填参数」在低风险只读工具上降级该步：模型少写一个字段不该让整轮问答 500，
-        // 失败会进 failures 并随回答提示回喂。其他违规（超范围、非法类型、多余字段）仍然硬失败。
-        // zod v4 的漏参 issue 不带 received 字段，改为比对 args 里是否真的没有这个键
-        const missingOnly = error instanceof z.ZodError && error.issues.length > 0
-          && error.issues.every((issue) => issue.code === "invalid_type"
-            && !Object.prototype.hasOwnProperty.call(args, String(issue.path[0])));
-        if (missingOnly && tool.riskLevel === "low") {
+        // 低风险只读工具：模型「漏写字段」或「类型写错」（如把课程号 7 填进 keyword）只降级该步，
+        // 不让整轮问答 500——检索类工具在本任务里是补充证据，少一条不该让回答判死。
+        // 以下违规仍然硬失败，不能被降级掩盖：
+        //   1) 数值越界（too_big/too_small）：说明模型试图扩大查询范围或突破预算，属越权意图；
+        //   2) 引用了不存在的对象 / 自定义 refine 失败：语义不合法，不是可修复的写法问题；
+        //   3) 高风险工具的任何参数问题；
+        //   4) 非 Zod 校验错误。
+        const MALFORMED_CODES = new Set([
+          "invalid_type", "invalid_string", "invalid_enum_value", "invalid_union",
+          "invalid_literal", "invalid_date", "unrecognized_keys", "invalid_key",
+        ]);
+        const fieldIssues = error instanceof z.ZodError
+          ? error.issues.filter((issue) => issue.path.length > 0)
+          : [];
+        const malformedOnly = error instanceof z.ZodError
+          && fieldIssues.length > 0
+          && fieldIssues.length === error.issues.length
+          && error.issues.every((issue) => MALFORMED_CODES.has(String(issue.code)));
+        if (malformedOnly && tool.riskLevel === "low") {
           failures.set(step.stepId, new PlanExecutionError(message));
           return false;
         }

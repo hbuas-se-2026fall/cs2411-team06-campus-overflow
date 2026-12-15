@@ -33,6 +33,19 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from app.core.config import settings  # noqa: E402  必须放在 sys.path 调整之后
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+# 内容与流程分离：题库补充、配对回答、评论与标签词表都在 seed_content 里维护
+from seed_content import (  # noqa: E402
+    ANSWER_BANK,
+    COMMENT_POOL,
+    MATERIAL_LIBRARY,
+    QUESTION_BANK_EXTRA,
+    TAG_POOL,
+)
+
 DEMO_EMAIL_DOMAIN = "co-demo.cn"
 DEMO_SEMESTER = "2026秋"
 SECRET_PASSWORD_FILE = Path("/root/co-keep/secrets/demo_password")
@@ -384,6 +397,12 @@ QUESTION_BANK: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
+# 补 4 门课的题库（SE201/EE201/EE202/NE201），原题库只覆盖 CS101~CS104
+QUESTION_BANK.update(QUESTION_BANK_EXTRA)
+
+# 教材文件目录：markdown 原稿随脚本一起走，服务器上无需另传
+MATERIAL_DIR = SCRIPT_DIR / "seed" / "materials"
+
 
 class ApiError(RuntimeError):
     """接口返回非期望状态码。"""
@@ -398,6 +417,8 @@ class ApiError(RuntimeError):
 # 这里固定不走代理；需要代理时用环境变量把目标主机加入 NO_PROXY。
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 MAX_ATTEMPTS = 4
+# 后端过载时会短时返回这些状态码（槽位忙、执行池排队、网关抖动），退避后重试即可
+RETRYABLE_STATUS = frozenset({502, 503, 504})
 # BFF 的登录态 Cookie 名按端口区分（co_token_3000 等），这里只按前缀识别
 TOKEN_COOKIE_HINT = "co_token"
 COOKIE_PREFIX = "ck:"
@@ -422,7 +443,11 @@ class Api:
         token: str | None = None,
         allow: tuple[int, ...] = (200,),
     ) -> dict:
-        """带退避重试的调用：连续提交上百个请求时，链路偶发掐连接不该中断整个播种。"""
+        """带退避重试的调用：链路掐连接与 502/503/504 都重试，不中断整个播种。
+
+        提问会触发后台 AI 回答，连着灌几十条时后端可能短时返回「服务繁忙」，
+        这类过载是瞬时的，退避后重试即可，不该让整批数据半途而废。
+        """
         last: Exception | None = None
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
@@ -432,6 +457,11 @@ class Api:
                 if attempt == MAX_ATTEMPTS:
                     break
                 time.sleep(0.5 * attempt)
+            except ApiError as error:
+                last = error
+                if error.status not in RETRYABLE_STATUS or attempt == MAX_ATTEMPTS:
+                    raise
+                time.sleep(3.0 * attempt)
         raise RuntimeError(
             f"请求失败（已重试 {MAX_ATTEMPTS} 次）：{method} "
             f"{self.base_url}{self.api_prefix}{path}：{last}"
@@ -516,6 +546,53 @@ class Api:
             if name.startswith(TOKEN_COOKIE_HINT) and "=" in pair:
                 return pair
         return None
+
+    def upload(
+        self,
+        path: str,
+        *,
+        file_path: Path,
+        token: str | None = None,
+        fields: dict[str, str] | None = None,
+        allow: tuple[int, ...] = (200,),
+    ) -> dict:
+        """multipart 上传（教材导入用）：手写表单体，保持零三方依赖。"""
+        boundary = f"----co-seed-{int(time.time() * 1000)}"
+        body = bytearray()
+        for name, value in (fields or {}).items():
+            body += f"--{boundary}\r\n".encode()
+            body += f'content-disposition: form-data; name="{name}"\r\n\r\n'.encode()
+            body += f"{value}\r\n".encode("utf-8")
+        body += f"--{boundary}\r\n".encode()
+        body += (
+            f'content-disposition: form-data; name="file"; filename="{file_path.name}"\r\n'
+            "content-type: text/markdown\r\n\r\n"
+        ).encode()
+        body += file_path.read_bytes()
+        body += f"\r\n--{boundary}--\r\n".encode()
+        headers = {"content-type": f"multipart/form-data; boundary={boundary}"}
+        if token:
+            if token.startswith(COOKIE_PREFIX):
+                headers["cookie"] = token[len(COOKIE_PREFIX):]
+            else:
+                headers["authorization"] = f"Bearer {token}"
+        if self.pace:
+            time.sleep(self.pace)
+        url = f"{self.base_url}{self.api_prefix}{path}"
+        request = urllib.request.Request(
+            url, data=bytes(body), method="POST", headers=headers
+        )
+        try:
+            with _OPENER.open(request, timeout=180) as response:
+                status = response.status
+                raw = response.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as error:
+            status = error.code
+            raw = error.read().decode("utf-8", "replace")
+        payload = json.loads(raw) if raw.strip() else {}
+        if status not in allow:
+            raise ApiError(status, payload)
+        return payload
 
 
 def username_set(engine: Engine | None) -> set[str] | None:
@@ -697,7 +774,9 @@ def ensure_questions(
     enrolled: dict[str, list[str]],
     password: str,
     dry_run: bool,
+    delay_ms: int = 0,
 ) -> int:
+    """按题库提问。delay_ms 用于拉开间隔：提问会触发后台 AI 回答，灌太快会挤爆执行池。"""
     if engine is not None:
         with engine.connect() as conn:
             existing = {
@@ -731,8 +810,320 @@ def ensure_questions(
                 token=token,
                 body={"title": title, "body": body, "course_id": course_id},
             )
+            if delay_ms > 0:
+                time.sleep(delay_ms / 1000)
     print(f"新增问题 {created} 条（题库共 {sum(len(v) for v in QUESTION_BANK.values())} 条）")
     return created
+
+
+# —— 内容类数据：教材、回答、评论、投票、标签（全部走 HTTP 接口写入）——
+def course_teacher(code: str) -> str:
+    """课程编码 → 负责教师用户名（教材导入限负责教师与管理员）。"""
+    for spec in COURSES:
+        if spec.code == code:
+            return spec.teacher
+    raise KeyError(f"未定义的课程编码：{code}")
+
+
+def _rows(engine: Engine, sql: str) -> list[tuple]:
+    with engine.connect() as conn:
+        return [tuple(row) for row in conn.execute(text(sql)).all()]
+
+
+def _usernames(engine: Engine) -> dict[int, str]:
+    return {int(r[0]): str(r[1]) for r in _rows(engine, "select id, username from users")}
+
+
+def _course_members(engine: Engine) -> dict[int, list[int]]:
+    members: dict[int, list[int]] = {}
+    for course_id, user_id in _rows(
+        engine, "select course_id, user_id from course_members order by course_id, user_id"
+    ):
+        members.setdefault(int(course_id), []).append(int(user_id))
+    return members
+
+
+def _enrolled_from_db(engine: Engine, ids: dict[str, int]) -> dict[str, list[str]]:
+    """库里读「课程 → 成员用户名」，用于跳过成员播种时仍能挑到合法提问作者。"""
+    names = _usernames(engine)
+    members = _course_members(engine)
+    return {
+        code: [names[uid] for uid in members.get(course_id, []) if uid in names]
+        for code, course_id in ids.items()
+    }
+
+
+def _question_index(engine: Engine) -> dict[tuple[int, str], tuple[int, int]]:
+    """(课程 id, 标题) → (问题 id, 作者 id)；只取未软删的问题。"""
+    index: dict[tuple[int, str], tuple[int, int]] = {}
+    for qid, course_id, title, author_id in _rows(
+        engine,
+        "select id, course_id, title, author_id from questions where deleted_at is null",
+    ):
+        index[(int(course_id), str(title))] = (int(qid), int(author_id))
+    return index
+
+
+def ensure_materials(api: Api, ids: dict[str, int], password: str, dry_run: bool) -> int:
+    """导入课程教材与实验指导：按（课程, 文件名）去重，重复执行不会重复切分。"""
+    imported = 0
+    for code, course_id in ids.items():
+        specs = MATERIAL_LIBRARY.get(code)
+        if not specs:
+            continue
+        token = api.login(course_teacher(code), password)
+        payload = api.call("GET", f"/api/courses/{course_id}/materials", token=token)
+        known = {
+            str(item.get("filename") or "")
+            for item in (payload.get("data") or {}).get("items") or []
+        }
+        for filename, title in specs:
+            path = MATERIAL_DIR / filename
+            if not path.exists():
+                print(f"  跳过 {code}：缺少教材原稿 {filename}")
+                continue
+            if filename in known:
+                continue
+            imported += 1
+            if dry_run:
+                print(f"[dry-run] 导入教材 {code}：{filename}")
+                continue
+            result = api.upload(
+                f"/api/courses/{course_id}/materials",
+                file_path=path,
+                token=token,
+                fields={"title": title},
+            )
+            material = (result.get("data") or {}).get("material") or {}
+            print(f"  教材已导入 {code}：{filename}（{material.get('chunk_count')} 个切片）")
+    print(f"教材新增 {imported} 份")
+    return imported
+
+
+def ensure_answers(
+    api: Api, engine: Engine | None, ids: dict[str, int], password: str, dry_run: bool
+) -> int:
+    """按「标题配对」写回答：标题对不上只跳过，避免把答案挂到别的问题上。"""
+    if engine is None:
+        print("无库模式跳过回答：配对回答需按标题定位问题 id")
+        return 0
+    questions = _question_index(engine)
+    names = _usernames(engine)
+    members = _course_members(engine)
+    answered = {
+        (int(r[0]), str(r[1]))
+        for r in _rows(
+            engine,
+            "select q.course_id, q.title from answers a join questions q on q.id = a.question_id "
+            "where a.is_ai = 0 and a.deleted_at is null",
+        )
+    }
+    created = 0
+    for code, items in ANSWER_BANK.items():
+        course_id = ids.get(code)
+        if course_id is None:
+            continue
+        pool = [uid for uid in members.get(course_id, []) if uid in names]
+        for offset, (title, body) in enumerate(items):
+            key = (course_id, title)
+            row = questions.get(key)
+            if row is None:
+                print(f"  跳过回答：{code} 未找到问题「{title}」")
+                continue
+            if key in answered:
+                continue
+            question_id, asker_id = row
+            candidates = [uid for uid in pool if uid != asker_id]
+            if not candidates:
+                continue
+            author_id = candidates[offset % len(candidates)]
+            created += 1
+            answered.add(key)
+            if dry_run:
+                continue
+            token = api.login(names[author_id], password)
+            api.call(
+                "POST",
+                f"/api/questions/{question_id}/answers",
+                token=token,
+                body={"body": body},
+            )
+    print(f"新增回答 {created} 条")
+    return created
+
+
+def ensure_comments(
+    api: Api, engine: Engine | None, ids: dict[str, int], password: str, dry_run: bool
+) -> int:
+    """给人工回答补评论，并按三分之一比例补二级回复（演示评论线程）。"""
+    if engine is None:
+        print("无库模式跳过评论")
+        return 0
+    names = _usernames(engine)
+    members = _course_members(engine)
+    answers = _rows(
+        engine,
+        "select a.id, q.course_id, a.author_id from answers a "
+        "join questions q on q.id = a.question_id "
+        "where a.is_ai = 0 and a.deleted_at is null order by a.id",
+    )
+    commented = {
+        int(r[0])
+        for r in _rows(
+            engine,
+            "select distinct answer_id from comments where answer_id is not null "
+            "and deleted_at is null",
+        )
+    }
+    created = 0
+    for index, (answer_id, course_id, author_id) in enumerate(answers):
+        if int(answer_id) in commented:
+            continue
+        code = next((c for c, cid in ids.items() if cid == int(course_id)), "")
+        pool_texts = COMMENT_POOL.get(code)
+        if not pool_texts:
+            continue
+        voters = [uid for uid in members.get(int(course_id), []) if uid != int(author_id)]
+        if not voters:
+            continue
+        created += 1
+        if dry_run:
+            continue
+        text = pool_texts[index % len(pool_texts)]
+        token = api.login(names[voters[index % len(voters)]], password)
+        first = api.call(
+            "POST",
+            f"/api/answers/{answer_id}/comments",
+            token=token,
+            body={"body": text},
+        )
+        if index % 3 != 0:
+            continue
+        reply_author = voters[(index + 1) % len(voters)]
+        reply_token = api.login(names[reply_author], password)
+        api.call(
+            "POST",
+            f"/api/answers/{answer_id}/comments",
+            token=reply_token,
+            body={
+                "body": f"补充一句：{pool_texts[(index + 1) % len(pool_texts)]}",
+                "parent_id": int((first.get("data") or {}).get("id") or 0),
+            },
+            allow=(200, 400),
+        )
+        created += 1
+    print(f"新增评论 {created} 条")
+    return created
+
+
+def ensure_votes(
+    api: Api, engine: Engine | None, ids: dict[str, int], password: str, dry_run: bool
+) -> int:
+    """给问题与人工回答补赞成票：按（目标, 用户）去重，已有票的不再动。"""
+    if engine is None:
+        print("无库模式跳过投票")
+        return 0
+    names = _usernames(engine)
+    members = _course_members(engine)
+    voted_questions = {
+        (int(r[0]), int(r[1]))
+        for r in _rows(engine, "select question_id, user_id from question_votes")
+    }
+    voted_answers = {
+        (int(r[0]), int(r[1]))
+        for r in _rows(engine, "select answer_id, user_id from answer_votes")
+    }
+    questions = _rows(
+        engine,
+        "select id, course_id, author_id from questions where deleted_at is null order by id",
+    )
+    answers = _rows(
+        engine,
+        "select a.id, q.course_id, a.author_id from answers a "
+        "join questions q on q.id = a.question_id "
+        "where a.is_ai = 0 and a.deleted_at is null order by a.id",
+    )
+    created = 0
+    for index, (qid, course_id, author_id) in enumerate(questions):
+        pool = [uid for uid in members.get(int(course_id), []) if uid != int(author_id)]
+        for step in range(min(5, len(pool))):
+            voter = pool[(index + step) % len(pool)]
+            if (int(qid), voter) in voted_questions:
+                continue
+            created += 1
+            voted_questions.add((int(qid), voter))
+            if dry_run:
+                continue
+            token = api.login(names[voter], password)
+            api.call(
+                "POST",
+                "/api/votes",
+                token=token,
+                body={"target_type": "question", "target_id": int(qid), "value": 1},
+                allow=(200, 400),
+            )
+    for index, (aid, course_id, author_id) in enumerate(answers):
+        pool = [uid for uid in members.get(int(course_id), []) if uid != int(author_id)]
+        for step in range(min(3, len(pool))):
+            voter = pool[(index + step + 1) % len(pool)]
+            if (int(aid), voter) in voted_answers:
+                continue
+            created += 1
+            voted_answers.add((int(aid), voter))
+            if dry_run:
+                continue
+            token = api.login(names[voter], password)
+            api.call(
+                "POST",
+                "/api/votes",
+                token=token,
+                body={"target_type": "answer", "target_id": int(aid), "value": 1},
+                allow=(200, 400),
+            )
+    print(f"新增投票 {created} 条")
+    return created
+
+
+def ensure_question_tags(
+    api: Api, engine: Engine | None, ids: dict[str, int], password: str, dry_run: bool
+) -> int:
+    """给没有问题标签的问题绑定 2 个自定义标签（由作者执行，内联创建 type=custom）。"""
+    if engine is None:
+        print("无库模式跳过标签绑定")
+        return 0
+    names = _usernames(engine)
+    tagged = {
+        int(r[0]) for r in _rows(engine, "select distinct question_id from question_tags")
+    }
+    rows = _rows(
+        engine,
+        "select id, course_id, author_id from questions where deleted_at is null order by id",
+    )
+    code_of = {course_id: code for code, course_id in ids.items()}
+    created = 0
+    for index, (qid, course_id, author_id) in enumerate(rows):
+        if int(qid) in tagged:
+            continue
+        code = code_of.get(int(course_id))
+        pool = TAG_POOL.get(code or "")
+        author = names.get(int(author_id))
+        if not pool or not author:
+            continue
+        names_pick = [pool[index % len(pool)], pool[(index + 2) % len(pool)]]
+        created += 1
+        if dry_run:
+            continue
+        token = api.login(author, password)
+        api.call(
+            "POST",
+            f"/api/questions/{int(qid)}/tags",
+            token=token,
+            body={"tag_ids": names_pick},
+            allow=(200, 400),
+        )
+    print(f"新增标签绑定 {created} 个问题")
+    return created
+
 
 
 # 演示用工作流 skill：只描述可复用路径（条件/步骤/要点/检查），不承载授权或角色提升
@@ -861,6 +1252,50 @@ def ensure_skills(
     print(f"skill 新建 {created} 个，发布 {published} 个（共 {len(SKILLS)} 个）")
 
 
+def ensure_ai_answers(
+    api: Api, engine: Engine | None, password: str, limit: int, wait_s: int, dry_run: bool
+) -> int:
+    """把失败或卡住的 AI 回答逐条重跑：串行触发 + 等待，避免把执行池一次挤爆。"""
+    if engine is None or limit <= 0:
+        return 0
+    names = _usernames(engine)
+    rows = _rows(
+        engine,
+        "select a.question_id, q.author_id, a.ai_status from answers a "
+        "join questions q on q.id = a.question_id "
+        "where a.is_ai = 1 and a.deleted_at is null "
+        "and a.ai_status in ('failed', 'generating') order by a.question_id",
+    )
+    if not rows:
+        print("AI 回答无需重跑")
+        return 0
+    todo = rows[:limit]
+    print(f"AI 回答待重跑 {len(todo)} 条（库内失败/生成中共 {len(rows)} 条）")
+    triggered = 0
+    for question_id, author_id, status in todo:
+        author = names.get(int(author_id))
+        if not author:
+            continue
+        if dry_run:
+            print(f"[dry-run] 重跑问题 {question_id}（{status}）")
+            triggered += 1
+            continue
+        token = api.login(author, password)
+        try:
+            # 失败与「卡在生成中」（后台任务随重启丢失）都走 retry：它不校验当前状态
+            api.call(
+                "POST", f"/api/questions/{question_id}/ai-answer/retry", token=token
+            )
+        except ApiError as error:
+            print(f"  跳过问题 {question_id}：HTTP {error.status}")
+            continue
+        triggered += 1
+        print(f"  已触发问题 {question_id}（{status}），等待 {wait_s}s")
+        time.sleep(wait_s)
+    print(f"AI 回答重跑触发 {triggered} 条")
+    return triggered
+
+
 def report(engine: Engine | None, api: Api, password: str) -> None:
     if engine is None:
         report_via_api(api, password)
@@ -873,6 +1308,23 @@ def report(engine: Engine | None, api: Api, password: str) -> None:
             text("select count(*) from course_assistants where status = 'approved'")
         ).scalar_one()
         questions = conn.execute(text("select count(*) from questions")).scalar_one()
+        answers = conn.execute(
+            text("select count(*) from answers where is_ai = 0 and deleted_at is null")
+        ).scalar_one()
+        ai_answers = dict(
+            conn.execute(
+                text("select ai_status, count(*) from answers where is_ai = 1 group by ai_status")
+            ).all()
+        )
+        comments = conn.execute(text("select count(*) from comments")).scalar_one()
+        votes = conn.execute(
+            text(
+                "select (select count(*) from question_votes) + (select count(*) from answer_votes)"
+            )
+        ).scalar_one()
+        materials = conn.execute(text("select count(*) from course_materials")).scalar_one()
+        chunks = conn.execute(text("select count(*) from course_chunks")).scalar_one()
+        tags = conn.execute(text("select count(*) from question_tags")).scalar_one()
         per_course = conn.execute(
             text(
                 "select c.name, count(q.id) from courses c left join questions q on q.course_id = c.id "
@@ -883,6 +1335,10 @@ def report(engine: Engine | None, api: Api, password: str) -> None:
     print(f"用户：admin {users.get('admin', 0)} / teacher {users.get('teacher', 0)} / "
           f"student {users.get('student', 0)}")
     print(f"课程 {courses} 门，成员关系 {members} 条，已通过助教 {assistants} 名，问题 {questions} 条")
+    print(f"人工回答 {answers} 条，评论 {comments} 条，投票 {votes} 条，问题标签 {tags} 条")
+    print(f"教材 {materials} 份 / 切片 {chunks} 个")
+    ai_summary = "、".join(f"{status} {count}" for status, count in sorted(ai_answers.items()))
+    print(f"AI 回答：{ai_summary or '无'}")
     for name, count in per_course:
         print(f"  {name}：{count} 条问题")
 
@@ -935,6 +1391,44 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="只注册账号后退出；无库模式建教师时先跑一次，改完角色再跑完整流程",
     )
+    parser.add_argument(
+        "--skip-accounts",
+        action="store_true",
+        help="跳过账号注册与教师角色修正，只补内容数据（教材/问题/回答/评论/投票/标签）",
+    )
+    parser.add_argument(
+        "--skip-memberships",
+        action="store_true",
+        help="跳过加入课程与助教申请审核（已有数据时用，省掉上百个必定 400 的请求）",
+    )
+    parser.add_argument(
+        "--skip-questions",
+        action="store_true",
+        help="跳过提问（提问会自动触发 AI 回答，属重活；只想补问答时配合使用）",
+    )
+    parser.add_argument(
+        "--question-delay-ms",
+        type=int,
+        default=0,
+        help="两条提问之间的额外间隔毫秒（默认 0；线上补数据建议 3000，避免挤爆执行池）",
+    )
+    parser.add_argument(
+        "--only-ai",
+        action="store_true",
+        help="只做 AI 回答重跑（配合 --ai-retry-limit 使用，其余步骤全部跳过）",
+    )
+    parser.add_argument(
+        "--ai-retry-limit",
+        type=int,
+        default=0,
+        help="本次最多重跑多少条失败/卡住的 AI 回答（默认 0 表示不做）",
+    )
+    parser.add_argument(
+        "--ai-wait-s",
+        type=int,
+        default=60,
+        help="每条 AI 回答触发后的等待秒数（串行执行，给上游模型留出生成时间）",
+    )
     return parser.parse_args(argv)
 
 
@@ -944,30 +1438,55 @@ def main(argv: list[str] | None = None) -> int:
     engine = None if args.no_db else create_engine(settings.database_url, future=True)
     api = Api(args.base_url, args.api_prefix, args.pace_ms)
 
-    known = username_set(engine)
-    if known is None:
-        print("未连接数据库：账号按「全部尝试注册」处理，重复注册的 400 视为已存在")
-        candidates = [*TEACHERS, *STUDENTS]
+    if args.skip_accounts:
+        print("跳过账号注册与角色修正（--skip-accounts）")
     else:
-        candidates = [name for name in (*TEACHERS, *STUDENTS) if name not in known]
-    print(f"待注册账号 {len(candidates)} 个")
-    if not args.dry_run:
-        for name in candidates:
-            api.register(name, password)
-    if args.stop_after_register:
+        known = username_set(engine)
+        if known is None:
+            print("未连接数据库：账号按「全部尝试注册」处理，重复注册的 400 视为已存在")
+            candidates = [*TEACHERS, *STUDENTS]
+        else:
+            candidates = [name for name in (*TEACHERS, *STUDENTS) if name not in known]
+        print(f"待注册账号 {len(candidates)} 个")
+        if not args.dry_run:
+            for name in candidates:
+                api.register(name, password)
+        if args.stop_after_register:
+            promote_teachers(engine, args.dry_run)
+            return 0
         promote_teachers(engine, args.dry_run)
-        return 0
-    promote_teachers(engine, args.dry_run)
 
     ids = ensure_courses(api, engine, password, args.dry_run)
     if args.dry_run:
         print(f"[dry-run] 课程编码：{', '.join(spec.code for spec in COURSES)}")
         return 0
 
-    enrolled = ensure_memberships(api, ids, password, args.dry_run)
-    ensure_assistants(api, ids, password, args.dry_run)
-    ensure_questions(api, engine, ids, enrolled, password, args.dry_run)
+    if args.skip_memberships:
+        enrolled = _enrolled_from_db(engine, ids) if engine is not None else {}
+        print("跳过成员关系与助教（--skip-memberships），作者取自库内成员")
+    else:
+        enrolled = ensure_memberships(api, ids, password, args.dry_run)
+        ensure_assistants(api, ids, password, args.dry_run)
+    if args.only_ai:
+        ensure_ai_answers(
+            api, engine, password, args.ai_retry_limit, args.ai_wait_s, args.dry_run
+        )
+        report(engine, api, password)
+        return 0
+    # 顺序有讲究：先导入教材，再提问 —— AI 回答在提问时就生成，教材没进库就检索不到依据
+    ensure_materials(api, ids, password, args.dry_run)
+    if not args.skip_questions:
+        ensure_questions(
+            api, engine, ids, enrolled, password, args.dry_run, args.question_delay_ms
+        )
+    ensure_answers(api, engine, ids, password, args.dry_run)
+    ensure_comments(api, engine, ids, password, args.dry_run)
+    ensure_votes(api, engine, ids, password, args.dry_run)
+    ensure_question_tags(api, engine, ids, password, args.dry_run)
     ensure_skills(api, ids, password, args.dry_run)
+    ensure_ai_answers(
+        api, engine, password, args.ai_retry_limit, args.ai_wait_s, args.dry_run
+    )
     report(engine, api, password)
     return 0
 

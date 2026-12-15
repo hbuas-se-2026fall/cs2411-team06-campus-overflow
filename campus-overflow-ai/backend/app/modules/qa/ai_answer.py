@@ -7,6 +7,7 @@
 # - glm-5.3 全链路可达 3 分钟以上，调用超时放宽到 520s，失败态可由前端重试。
 import asyncio
 import logging
+import uuid
 
 import httpx
 
@@ -30,6 +31,35 @@ AGENT_BUSY_BACKOFF_S = 20.0
 # 503=槽位忙/审计瞬断；504=上游模型偶发超时（run 已死，重开新 run 重试）
 AGENT_RETRYABLE_STATUS = frozenset({503, 504})
 
+# 生成中把 answer_id → trace_id 记在进程内：进度流据此把 Agent 的运行步骤翻译成阶段文案。
+# 重启会丢，丢了退化为「正在检索」这一类粗粒度文案，不影响生成与结果。
+_TRACE_BY_ANSWER: dict[int, str] = {}
+
+
+def answer_trace_id(answer_id: int) -> str | None:
+    """取该 AI 回答对应的 Agent trace（用于读取运行事件），未知返回 None。"""
+    return _TRACE_BY_ANSWER.get(answer_id)
+
+
+def describe_progress(db, question_id: int, status: str) -> str:
+    """把「生成中」翻译成用户能看懂的阶段文案（依据 Agent 已记录的步骤事件）。"""
+    if status == "ready":
+        return "已完成"
+    if status == "failed":
+        return "生成失败"
+    answer = repository.get_ai_answer_by_question(db, question_id)
+    trace_id = answer_trace_id(answer.id) if answer else None
+    if not trace_id:
+        return "正在检索课程教材与历史问题"
+    events = repository.list_answer_run_events(db, trace_id)
+    if not events:
+        return "正在规划检索步骤"
+    started = sum(1 for event_type, _ in events if event_type == "step_started")
+    finished = sum(1 for event_type, _ in events if event_type == "step_succeeded")
+    if started > finished:
+        return "正在检索课程教材与历史问题"
+    return "正在组织答案并核对引用"
+
 
 def ensure_ai_user(db) -> int:
     """取或建 AI 系统用户（role=student：AI 内容不得冒充教师/管理员）。"""
@@ -51,14 +81,17 @@ def _bearer(token: str) -> str:
     return token if token.lower().startswith("bearer ") else f"Bearer {token}" if token else ""
 
 
-async def _call_answer_assist(token: str, payload: dict) -> dict:
+async def _call_answer_assist(token: str, payload: dict, trace_id: str = "") -> dict:
     """调 Agent answer-assist 任务；返回 data（answerMarkdown/sources/note）。
 
     503/504（槽位忙/审计瞬断/上游偶发超时）按退避重试最多 AGENT_BUSY_RETRIES 次，其余错误直接抛。
+    trace_id 透传给 Agent：进度流要靠它把运行步骤读回来。
     """
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = _bearer(token)
+    if trace_id:
+        headers["X-Trace-Id"] = trace_id
     body: dict | None = None
     for attempt in range(AGENT_BUSY_RETRIES + 1):
         try:
@@ -99,10 +132,13 @@ async def generate_for_question(question_id: int, user_token: str) -> None:
             "courseId": question.course_id,
         }
         answer_id = ai_answer.id
+        # trace 与 answer 绑定在调用前写入：进度流第一轮就可能来读
+        trace_id = uuid.uuid4().hex
+        _TRACE_BY_ANSWER[answer_id] = trace_id
         # 外部调用可能持续数分钟，先结束读取事务并归还连接。
         db.close()
         try:
-            data = await _call_answer_assist(user_token, payload)
+            data = await _call_answer_assist(user_token, payload, trace_id)
             repository.update_ai_answer_result(
                 db, answer_id, status="ready",
                 body=str(data.get("answerMarkdown") or ""),
