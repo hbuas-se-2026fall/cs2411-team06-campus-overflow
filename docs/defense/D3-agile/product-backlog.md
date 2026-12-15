@@ -38,7 +38,7 @@
 ## 三、燃尽趋势与速度变化分析
 
 <div class="figure-block">
-  <img src="./burndown/burndown.png" alt="图 1 项目开放范围燃尽图" style="max-width: 86%;"/>
+  <img src="./交付/D3-agile/burndown/burndown.png" alt="图 1 项目开放范围燃尽图" style="max-width: 86%;"/>
   <p class="figure-caption">图 1　CampusOverflow AI 迭代燃尽图（数据源：workplace/wiki/项目燃尽.md）</p>
 </div>
 

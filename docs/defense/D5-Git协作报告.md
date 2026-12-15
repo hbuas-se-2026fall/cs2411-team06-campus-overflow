@@ -25,12 +25,12 @@
 | 提交与合并规模 | 主干 `main` **485 次**非合并提交（含收口前全分支审计记录共 528 条）；新仓已合并 PR #1～#20（跨旧仓累计 50+ PR） |
 
 <div class="figure-block">
-  <img src="./diagrams/d5_git_workflow.png" alt="图 1 GitHub Flow 协作与主干保护流程" style="max-width: 98%;"/>
+  <img src="./交付/diagrams/d5_git_workflow.png" alt="图 1 GitHub Flow 协作与主干保护流程" style="max-width: 98%;"/>
   <p class="figure-caption">图 1　CampusOverflow AI GitHub Flow 短分支协作、自动 CI 与评审合入流程</p>
 </div>
 
 <div class="figure-block">
-  <img src="./diagrams/github_rulesets_main.png" alt="图 2 GitHub main 分支保护 Ruleset 实景截图" style="max-width: 94%;"/>
+  <img src="./交付/diagrams/github_rulesets_main.png" alt="图 2 GitHub main 分支保护 Ruleset 实景截图" style="max-width: 94%;"/>
   <p class="figure-caption">图 2　GitHub 仓库 Settings → Rulesets 中 main 分支活跃保护规则集实景截图</p>
 </div>
 
@@ -42,12 +42,12 @@
 - **三端子系统均衡推进**：按 `git log --name-only` 统计各目录涉及提交数，**`frontend/` 181 次、`backend/` 170 次、`docs/specs/wiki` 164 次、`agent/` 124 次、`deploy/tests/CI` 39 次**（单次跨端契约提交可同时触及多端），反映出前端、业务后端、Agent 与规格文档同步演进。
 
 <div class="figure-block">
-  <img src="./diagrams/d5_commit_types.png" alt="图 3 528 次提交类型分布图" style="max-width: 88%;"/>
+  <img src="./交付/diagrams/d5_commit_types.png" alt="图 3 528 次提交类型分布图" style="max-width: 88%;"/>
   <p class="figure-caption">图 3　非合并提交类型分布（Conventional Commits 合规率 99.2%）</p>
 </div>
 
 <div class="figure-block">
-  <img src="./diagrams/d5_module_commits.png" alt="图 4 各子系统提交活跃度分布图" style="max-width: 88%;"/>
+  <img src="./交付/diagrams/d5_module_commits.png" alt="图 4 各子系统提交活跃度分布图" style="max-width: 88%;"/>
   <p class="figure-caption">图 4　前端、业务后端、规格文档、Agent 与部署 CI 子系统提交活跃度实测</p>
 </div>
 
@@ -66,12 +66,12 @@
 | 蒋鑫海（2024117158 / 部署测试专项） | 运维脚本与线上实测 | **1** | **3** | **1** | **2** | 沙箱容器、CI 验证、`106.54.208.203` 4C4G 三端口部署与压测验收 |
 
 <div class="figure-block">
-  <img src="./diagrams/github_insights_contributors.jpg" alt="图 5 GitHub Insights Contributors 实景截图" style="max-width: 96%;"/>
+  <img src="./交付/diagrams/github_insights_contributors.jpg" alt="图 5 GitHub Insights Contributors 实景截图" style="max-width: 96%;"/>
   <p class="figure-caption">图 5　GitHub Insights → Contributors 实景（TVT-CC 为谭迦木 302 提交；Liameab 为张志轩 122 提交；GnaibA 为王博洋 20 提交）</p>
 </div>
 
 <div class="figure-block">
-  <img src="./diagrams/github_insights_commit_activity.png" alt="图 6 GitHub Insights Commit Activity 周提交柱状图" style="max-width: 96%;"/>
+  <img src="./交付/diagrams/github_insights_commit_activity.png" alt="图 6 GitHub Insights Commit Activity 周提交柱状图" style="max-width: 96%;"/>
   <p class="figure-caption">图 6　GitHub Insights → Commit Activity 过去一年每周提交分布（2026 年 9–12 月持续推进，非期末突击）</p>
 </div>
 

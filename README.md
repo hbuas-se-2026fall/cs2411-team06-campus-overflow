@@ -14,7 +14,7 @@
 </div>
 
 <p align="center">
-  <img src="./assets/architecture.svg" alt="CampusOverflow AI 架构：三端接入、Agent 编排和执行池（3 主编排 + 5 执行）、FastAPI 业务边界、MySQL 与知识层" width="100%" />
+  <img src="./assets/architecture.svg" alt="CampusOverflow AI 架构：三端接入、Agent 编排和执行池（3 个治理编排槽 + 5 个问答执行槽）、FastAPI 模块化单体业务边界、MySQL 与知识层" width="100%" />
 </p>
 
 它不是一个“给论坛加一个聊天框”的项目，而是一套把 AI 放进真实业务约束里的系统：课程是权限边界，业务事实只由 FastAPI 与 MySQL 决定，AI 只负责分析、检索和建议，高风险动作必须经过人工确认后由后端执行。
@@ -56,7 +56,7 @@
 | --- | --- | --- |
 | Next.js | 三端页面、BFF 转发、SSE 透传、文件导出 | 不写核心业务规则 |
 | FastAPI | 认证、RBAC、课程、问答、事务、审批、审计 | 不调用模型做决策 |
-| Agent | 编排和执行池（3 个主编排 + 5 个执行）、任务路由、工具调用、RAG、MCP、审批编排 | 不直连 MySQL，不执行高风险处置 |
+| Agent | 编排和执行池（3 个治理编排槽 + 5 个问答执行槽）、任务路由、工具调用、RAG、MCP、审批编排 | 不直连 MySQL，不执行高风险处置 |
 | MySQL | 业务事实、权限、审批与回执 | 不存模型临时状态 |
 | PostgreSQL | Workflow 运行状态、队列与恢复数据 | 不替代业务库，不存私人会话 |
 | Markdown | 教材与知识参考 | 不承担授权，不作为业务事实 |
