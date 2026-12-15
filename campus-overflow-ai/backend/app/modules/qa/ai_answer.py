@@ -141,7 +141,7 @@ async def generate_for_question(question_id: int, user_token: str) -> None:
             data = await _call_answer_assist(user_token, payload, trace_id)
             repository.update_ai_answer_result(
                 db, answer_id, status="ready",
-                body=str(data.get("answerMarkdown") or ""),
+                body=qa_domain.normalize_ai_markdown(str(data.get("answerMarkdown") or "")),
                 sources=list(data.get("sources") or []),
                 note=str(data.get("note") or ""),
             )
@@ -190,10 +190,12 @@ async def generate_followup_reply(answer_id: int, comment_id: int, user_token: s
             if not reply_body:
                 return
             ai_user_id = ensure_ai_user(db)
+            # 模型爱用 <br> 分段：先转真换行再清洗，避免段落被粘成一行
+            normalized = qa_domain.normalize_ai_markdown(reply_body)
             # 二级规则：回复不得再被回复；追问若是回复，续答挂在同顶级评论下
             repository.create_comment(
                 db,
-                body=qa_domain.sanitize_and_truncate_comment(reply_body),
+                body=normalized[:qa_domain.COMMENT_MAX_LEN],
                 author_id=ai_user_id,
                 question_id=None,
                 answer_id=answer_id,

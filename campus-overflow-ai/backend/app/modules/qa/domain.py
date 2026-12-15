@@ -1,6 +1,8 @@
 # qa 领域规则：问题状态机、内容不变量、清洗与领域异常
 # 铁律：零框架依赖——本文件不得 import fastapi / sqlalchemy / pydantic，可直接单测。
 # bleach 是纯文本处理库（无 I/O），承担 X-03 清洗规则，属领域规则范畴。
+import re
+
 import bleach
 
 from app.core.domain_error import DomainError
@@ -20,6 +22,23 @@ BODY_MAX_LEN = 20000
 # X-03 清洗策略：剥离全部 HTML 标签与属性——存储的是 Markdown 源文本，
 # 标签本就不该执行；富文本渲染由第二阶段前端负责
 _CLEANER = bleach.Cleaner(tags=[], attributes={}, strip=True, strip_comments=True)
+
+# AI 回答由模型产出，常把段落分隔写成 <br> / <br/> / <br />。
+# 直接 strip 会把相邻段落粘成一行（"…结论<br/>1. 黑红树…" → "…结论1. 黑红树…"），
+# 因此先转成真正的换行，再交给同一套清洗规则。连续两个标签对应空行，
+# Markdown 才认作两个段落，所以逐个替换、不折叠。
+# </br> 不是合法标签但模型常写，按同样语义处理后由清洗器兜底。
+_BR_OPEN = re.compile(r"<br\s*/?\s*>", re.IGNORECASE)
+_BR_CLOSE = re.compile(r"</br\s*>", re.IGNORECASE)
+
+
+def normalize_ai_markdown(text: str) -> str:
+    """把模型产出的换行标签转成换行，再剥离其余 HTML（X-03）。
+
+    仅用于 AI 生成内容：用户提交的正文保持原有 strip 语义不变。
+    """
+    # </br> 先删：它与后面的 <br/> 是同一处换行，留着会多出一行
+    return _CLEANER.clean(_BR_OPEN.sub("\n", _BR_CLOSE.sub("", text)))
 
 
 # ---------- 领域异常（http_status 由 core/errors.py 统一映射） ----------
