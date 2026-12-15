@@ -196,7 +196,12 @@ def decide_request(
     if item.args_hash != decision.args_hash or item.args_hash != _hash(item.frozen_call):
         raise domain.CaseTargetNotReadyError("批准参数与冻结清单不一致")
     if item.status == "approved" and approve or item.status == "rejected" and not approve:
+        # 幂等返回：同向重复决策不再入队（仓储层对执行任务做了唯一键 + 存在性判断，
+        # 这里直接返回既避免重复入队，也避免并发下撞唯一键冒成 500）。
         return _public(item)
+    if item.status == "executed":
+        # 已执行完成的申请不能再被"批准"一次：冻结动作已经落库，重复执行会二次处置同一目标
+        raise domain.CaseTargetNotReadyError("申请已执行完成，不能重复批准")
     if item.status != "pending":
         raise domain.CaseTargetNotReadyError("申请已不处于待审状态")
     if item.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC):
@@ -242,6 +247,14 @@ def decide_request(
             )
         db.commit()
         return _public(result)
+    except IntegrityError as error:
+        # 兜底：并发双批准时唯一键仍可能撞上（两个事务都通过了存在性判断）。
+        # 这是"已经批准过"的幂等语义，不该冒成 500——回滚后回读当前状态返回。
+        db.rollback()
+        latest = repository.get_governance_approval(db, request_id)
+        if latest is not None and latest.status != "pending":
+            return _public(latest)
+        raise domain.CaseTargetNotReadyError("申请状态已变化，请刷新后重试") from error
     except Exception:
         db.rollback()
         raise

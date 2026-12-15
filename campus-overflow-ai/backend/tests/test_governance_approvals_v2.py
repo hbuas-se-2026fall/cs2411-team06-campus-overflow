@@ -62,6 +62,27 @@ def test_approve_only_queues_one_task_and_preserves_human_actor(client, db_sessi
     )
 
 
+def test_approve_after_executed_is_rejected_not_500(client, db_session, setup):
+    """已执行的申请再次批准必须返回 4xx：真机上曾因执行任务唯一键冲突冒成 500。
+
+    冻结动作已经落库，重复批准会二次处置同一目标；这里同时锁住两件事：
+    不产生第二个执行任务，且响应是业务错误而不是服务器错误。
+    """
+    item = create(client, setup)
+    first = decide(client, setup, item)
+    assert first.status_code == 200, first.text
+    db_session.execute(
+        text("UPDATE governance_approval_requests SET status='executed' WHERE request_id=:r"),
+        {"r": item["request_id"]},
+    )
+    db_session.commit()
+
+    again = decide(client, setup, item)
+    assert again.status_code in (400, 409), again.text
+    assert again.status_code != 500
+    assert db_session.execute(text("SELECT COUNT(*) FROM governance_execution_jobs")).scalar() == 1
+
+
 def test_repeated_create_is_bound_to_exact_request(client, setup):
     body = request_body(client, setup)
     first = create(client, setup, body)
