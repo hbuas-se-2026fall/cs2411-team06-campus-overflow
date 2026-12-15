@@ -1,0 +1,110 @@
+# CampusOverflow 持续集成流水线（对应 arc42 第 10 章适应度函数与第 7 章部署视图）
+name: CI
+
+on:
+  push:
+    branches: [main, develop, "sprint/**"]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+  pull_request:
+    branches: [main, develop]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+
+jobs:
+  backend:
+    name: 后端构建与验证
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 配置 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+
+      # 阶段 1：编译（模块依赖不成环由 Maven 保证）
+      - name: 编译
+        run: mvn -B -f backend/pom.xml clean compile
+
+      # 阶段 2：单元测试（领域层 + 应用层，毫秒级，无外部依赖）
+      - name: 单元测试
+        run: mvn -B -f backend/pom.xml test
+
+      # 阶段 3：架构适应度函数（ArchUnit：FF-1~FF-6）
+      - name: 架构约束检查
+        run: mvn -B -f backend/pom.xml test -pl co-bootstrap -am -Dtest=ArchitectureTest -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false
+
+      # 阶段 4：领域层覆盖率门禁（低于阈值直接失败）
+      - name: 覆盖率门禁
+        run: mvn -B -f backend/pom.xml verify -DskipITs -Djacoco.skip=false
+
+      # 阶段 5 前置：对齐 Docker API 版本并预拉镜像
+      # Testcontainers 内置的 docker-java 客户端默认使用 API 1.32，
+      # 而 Docker Engine 28+ 已将最低支持的 API 提高到 1.40，直接调用会返回
+      # 400 "client version 1.32 is too old"，表现为 ContainerFetchException。
+      # 这里统一改写客户端 API 版本，并预先拉取镜像（失败重试），
+      # 避免镜像拉取抖动与版本不兼容混在集成测试步骤里难以区分。
+      - name: 对齐 Docker API 版本
+        run: |
+          docker version
+          docker version --format 'server={{.Server.Version}} api={{.Server.APIVersion}}'
+          echo "api.version=1.44" > ~/.docker-java.properties
+          cat ~/.docker-java.properties
+
+      - name: 预拉取测试镜像
+        run: |
+          for img in mysql:8.0.39 redis:7-alpine testcontainers/ryuk:0.11.0; do
+            for attempt in 1 2 3; do
+              docker pull "$img" && break
+              echo "第 $attempt 次拉取 $img 失败，10 秒后重试"
+              sleep 10
+            done
+            docker image inspect "$img" > /dev/null || exit 1
+          done
+
+      # 阶段 5：集成测试（Testcontainers 拉起真实 MySQL + Redis）
+      - name: 集成测试
+        run: mvn -B -f backend/pom.xml verify -Dsurefire.skip=true
+
+      - name: 归档测试报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: "**/target/*-reports/*.xml"
+
+  frontend:
+    name: 前端构建
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm install --no-audit --no-fund
+      - name: 类型检查
+        working-directory: frontend
+        run: npm run typecheck
+      - name: 构建
+        working-directory: frontend
+        run: npm run build
+
+  images:
+    name: 容器镜像构建
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建后端镜像
+        run: docker build -f deploy/backend.Dockerfile -t campus-overflow-backend:${{ github.sha }} .
+      - name: 构建前端镜像
+        run: docker build -f deploy/frontend.Dockerfile -t campus-overflow-web:${{ github.sha }} .
