@@ -32,11 +32,12 @@ _BR_OPEN = re.compile(r"<br\s*/?\s*>", re.IGNORECASE)
 _BR_CLOSE = re.compile(r"</br\s*>", re.IGNORECASE)
 
 # 模型有时把整篇答案写成一行：标题、编号条目之间没有换行，Markdown 渲染出来
-# 是一大块文字，折叠预览里尤其读不出层次。下面两个模式把这些结构标记前的
-# 空白（或无空白）切开，补回换行。
-# 只在「行内」位置补：已在行首的不再重复插入空行。
-_HEADING_INLINE = re.compile(r"[ \t]*(#{1,6})\s+")
-_ORDERED_INLINE = re.compile(r"[ \t]+(?=\d{1,2}\.\s)")
+# 是一大块文字，折叠预览里尤其读不出层次。
+# 只在能确定边界处补换行：标题标记本身、编号条目起点。
+# 标题与正文粘连时（"## 结论要点（先给结论）你的判断…"）不做文本切分——
+# 靠标点猜标题结尾会误伤正文，这类情况交给提示词约束模型分行。
+_HEADING_INLINE = re.compile(r"[ \t]*(#{1,6})[ \t]+")
+_ORDERED_INLINE = re.compile(r"[ \t]+(?=\d{1,2}[.、]\s)")
 
 
 def _restore_line_structure(text: str) -> str:
