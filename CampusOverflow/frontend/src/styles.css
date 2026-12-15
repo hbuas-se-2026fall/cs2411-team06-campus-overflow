@@ -1,0 +1,105 @@
+:root {
+  --bg: #f7f8fa; --fg: #1f2328; --muted: #6b7280; --line: #e5e7eb;
+  --brand: #1f6feb; --accent: #2da44e; --danger: #cf222e;
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px; }
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--line); }
+.topbar .brand { font-weight: 700; font-size: 18px; color: var(--fg); }
+.topbar nav { display: flex; gap: 14px; }
+.spacer { flex: 1; }
+.user { display: flex; align-items: center; gap: 8px; }
+.role { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 1px 6px; }
+.badge { background: var(--danger); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 12px; margin-left: 4px; }
+
+.layout { display: grid; grid-template-columns: 1fr 260px; gap: 24px; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+aside { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; height: fit-content; }
+
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.toolbar input[type=text], .toolbar input:not([type]) { flex: 1; min-width: 220px; }
+input, textarea, select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+button { font: inherit; padding: 7px 12px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--brand); }
+button.primary, a.primary { background: var(--brand); color: #fff; border-color: var(--brand); padding: 8px 14px; border-radius: 6px; }
+button.link { border: none; background: none; color: var(--brand); padding: 4px 0; }
+.check { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+
+.qlist { list-style: none; padding: 0; margin: 0; }
+.qlist li { display: flex; gap: 16px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
+.stats { display: flex; flex-direction: column; gap: 4px; min-width: 90px; color: var(--muted); font-size: 13px; text-align: right; }
+.stats .accepted { color: var(--accent); font-weight: 600; }
+.qtitle { font-size: 17px; font-weight: 600; }
+.excerpt { color: var(--muted); margin: 6px 0; }
+.tagrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag { background: #eef4fd; color: #275db5; border: none; border-radius: 4px; padding: 2px 8px; font-size: 12px; }
+.tag .count { color: var(--muted); margin-left: 4px; }
+
+article h1 { font-size: 24px; margin-bottom: 4px; }
+.post { display: flex; gap: 16px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.post.is-accepted { border-color: var(--accent); }
+.votebox { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.votebox button { padding: 2px 8px; }
+.check-mark { color: var(--accent); font-size: 18px; }
+.body { flex: 1; overflow-x: auto; }
+.body pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
+.body code { background: #f6f8fa; padding: 1px 4px; border-radius: 3px; }
+.endorsed { color: var(--accent); margin: 0 6px; font-weight: 600; }
+.actions { display: flex; gap: 8px; margin-top: 8px; }
+.comments { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+.comment { font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.comment-form { display: flex; gap: 6px; margin-top: 6px; }
+.comment-form input { flex: 1; }
+.answer-form { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.answer-form textarea { width: 100%; margin-bottom: 8px; }
+
+.form-page { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.form-page.narrow { max-width: 420px; }
+.form-page label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 14px; }
+.form-page input, .form-page textarea, .form-page select { color: var(--fg); font-size: 15px; }
+.tabs { display: flex; gap: 8px; }
+.tabs .active { border-color: var(--brand); color: var(--brand); }
+.board { width: 100%; border-collapse: collapse; background: #fff; }
+.board th, .board td { border-bottom: 1px solid var(--line); padding: 8px 12px; text-align: left; }
+.verified { color: var(--accent); margin-left: 4px; }
+.plain { list-style: none; padding: 0; }
+.plain li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+.ok { color: var(--accent); }
+.err { color: var(--danger); }
+
+/* Markdown 编辑器预览 */
+.editor-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+.editor-row textarea { min-height: 200px; }
+.preview-pane { background: #f6f8fa; border-radius: 6px; padding: 12px; min-height: 200px; }
+.preview-pane h4 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.preview-pane p { margin: 4px 0; white-space: pre-wrap; }
+
+/* 悬赏表单 */
+.bounty-form { background: #fff8e6; border: 1px solid #f0d89a; border-radius: 6px; padding: 12px; margin-top: 12px; }
+.bounty-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 8px; }
+.bounty-form .row { display: flex; gap: 8px; }
+
+/* 课程列表 */
+.card-list { list-style: none; padding: 0; margin: 0; }
+.card-list li { padding: 10px 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; }
+.card-list li:hover { border-color: var(--brand); }
+
+/* 加入课程栏 */
+.join-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+.join-bar input { flex: 1; }
+
+/* 管理页表格 */
+.table { width: 100%; border-collapse: collapse; background: #fff; margin-top: 12px; }
+.table th, .table td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; }
+.table th { background: #f6f8fa; }
+
+/* 骨架屏动画 */
+@keyframes shimmer { 0% { background-position: -200px 0; } 100% { background-position: calc(200px + 100%) 0; } }
+.skeleton { background: linear-gradient(90deg, #f0f1f3 25%, #e2e4e7 50%, #f0f1f3 75%); background-size: 400px 100%; animation: shimmer 1.4s infinite; border-radius: 4px; }
