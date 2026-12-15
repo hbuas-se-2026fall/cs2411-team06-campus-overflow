@@ -77,13 +77,11 @@ export function AiAnswerCard({
     };
   }, [questionId]);
 
-  // 生成中订阅进度流：把「正在检索 / 正在组织答案」实时显示出来，轮询只作兜底
+  // 生成中订阅进度流：把「正在检索 / 正在组织答案」实时显示出来，轮询只作兜底。
+  // 不在这里清空 progress：渲染处已由 generating 把关，非生成态不会展示旧进度。
   const generatingNow = status === "ready" && view?.status === "generating";
   useEffect(() => {
-    if (!generatingNow) {
-      setProgress(null);
-      return;
-    }
+    if (!generatingNow) return;
     const controller = new AbortController();
     void streamAiAnswerProgress(questionId, {
       signal: controller.signal,
