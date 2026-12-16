@@ -15,7 +15,7 @@
 
 ## 3. 燃尽图与看板证据
 - 项目燃尽趋势见 [`./burndown/burndown.png`](./burndown/burndown.png)（数据源：`workplace/wiki/项目燃尽.md`）。
-- 过程证据同步可追溯至仓库 Git 提交、PR #1～#20 合并与 CI 流水线记录。
+- 过程证据同步可追溯至仓库 Git 提交、PR #1～#27 合并与 CI 流水线记录。
 
 ## 4. 评审会与回顾会（Start / Stop / Action）
 - **评审会 PO 验收结论**：PO（谭迦木）与 SM（王博洋）核验通过：US-01/04/05 一期接口、Alembic 初始迁移与团队章程 v1.0 全部验收接受。
