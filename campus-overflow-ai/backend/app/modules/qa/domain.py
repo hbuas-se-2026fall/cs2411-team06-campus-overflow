@@ -1,6 +1,8 @@
 # qa 领域规则：问题状态机、内容不变量、清洗与领域异常
 # 铁律：零框架依赖——本文件不得 import fastapi / sqlalchemy / pydantic，可直接单测。
 # bleach 是纯文本处理库（无 I/O），承担 X-03 清洗规则，属领域规则范畴。
+import re
+
 import bleach
 
 from app.core.domain_error import DomainError
@@ -20,6 +22,76 @@ BODY_MAX_LEN = 20000
 # X-03 清洗策略：剥离全部 HTML 标签与属性——存储的是 Markdown 源文本，
 # 标签本就不该执行；富文本渲染由第二阶段前端负责
 _CLEANER = bleach.Cleaner(tags=[], attributes={}, strip=True, strip_comments=True)
+
+# AI 回答由模型产出，常把段落分隔写成 <br> / <br/> / <br />。
+# 直接 strip 会把相邻段落粘成一行（"…结论<br/>1. 黑红树…" → "…结论1. 黑红树…"），
+# 因此先转成真正的换行，再交给同一套清洗规则。连续两个标签对应空行，
+# Markdown 才认作两个段落，所以逐个替换、不折叠。
+# </br> 不是合法标签但模型常写，按同样语义处理后由清洗器兜底。
+_BR_OPEN = re.compile(r"<br\s*/?\s*>", re.IGNORECASE)
+_BR_CLOSE = re.compile(r"</br\s*>", re.IGNORECASE)
+
+# 模型有时把整篇答案写成一行：标题、编号条目之间没有换行，Markdown 渲染出来
+# 是一大块文字，折叠预览里尤其读不出层次。下面两个模式把这些结构标记前的
+# 空白（或无空白）切开，补回换行。
+# 只在「行内」位置补：已在行首的不再重复插入空行。
+_HEADING_INLINE = re.compile(r"[ \t]*(#{1,6})\s+")
+_ORDERED_INLINE = re.compile(r"[ \t]+(?=\d{1,2}\.\s)")
+# 断句兜底：一行超过这个长度就在断点处换行，避免整段挤成一条长龙。
+# 中文 80 字在折叠预览（3 行）里能铺满又不至于把连贯论述切碎。
+_LONG_LINE = 80
+# 断点优先级：句末标点 > 分号 > 逗号。先按句末切，仍过长再退到分号、逗号，
+# 否则一整句 130 多字（只有句号结尾）根本切不开。
+_BREAK_POINTS = ("。！？；", "，、,;")
+
+# 纯标题行（整行就是一个标题，没有跟随正文）：不应被当成正文切碎
+_HEADING_ONLY = re.compile(r"^\s*(#{1,6}\s+[^\n]{0,30}|\*\*[^*]{1,20}\*\*[：:]\s*)$")
+
+
+def _wrap_long_line(line: str) -> str:
+    """单行过长时在标点处换行；每行尽量凑到阈值，不逐句碎切。"""
+    if len(line) <= _LONG_LINE:
+        return line
+    # 纯标题行原样保留，切开反而破坏 Markdown 语义
+    if _HEADING_ONLY.match(line):
+        return line
+    for marks in _BREAK_POINTS:
+        pattern = re.compile(f"(?<=[{marks}])")
+        pieces = [p for p in pattern.split(line) if p]
+        if len(pieces) > 1:
+            lines: list[str] = []
+            buffer = ""
+            for piece in pieces:
+                # 加上这一段就超阈值 → 先把已有内容成行，再重开一行
+                if buffer and len(buffer) + len(piece) > _LONG_LINE:
+                    lines.append(buffer)
+                    buffer = piece
+                else:
+                    buffer += piece
+            if buffer:
+                lines.append(buffer)
+            return "\n".join(lines)
+    return line
+
+
+def _restore_line_structure(text: str) -> str:
+    """单行答案补回段落结构：标题独占一行、编号条目各占一行。"""
+    if "\n" in text:
+        # 已有换行说明模型按规矩排版了，只处理仍然过长的行，不打散正常排版
+        return "\n".join(_wrap_long_line(line) for line in text.split("\n"))
+    text = _HEADING_INLINE.sub(lambda m: f"\n\n{m.group(1)} ", text)
+    text = _ORDERED_INLINE.sub("\n", text)
+    return "\n".join(_wrap_long_line(line) for line in text.lstrip("\n").split("\n"))
+
+
+def normalize_ai_markdown(text: str) -> str:
+    """把模型产出的换行标签转成换行，再剥离其余 HTML（X-03）。
+
+    仅用于 AI 生成内容：用户提交的正文保持原有 strip 语义不变。
+    清洗放在结构修复之前：bleach 会规整空白，先补的换行会被它吃掉。
+    """
+    # </br> 先删：它与后面的 <br/> 是同一处换行，留着会多出一行
+    return _restore_line_structure(_CLEANER.clean(_BR_OPEN.sub("\n", _BR_CLOSE.sub("", text))))
 
 
 # ---------- 领域异常（http_status 由 core/errors.py 统一映射） ----------
