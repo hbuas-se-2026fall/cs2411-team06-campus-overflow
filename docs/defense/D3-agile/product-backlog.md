@@ -1,7 +1,7 @@
 # D3：CampusOverflow AI 产品待办列表（Product Backlog）与追踪矩阵
 
 <div class="verdict-banner">
-  <strong>敏捷执行总览：</strong>团队在 4 个迭代阶段（<code>2026-09-02</code> 至 <code>2026-12-13</code>）内持续交付，当前主干 <code>main</code>（<code>1842f6f</code>，PR #20 已合入）累计 <strong>485 次非合并提交</strong>（含收口前全分支审计记录共 528 条），开放范围燃尽记录完成 <strong>114 / 126 项任务</strong>；课程任务书全部 Must 必做故事 100% 验收关闭，自主拓展 Should 故事核心管线落地并按安全开关可控演进。
+  <strong>敏捷执行总览：</strong>团队在 4 个迭代阶段（<code>2026-09-02</code> 至 <code>2026-12-15</code>）内持续交付，远端主干 <code>origin/main</code>（<code>932745e</code>，已合入 PR #27 并推送 <code>v1.0-final</code> 标签）累计 <strong>726 次总提交 / 634 次非合并提交</strong>（56 个合并 PR），开放范围燃尽记录完成 <strong>114 / 126 项任务</strong>；课程任务书全部 Must 必做故事 100% 验收关闭，自主拓展 Should 故事核心管线落地并按安全开关可控演进。
 </div>
 
 ## 一、Definition of Done（完成标准 DoD）
@@ -30,7 +30,7 @@
 | US-06 | 多端与架构 | 同浏览器三端口隔离登录、服务端 Layout 验签与 10s 缓存 | Should | 8 | 前端 BFF | 已完成 | `co_token_<port>` + `server-auth.test.ts` + PR #20 |
 | US-07 | 教学与助教 | 课程资料切分、知识树、教学周报与课程级研究生助教审核 | Should | 13 | `courses` / 前端 | 已完成 | `course_assistants`（ADR-019）+ 跨课 403 拦截 |
 | US-08 | AI 治理审批 | AI 巡检冻结目标版本建工单、管理员审批复核与五轮闭环 | Should | 13 | `governance` / Agent | 已完成 | 工具双重鉴权 + `governance_execution_jobs` |
-| US-09 | AI 性能与 RAG | 编排执行池（3 主编排 + 5 执行）、计划并发与混合 RAG 管线 | Should | 13 | Agent | 管线完成 | 计划并发 P95 -74.7%；RAG 默认关闭待实测 |
+| US-09 | AI 性能与 RAG | 编排执行池（3 治理槽 + 5 问答槽）、计划并发、SSE 进度流与混合 RAG | Should | 13 | Agent | 管线完成 | 计划并发 P95 -74.7%、PR #26 SSE 进度流；RAG 默认关闭待实测 |
 | US-10 | 4C4G 运维 | 构建运行分离、动态连接池探测、Nginx 限流与公网三端口部署 | Should | 8 | `deploy` / `core` | 已完成 | `106.54.208.203:3000/3010/3020` 在线运行 |
 
 ---
@@ -38,18 +38,18 @@
 ## 三、燃尽趋势与速度变化分析
 
 <div class="figure-block">
-  <img src="./burndown/burndown.png" alt="图 1 项目开放范围燃尽图" style="max-width: 86%;"/>
+  <img src="./交付/D3-agile/burndown/burndown.png" alt="图 1 项目开放范围燃尽图" style="max-width: 86%;"/>
   <p class="figure-caption">图 1　CampusOverflow AI 迭代燃尽图（数据源：workplace/wiki/项目燃尽.md）</p>
 </div>
 
 <div class="callout-box">
   <strong>燃尽曲线走势分析（为何总任务数随迭代上升）：</strong><br/>
-  ① <strong>9 月（Sprint 1，59 提交）</strong>：聚焦课程基线与后端 4.5 层骨架，任务范围稳定在 20 项左右；<br/>
-  ② <strong>10 月（Sprint 2，252 提交）</strong>：启动三端页面与 Agent 受控主干联调，团队拆解细化出三端页面、BFF 与五轮审批任务，灰线（总任务）与绿线（累计完成）同步陡升；<br/>
-  ③ <strong>11–12 月（Sprint 3–4，217 提交）</strong>：全面质量审计与安全复审补入课程级助教收口、边缘验签、双令牌租约等加固项，截至 11-19 累计完成 <strong>114 / 126</strong>，12 月集中完成公网三端口部署与安全收口，剩余项（橙线）持续保持在可控低位。
+  ① <strong>9 月（Sprint 1，59 非合并提交）</strong>：聚焦课程基线与后端 4.5 层骨架，任务范围稳定在 20 项左右；<br/>
+  ② <strong>10 月（Sprint 2，268 非合并提交）</strong>：启动三端页面与 Agent 受控主干联调，团队拆解细化出三端页面、BFF 与五轮审批任务，灰线（总任务）与绿线（累计完成）同步陡升；<br/>
+  ③ <strong>11–12 月（Sprint 3–4，307 非合并提交）</strong>：全面质量审计与安全复审补入课程级助教收口、边缘验签、封禁申诉（PR #23）、AI 回答 SSE 进度流与幂等审批（PR #26）及全员对照归档（PR #27），已打标 <code>v1.0-final</code>。
 </div>
 
 <div class="figure-block">
   <img src="./交付/diagrams/d5_module_commits.png" alt="图 2 三端子系统提交分布" style="max-width: 82%;"/>
-  <p class="figure-caption">图 2　四个 Sprint 内前端（181）、业务后端（170）、规格文档（164）与 Agent（124）均衡推进统计</p>
+  <p class="figure-caption">图 2　origin/main 四个 Sprint 内规格文档（245）、前端（190）、业务后端（181）、Agent（127）与部署 CI（41）均衡推进统计</p>
 </div>

@@ -1,4 +1,4 @@
-# CampusOverflow AI 系统设计文档总索引（`docs/design/`）
+﻿# CampusOverflow AI 系统设计文档总索引（`docs/design/`）
 
 > 本目录依据《软件工程》课程表 3 仓库目录规范建立，集中索引本项目的 **架构图、ER 图、时序图、前端/后端/Agent 三端设计基线、20 份 ADR 决策记录及接口文档**，便于评委在仓库预审阶段一站式查阅。
 
@@ -8,11 +8,13 @@
 
 | 图件名称 | 文件路径 | 说明 |
 | --- | --- | --- |
-| 三服务总体架构图 | [`diagrams/architecture.png`](./diagrams/architecture.png) / [`../../assets/architecture.svg`](../../assets/architecture.svg) | Next.js 16 三端 + FastAPI 6 模块 4.5 层 + Agent 编排执行池 + MySQL/PostgreSQL |
+| 三服务总体架构与调用链路图 | [`diagrams/flow_s4_arch.png`](./diagrams/flow_s4_arch.png) / [`../../assets/architecture.svg`](../../assets/architecture.svg) | Next.js 前端 + FastAPI 模块化单体后端 + TypeScript Agent 服务、MySQL 49 表与 PostgreSQL/KB 边界 |
+| Next.js BFF 请求与 SSE 时序图 | [`diagrams/flow_s5_bff_seq.png`](./diagrams/flow_s5_bff_seq.png) | 浏览器经端口隔离 Cookie 访问 `/api/backend/*` 与 `/api/agent/*` SSE 透传全链路 |
+| 采纳最佳答案全链路与事务图 | [`diagrams/flow_s7_accept.png`](./diagrams/flow_s7_accept.png) / [`diagrams/seq_accept_answer.svg`](./diagrams/seq_accept_answer.svg) | React → BFF → FastAPI Service 锁记录 → Domain 校验 → 单事务提交（含 AI 回答不加声誉规则） |
+| 核心业务 ER 与 49 表归属图 | [`diagrams/flow_s8_er.png`](./diagrams/flow_s8_er.png) / [`diagrams/ppt_s8_db_schema.png`](./diagrams/ppt_s8_db_schema.png) | 多对多中间表（`course_members`、`course_assistants`）、联合唯一约束与六大板块 49 张表总览 |
+| Agent 槽位调度与治理审批链路图 | [`diagrams/flow_s9_gov_pool.png`](./diagrams/flow_s9_gov_pool.png) / [`diagrams/seq_governance_loop.svg`](./diagrams/seq_governance_loop.svg) | 3 治理槽 + 5 问答槽检查点让位恢复、目标版本冻结与批准后乐观并发重检流程 |
+| 混合 RAG 检索与生成全链路图 | [`diagrams/flow_s10_rag.png`](./diagrams/flow_s10_rag.png) | 复合问题拆解 → 并行 Embedding(HNSW)+BM25 → RRF → 去重扩展 → 可选 Rerank → 卡片证据 |
 | 用户故事地图 | [`diagrams/user_story_map.svg`](./diagrams/user_story_map.svg) | Epic → Story → Sprint 1–4 映射（Must 100% 闭环 + Should 自主拓展） |
-| 核心业务 ER 图 | [`diagrams/er_diagram.svg`](./diagrams/er_diagram.svg) | 覆盖 49 张真实数据表的核心关系模型（含 `course_assistants` 与治理租约表） |
-| 采纳回答单事务时序图 | [`diagrams/seq_accept_answer.svg`](./diagrams/seq_accept_answer.svg) | `qa/service` 与 `interaction/service` 共享 Session 单点 `db.commit()` |
-| 四态治理双环时序图 | [`diagrams/seq_governance_loop.svg`](./diagrams/seq_governance_loop.svg) | AI 建单冻结版本 → 人工批准 → 后端探针复核 → 真实处置与审计 |
 | 前端三端布局与 BFF 交互图 | [`diagrams/frontend-portals-architecture.html`](./diagrams/frontend-portals-architecture.html) | Archify 可交互 HTML（学生 8:4 / 教师无侧栏 / 管理双栏 + 端口 Cookie） |
 | 混合 RAG 与信息流交互图 | [`diagrams/rag-orchestration-and-propagation.html`](./diagrams/rag-orchestration-and-propagation.html) | Archify 可交互 HTML（五步检索顺序、失败回退与工具双重鉴权） |
 | 学生提问主链路图 | [`diagrams/student-question-flow.html`](./diagrams/student-question-flow.html) | Archify 可交互 HTML（XSS 清洗、标签与状态同步） |
@@ -47,7 +49,7 @@
 | :---: | --- | --- |
 | ADR-001 | 阶段范围与分期 | [`ADR-001-阶段范围与分期.md`](../decisions/ADR-001-阶段范围与分期.md) |
 | ADR-002 | Agent 受控运行主干 | [`ADR-002-Agent受控运行主干.md`](../decisions/ADR-002-Agent受控运行主干.md) |
-| ADR-003 | 编排和执行池（3 个主编排 + 5 个执行） | [`ADR-003-主子Agent池.md`](../decisions/ADR-003-主子Agent池.md) |
+| ADR-003 | 编排和执行池（3 个治理编排槽 + 5 个问答执行槽） | [`ADR-003-主子Agent池.md`](../decisions/ADR-003-主子Agent池.md) |
 | ADR-004 | 个人记忆隔离边界 | [`ADR-004-个人记忆隔离.md`](../decisions/ADR-004-个人记忆隔离.md) |
 | ADR-005 | 混合 RAG 实现与重排选型 | [`ADR-005-RAG实现与重排选型.md`](../decisions/ADR-005-RAG实现与重排选型.md) |
 | ADR-006 | P0 租约排队与重试预算 | [`ADR-006-P0租约排队与重试预算.md`](../decisions/ADR-006-P0租约排队与重试预算.md) |

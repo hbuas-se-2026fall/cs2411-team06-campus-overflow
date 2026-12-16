@@ -1,0 +1,7 @@
+# CampusOverflow AI 仓库根目录一键启动入口（Compose v2）
+# 完整服务编排位于 ./campus-overflow-ai/deploy/docker-compose.prod.yml
+# 使用前请先复制配置：cp campus-overflow-ai/deploy/.env.prod.example campus-overflow-ai/deploy/.env
+# 启动命令：docker compose --env-file campus-overflow-ai/deploy/.env up -d
+
+include:
+  - path: ./campus-overflow-ai/deploy/docker-compose.prod.yml

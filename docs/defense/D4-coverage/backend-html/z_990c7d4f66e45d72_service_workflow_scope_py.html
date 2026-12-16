@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Coverage for app\modules\governance\service_workflow_scope.py: 78%</title>
+    <link rel="icon" sizes="32x32" href="favicon_32_cb_c827f16f.png">
+    <link rel="stylesheet" href="style_cb_0853b3de.css" type="text/css">
+    <script src="coverage_html_cb_188fc9a4.js" defer></script>
+</head>
+<body class="pyfile">
+<header>
+    <div class="content">
+        <h1>
+            <span class="text">Coverage for </span><b>app<span class="sep">\</span>modules<span class="sep">\</span>governance<span class="sep">\</span>service_workflow_scope.py</b>:
+            <span class="pc_cov">78%</span>
+        </h1>
+        <aside id="help_panel_wrapper">
+            <input id="help_panel_state" type="checkbox">
+            <label for="help_panel_state">
+                <img id="keyboard_icon" src="keybd_closed_cb_900cfef5.png" alt="Show/hide keyboard shortcuts">
+            </label>
+            <div id="help_panel">
+                <p class="legend">Shortcuts on this page</p>
+                <div class="keyhelp">
+                    <p>
+                        <kbd>r</kbd>
+                        <kbd>m</kbd>
+                        <kbd>x</kbd>
+                        <kbd>p</kbd>
+                        &nbsp; toggle line displays
+                    </p>
+                    <p>
+                        <kbd>j</kbd>
+                        <kbd>k</kbd>
+                        &nbsp; next/prev highlighted chunk
+                    </p>
+                    <p>
+                        <kbd>0</kbd> &nbsp; (zero) top of page
+                    </p>
+                    <p>
+                        <kbd>1</kbd> &nbsp; (one) first highlighted chunk
+                    </p>
+                    <p>
+                        <kbd>[</kbd>
+                        <kbd>]</kbd>
+                        &nbsp; prev/next file
+                    </p>
+                    <p>
+                        <kbd>u</kbd> &nbsp; up to the index
+                    </p>
+                    <p>
+                        <kbd>?</kbd> &nbsp; show/hide this help
+                    </p>
+                </div>
+            </div>
+        </aside>
+        <h2>
+            <span class="text">36 statements &nbsp;</span>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">30<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">6<span class="text"> missing</span></button>
+            <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
+            <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">6<span class="text"> partial</span></button>
+        </h2>
+        <p class="text">
+            <a id="prevFileLink" class="nav" href="z_990c7d4f66e45d72_service_workflow_scan_py.html">&#xab; prev</a> &nbsp; &nbsp;
+            <a id="indexLink" class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
+            <a id="nextFileLink" class="nav" href="z_29f20eceabfcdfe1___init___py.html">&#xbb; next</a>
+            &nbsp; &nbsp; &nbsp;
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.16.0">coverage.py v7.16.0</a>,
+            created at 2026-12-13 01:39 +0800
+        </p>
+        <aside class="hidden">
+            <button type="button" class="button_next_chunk" data-shortcut="j"></button>
+            <button type="button" class="button_prev_chunk" data-shortcut="k"></button>
+            <button type="button" class="button_top_of_page" data-shortcut="0"></button>
+            <button type="button" class="button_first_chunk" data-shortcut="1"></button>
+            <button type="button" class="button_prev_file" data-shortcut="["></button>
+            <button type="button" class="button_next_file" data-shortcut="]"></button>
+            <button type="button" class="button_to_index" data-shortcut="u"></button>
+            <button type="button" class="button_show_hide_help" data-shortcut="?"></button>
+        </aside>
+    </div>
+</header>
+<main id="source">
+    <p class="pln"><span class="n"><a id="t1" href="#t1">1</a></span><span class="t"><span class="str">&quot;&quot;&quot;&#31995;&#32479;&#26681;&#20219;&#21153;&#33539;&#22260;&#26657;&#39564;&#65307;&#31995;&#32479;&#36523;&#20221;&#19981;&#26144;&#23556;&#21040;&#20219;&#20309;&#31649;&#29702;&#21592;&#36134;&#21495;&#12290;&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t2" href="#t2">2</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t3" href="#t3">3</a></span><span class="t"><span class="key">from</span> <span class="nam">datetime</span> <span class="key">import</span> <span class="nam">UTC</span><span class="op">,</span> <span class="nam">datetime</span><span class="op">,</span> <span class="nam">timedelta</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t4" href="#t4">4</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t5" href="#t5">5</a></span><span class="t"><span class="key">from</span> <span class="nam">sqlalchemy</span><span class="op">.</span><span class="nam">orm</span> <span class="key">import</span> <span class="nam">Session</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t6" href="#t6">6</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t"><span class="key">from</span> <span class="nam">app</span><span class="op">.</span><span class="nam">core</span><span class="op">.</span><span class="nam">config</span> <span class="key">import</span> <span class="nam">settings</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t"><span class="key">from</span> <span class="nam">app</span><span class="op">.</span><span class="nam">modules</span><span class="op">.</span><span class="nam">governance</span> <span class="key">import</span> <span class="nam">domain</span><span class="op">,</span> <span class="nam">repository</span><span class="op">,</span> <span class="nam">service_approvals</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">app</span><span class="op">.</span><span class="nam">modules</span><span class="op">.</span><span class="nam">qa</span> <span class="key">import</span> <span class="nam">service</span> <span class="key">as</span> <span class="nam">qa_service</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t"><span class="key">def</span> <span class="nam">active_task</span><span class="op">(</span><span class="nam">db</span><span class="op">:</span> <span class="nam">Session</span><span class="op">,</span> <span class="nam">task_id</span><span class="op">:</span> <span class="nam">str</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par run show_par"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t">    <span class="key">if</span> <span class="key">not</span> <span class="nam">settings</span><span class="op">.</span><span class="nam">governance_workflow_enabled</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">13&#x202F;&#x219B;&#x202F;14</span><span class="annotate long">line 13 didn't jump to line 14 because the condition on line 13 was never true</span></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t14" href="#t14">14</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">GovernanceExecutorDisabledError</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t15" href="#t15">15</a></span><span class="t">    <span class="nam">root</span> <span class="op">=</span> <span class="nam">repository</span><span class="op">.</span><span class="nam">get_patrol_workflow_task</span><span class="op">(</span><span class="nam">db</span><span class="op">,</span> <span class="nam">task_id</span><span class="op">=</span><span class="nam">task_id</span><span class="op">,</span> <span class="nam">for_update</span><span class="op">=</span><span class="key">True</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par run show_par"><span class="n"><a id="t16" href="#t16">16</a></span><span class="t">    <span class="key">if</span> <span class="nam">root</span> <span class="key">is</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">16&#x202F;&#x219B;&#x202F;17</span><span class="annotate long">line 16 didn't jump to line 17 because the condition on line 16 was never true</span></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t17" href="#t17">17</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">DecisionNotFoundError</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t18" href="#t18">18</a></span><span class="t">    <span class="key">if</span> <span class="nam">root</span><span class="op">.</span><span class="nam">status</span> <span class="op">!=</span> <span class="str">&quot;active&quot;</span> <span class="key">or</span> <span class="nam">root</span><span class="op">.</span><span class="nam">created_at</span><span class="op">.</span><span class="nam">replace</span><span class="op">(</span><span class="nam">tzinfo</span><span class="op">=</span><span class="nam">UTC</span><span class="op">)</span> <span class="op">+</span> <span class="nam">timedelta</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t19" href="#t19">19</a></span><span class="t">        <span class="nam">days</span><span class="op">=</span><span class="num">7</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t20" href="#t20">20</a></span><span class="t">    <span class="op">)</span> <span class="op">&lt;=</span> <span class="nam">datetime</span><span class="op">.</span><span class="nam">now</span><span class="op">(</span><span class="nam">UTC</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t21" href="#t21">21</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">CaseTargetNotReadyError</span><span class="op">(</span><span class="str">&quot;&#26681;&#20219;&#21153;&#24050;&#32467;&#26463;&#25110;&#36807;&#26399;&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t22" href="#t22">22</a></span><span class="t">    <span class="key">return</span> <span class="nam">root</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t23" href="#t23">23</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t24" href="#t24">24</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t25" href="#t25">25</a></span><span class="t"><span class="key">def</span> <span class="nam">action_target</span><span class="op">(</span><span class="nam">db</span><span class="op">:</span> <span class="nam">Session</span><span class="op">,</span> <span class="nam">root</span><span class="op">,</span> <span class="nam">action</span><span class="op">:</span> <span class="nam">str</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">tuple</span><span class="op">[</span><span class="nam">str</span><span class="op">,</span> <span class="nam">int</span><span class="op">]</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t26" href="#t26">26</a></span><span class="t">    <span class="key">if</span> <span class="nam">action</span> <span class="key">in</span> <span class="op">{</span><span class="str">&quot;hide&quot;</span><span class="op">,</span> <span class="str">&quot;delete&quot;</span><span class="op">}</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t27" href="#t27">27</a></span><span class="t">        <span class="key">return</span> <span class="nam">root</span><span class="op">.</span><span class="nam">target_type</span><span class="op">,</span> <span class="nam">root</span><span class="op">.</span><span class="nam">target_id</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t28" href="#t28">28</a></span><span class="t">    <span class="nam">snapshot</span> <span class="op">=</span> <span class="nam">qa_service</span><span class="op">.</span><span class="nam">moderation_get_snapshot</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t29" href="#t29">29</a></span><span class="t">        <span class="nam">db</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t30" href="#t30">30</a></span><span class="t">        <span class="nam">root</span><span class="op">.</span><span class="nam">target_type</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t31" href="#t31">31</a></span><span class="t">        <span class="nam">root</span><span class="op">.</span><span class="nam">target_id</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t32" href="#t32">32</a></span><span class="t">        <span class="nam">for_update</span><span class="op">=</span><span class="key">True</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t33" href="#t33">33</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t34" href="#t34">34</a></span><span class="t">    <span class="nam">author_id</span> <span class="op">=</span> <span class="nam">snapshot</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="str">&quot;author_id&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par run show_par"><span class="n"><a id="t35" href="#t35">35</a></span><span class="t">    <span class="key">if</span> <span class="nam">author_id</span> <span class="key">is</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">35&#x202F;&#x219B;&#x202F;36</span><span class="annotate long">line 35 didn't jump to line 36 because the condition on line 35 was never true</span></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t36" href="#t36">36</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">CaseTargetNotReadyError</span><span class="op">(</span><span class="str">&quot;&#20851;&#32852;&#20316;&#32773;&#19981;&#23384;&#22312;&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t37" href="#t37">37</a></span><span class="t">    <span class="key">return</span> <span class="str">&quot;user&quot;</span><span class="op">,</span> <span class="nam">author_id</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t38" href="#t38">38</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t39" href="#t39">39</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t40" href="#t40">40</a></span><span class="t"><span class="key">def</span> <span class="nam">verify_system_call</span><span class="op">(</span><span class="nam">db</span><span class="op">:</span> <span class="nam">Session</span><span class="op">,</span> <span class="nam">item</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t41" href="#t41">41</a></span><span class="t">    <span class="nam">call</span> <span class="op">=</span> <span class="nam">item</span><span class="op">.</span><span class="nam">frozen_call</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par run show_par"><span class="n"><a id="t42" href="#t42">42</a></span><span class="t">    <span class="key">if</span> <span class="op">(</span>&nbsp;</span><span class="r"><span class="annotate short">42&#x202F;&#x219B;&#x202F;48</span><span class="annotate long">line 42 didn't jump to line 48 because the condition on line 42 was never true</span></span></p>
+    <p class="par par2 ru2 show_par"><span class="n"><a id="t43" href="#t43">43</a></span><span class="t">        <span class="nam">call</span><span class="op">.</span><span class="nam">requester_id</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par par2 ru2 show_par"><span class="n"><a id="t44" href="#t44">44</a></span><span class="t">        <span class="key">or</span> <span class="nam">item</span><span class="op">.</span><span class="nam">requester_id</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par par2 ru2 show_par"><span class="n"><a id="t45" href="#t45">45</a></span><span class="t">        <span class="key">or</span> <span class="key">not</span> <span class="nam">call</span><span class="op">.</span><span class="nam">workflow_task_id</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par par2 ru2 show_par"><span class="n"><a id="t46" href="#t46">46</a></span><span class="t">        <span class="key">or</span> <span class="nam">call</span><span class="op">.</span><span class="nam">workflow_round</span> <span class="key">is</span> <span class="key">None</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par par2 ru2 show_par"><span class="n"><a id="t47" href="#t47">47</a></span><span class="t">    <span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t48" href="#t48">48</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">CaseActionForbiddenError</span><span class="op">(</span><span class="str">&quot;&#31995;&#32479;&#30003;&#35831;&#36523;&#20221;&#32465;&#23450;&#26080;&#25928;&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t49" href="#t49">49</a></span><span class="t">    <span class="nam">root</span> <span class="op">=</span> <span class="nam">active_task</span><span class="op">(</span><span class="nam">db</span><span class="op">,</span> <span class="nam">call</span><span class="op">.</span><span class="nam">workflow_task_id</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t50" href="#t50">50</a></span><span class="t">    <span class="nam">verify_content_version</span><span class="op">(</span><span class="nam">db</span><span class="op">,</span> <span class="nam">root</span><span class="op">,</span> <span class="nam">call</span><span class="op">.</span><span class="nam">workflow_content_version</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par run show_par"><span class="n"><a id="t51" href="#t51">51</a></span><span class="t">    <span class="key">if</span> <span class="nam">action_target</span><span class="op">(</span><span class="nam">db</span><span class="op">,</span> <span class="nam">root</span><span class="op">,</span> <span class="nam">call</span><span class="op">.</span><span class="nam">action</span><span class="op">)</span> <span class="op">!=</span> <span class="op">(</span><span class="nam">call</span><span class="op">.</span><span class="nam">target_type</span><span class="op">,</span> <span class="nam">call</span><span class="op">.</span><span class="nam">target_id</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">51&#x202F;&#x219B;&#x202F;52</span><span class="annotate long">line 51 didn't jump to line 52 because the condition on line 51 was never true</span></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t52" href="#t52">52</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">CaseActionForbiddenError</span><span class="op">(</span><span class="str">&quot;&#31995;&#32479;&#30003;&#35831;&#36229;&#20986;&#26681;&#20219;&#21153;&#30446;&#26631;&#33539;&#22260;&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t53" href="#t53">53</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t54" href="#t54">54</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t55" href="#t55">55</a></span><span class="t"><span class="key">def</span> <span class="nam">verify_content_version</span><span class="op">(</span><span class="nam">db</span><span class="op">:</span> <span class="nam">Session</span><span class="op">,</span> <span class="nam">root</span><span class="op">,</span> <span class="nam">expected</span><span class="op">:</span> <span class="nam">str</span> <span class="op">|</span> <span class="key">None</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="par run show_par"><span class="n"><a id="t56" href="#t56">56</a></span><span class="t">    <span class="key">if</span> <span class="key">not</span> <span class="nam">expected</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">56&#x202F;&#x219B;&#x202F;57</span><span class="annotate long">line 56 didn't jump to line 57 because the condition on line 56 was never true</span></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t57" href="#t57">57</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">CaseActionForbiddenError</span><span class="op">(</span><span class="str">&quot;&#31995;&#32479;&#30003;&#35831;&#32570;&#23569;&#35268;&#21010;&#20869;&#23481;&#29256;&#26412;&#65292;&#35831;&#37325;&#26032;&#23457;&#26680;&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t58" href="#t58">58</a></span><span class="t">    <span class="nam">current</span> <span class="op">=</span> <span class="nam">service_approvals</span><span class="op">.</span><span class="nam">get_target_state</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t59" href="#t59">59</a></span><span class="t">        <span class="nam">db</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t60" href="#t60">60</a></span><span class="t">        <span class="nam">root</span><span class="op">.</span><span class="nam">target_type</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t61" href="#t61">61</a></span><span class="t">        <span class="nam">root</span><span class="op">.</span><span class="nam">target_id</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t62" href="#t62">62</a></span><span class="t">        <span class="nam">include_version</span><span class="op">=</span><span class="key">True</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t63" href="#t63">63</a></span><span class="t">        <span class="nam">for_update</span><span class="op">=</span><span class="key">True</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run run2"><span class="n"><a id="t64" href="#t64">64</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t65" href="#t65">65</a></span><span class="t">    <span class="key">if</span> <span class="nam">current</span><span class="op">.</span><span class="nam">state_version</span> <span class="op">!=</span> <span class="nam">expected</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t66" href="#t66">66</a></span><span class="t">        <span class="key">raise</span> <span class="nam">domain</span><span class="op">.</span><span class="nam">CaseTargetNotReadyError</span><span class="op">(</span><span class="str">&quot;&#35268;&#21010;&#25152;&#20381;&#25454;&#30340;&#20869;&#23481;&#24050;&#21464;&#21270;&#65292;&#35831;&#37325;&#26032;&#21028;&#26029;&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+</main>
+<footer>
+    <div class="content">
+        <p>
+            <a class="nav" href="z_990c7d4f66e45d72_service_workflow_scan_py.html">&#xab; prev</a> &nbsp; &nbsp;
+            <a class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
+            <a class="nav" href="z_29f20eceabfcdfe1___init___py.html">&#xbb; next</a>
+            &nbsp; &nbsp; &nbsp;
+            <a class="nav" href="https://coverage.readthedocs.io/en/7.16.0">coverage.py v7.16.0</a>,
+            created at 2026-12-13 01:39 +0800
+        </p>
+    </div>
+</footer>
+</body>
+</html>
