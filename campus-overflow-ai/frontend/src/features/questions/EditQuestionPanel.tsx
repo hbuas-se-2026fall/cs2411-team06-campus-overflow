@@ -15,6 +15,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
 } from "@/shared/components";
 import { useSessionStore } from "@/shared/stores/session-store";
 import { toErrorMessage } from "@/shared/hooks/useAsyncData";
@@ -132,7 +133,11 @@ export function EditQuestionPanel({ questionId }: { questionId: number }) {
         <span className="text-ink-muted">编辑</span>
       </nav>
 
-      <h1 className="text-[20px] font-semibold text-ink">编辑问题</h1>
+      <PageHeader
+        kicker="Edit / 编辑问题"
+        title="编辑问题"
+        description="仅可修改标题与正文；课程与标签在发布后锁定。"
+      />
 
       <QuestionForm<QuestionRecord>
         draftKey={`co_draft_edit_question_${questionId}`}
@@ -154,7 +159,7 @@ export function EditQuestionPanel({ questionId }: { questionId: number }) {
         onCancel={() => router.push(`/questions/${questionId}`)}
       />
 
-      <div className="border-t border-line pt-4">
+      <div className="border-t-2 border-ink pt-4">
         <Button variant="danger" onClick={() => setIsDeleteDialogOpen(true)}>
           删除问题
         </Button>

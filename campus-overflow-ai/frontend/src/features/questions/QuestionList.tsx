@@ -90,8 +90,8 @@ export function QuestionList({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Heading className="text-[22px] font-semibold text-ink">{title}</Heading>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink pb-3">
+        <Heading className="co-heading text-[28px] text-ink">{title}</Heading>
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={keyword}
@@ -101,9 +101,9 @@ export function QuestionList({
             }}
             placeholder="搜索问题标题"
             aria-label="搜索问题标题"
-            className="co-focusable h-9 w-[220px] rounded-md border border-line bg-canvas px-3 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="co-focusable h-10 w-[220px] rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
-          <div className="flex items-center gap-1 rounded-md border border-line bg-canvas p-0.5">
+          <div className="flex items-center gap-1 rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] p-1">
             {(["latest", "hot"] as QuestionSort[]).map((value) => (
               <button
                 key={value}
@@ -113,8 +113,10 @@ export function QuestionList({
                   setPage(1);
                 }}
                 aria-pressed={sort === value}
-                className={`co-focusable cursor-pointer rounded-sm px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ease-standard ${
-                  sort === value ? "bg-brand-soft text-brand-strong" : "text-ink-muted hover:bg-panel"
+                className={`co-focusable cursor-pointer rounded-[4px] px-3 py-1.5 text-[13px] font-bold transition-colors duration-150 ease-standard ${
+                  sort === value
+                    ? "bg-ink text-highlight"
+                    : "text-ink-muted hover:bg-highlight-soft hover:text-ink"
                 }`}
               >
                 {value === "latest" ? "最新" : "热门"}
@@ -128,10 +130,10 @@ export function QuestionList({
               setPage(1);
             }}
             aria-pressed={unresolvedOnly}
-            className={`co-focusable cursor-pointer rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ease-standard ${
+            className={`co-focusable cursor-pointer rounded-[8px] border-2 border-ink px-3 py-1.5 text-[13px] font-bold shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-y-0.5 active:shadow-none ${
               unresolvedOnly
-                ? "border-brand bg-brand-soft text-brand-strong"
-                : "border-line bg-canvas text-ink-muted hover:bg-panel"
+                ? "bg-highlight text-ink"
+                : "bg-canvas text-ink-muted hover:bg-highlight-soft"
             }`}
           >
             只看未解决
@@ -166,30 +168,30 @@ export function QuestionList({
         <>
           <ul className="flex flex-col gap-3">
             {items.map((question) => (
-              <li key={question.id}>
+              <li key={question.id} className="co-scroll-reveal">
                 <QuestionCard question={question} />
               </li>
             ))}
           </ul>
-          <p className="text-[12px] text-ink-subtle">共 {total} 条</p>
+          <p className="font-mono text-[12px] font-bold text-ink-subtle">共 {total} 条</p>
           {total > PAGE_SIZE ? (
             <nav className="flex items-center justify-center gap-3" aria-label="分页">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
-                className="co-focusable cursor-pointer rounded-md border border-line bg-canvas px-3 py-1.5 text-[13px] text-ink transition-colors duration-150 ease-standard hover:bg-panel disabled:cursor-not-allowed disabled:text-ink-subtle"
+                className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:bg-highlight disabled:cursor-not-allowed disabled:text-ink-subtle disabled:shadow-none"
               >
                 上一页
               </button>
-              <span className="text-[12px] text-ink-muted">
+              <span className="font-mono text-[12px] font-bold text-ink-muted">
                 第 {page} / {pageCount} 页
               </span>
               <button
                 type="button"
                 disabled={page >= pageCount}
                 onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-                className="co-focusable cursor-pointer rounded-md border border-line bg-canvas px-3 py-1.5 text-[13px] text-ink transition-colors duration-150 ease-standard hover:bg-panel disabled:cursor-not-allowed disabled:text-ink-subtle"
+                className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:bg-highlight disabled:cursor-not-allowed disabled:text-ink-subtle disabled:shadow-none"
               >
                 下一页
               </button>

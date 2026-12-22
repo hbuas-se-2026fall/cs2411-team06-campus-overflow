@@ -13,7 +13,7 @@ export default function HomePage() {
         fallback={
           <div className="flex flex-col gap-5">
             <div className="co-skeleton h-7 w-32 rounded-sm" />
-            <div className="co-skeleton h-10 w-full rounded-md" />
+            <div className="co-skeleton h-10 w-full rounded-[8px]" />
             <LoadingSkeleton variant="list" count={5} />
           </div>
         }

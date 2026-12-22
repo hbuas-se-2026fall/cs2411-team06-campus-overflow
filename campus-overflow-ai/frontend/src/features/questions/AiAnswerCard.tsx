@@ -160,19 +160,20 @@ export function AiAnswerCard({
   return (
     <section
       aria-label="AI 回答"
-      className="flex flex-col gap-3 rounded-lg border border-dashed border-brand-line bg-brand-soft p-5"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-[12px] border-[3px] border-ink bg-highlight-soft p-5 shadow-[8px_8px_0_var(--color-brand)] sm:p-6"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-[16px] font-semibold text-ink">AI 回答</h2>
-        <span className="rounded-full border border-brand-line bg-canvas px-2 py-0.5 text-[11px] text-brand-strong">
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2.5 border-r-2 border-ink bg-brand" />
+      <div className="flex flex-wrap items-center gap-2 pl-2">
+        <h2 className="font-display text-[20px] font-black tracking-[-0.02em] text-ink">AI 回答</h2>
+        <span className="rounded-full border-2 border-ink bg-ink px-2.5 py-0.5 text-[11px] font-bold text-highlight">
           AI 辅助参考
         </span>
         {isAccepted ? (
-          <span className="rounded-full border border-success/40 bg-success-soft px-2 py-0.5 text-[11px] text-success-ink">
+          <span className="rounded-full border-2 border-success bg-success-soft px-2.5 py-0.5 text-[11px] font-bold text-success-ink">
             已采纳为解决方案
           </span>
         ) : null}
-        <span className="text-[12px] text-ink-subtle">提问后自动生成 · 不计入回答数</span>
+        <span className="text-[12px] text-ink-muted">提问后自动生成 · 不计入回答数</span>
       </div>
 
       {status === "loading" ? (
@@ -216,7 +217,7 @@ export function AiAnswerCard({
 
           {expanded && view.sources.length > 0 ? (
             <div className="flex flex-col gap-1">
-              <h3 className="text-[12px] font-semibold text-ink-muted">引用来源</h3>
+              <h3 className="text-[12px] font-bold text-ink-muted">引用来源</h3>
               <ul className="flex flex-col gap-1 text-[12px] text-ink-muted">
                 {view.sources.map((source, index) => (
                   <li key={`${source.kind}-${source.id ?? source.chunkId ?? index}`}>

@@ -109,7 +109,7 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
               }}
             />
             <Card className="flex flex-col gap-3">
-              <h2 className="text-[15px] font-semibold text-ink">好问题更容易被解答</h2>
+              <h2 className="co-heading text-[17px] text-ink">好问题更容易被解答</h2>
               <ul className="flex flex-col gap-2">
                 {TIPS.map((tip) => (
                   <li
@@ -118,7 +118,7 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                      className="mt-[5px] h-2.5 w-2.5 shrink-0 rotate-45 border-2 border-ink bg-highlight"
                     />
                     {tip}
                   </li>

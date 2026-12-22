@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AuthShell } from "@/features/auth/AuthShell";
 import { RegisterForm } from "@/features/auth/RegisterForm";
 import { homePathForRole } from "@/shared/utils/access-policy";
 import { getServerMe } from "@/shared/utils/server-auth";
@@ -12,8 +13,8 @@ export default async function RegisterPage() {
   if (me) redirect(homePathForRole(me.role));
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-panel px-6 py-10">
+    <AuthShell>
       <RegisterForm />
-    </main>
+    </AuthShell>
   );
 }

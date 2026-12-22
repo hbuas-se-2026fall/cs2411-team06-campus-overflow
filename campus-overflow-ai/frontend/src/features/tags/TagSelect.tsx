@@ -84,7 +84,7 @@ export function TagSelect({
         }}
         placeholder="输入关键词搜索标签"
         aria-label="搜索标签"
-        className="co-focusable h-10 w-full rounded-md border border-line bg-canvas px-3 text-[13px] text-ink placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+        className="co-focusable h-10 w-full rounded-[8px] border-2 border-ink bg-canvas px-3 text-[13px] font-medium text-ink shadow-[3px_3px_0_var(--color-ink)] placeholder:text-ink-subtle transition-[border-color,box-shadow] duration-150 ease-standard focus:border-brand focus:shadow-[4px_4px_0_var(--color-brand)] focus:outline-none"
       />
       <Select
         aria-label={label}

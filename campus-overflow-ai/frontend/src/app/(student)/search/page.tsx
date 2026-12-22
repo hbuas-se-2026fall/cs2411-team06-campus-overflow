@@ -26,7 +26,7 @@ export default async function SearchPage({
         fallback={
           <div className="flex flex-col gap-5">
             <div className="co-skeleton h-7 w-28 rounded-sm" />
-            <div className="co-skeleton h-10 w-full max-w-[520px] rounded-md" />
+            <div className="co-skeleton h-10 w-full max-w-[520px] rounded-[8px]" />
             <LoadingSkeleton variant="list" count={5} />
           </div>
         }

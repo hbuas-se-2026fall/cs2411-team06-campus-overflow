@@ -86,13 +86,24 @@ export function TagDetailView({
         <span>标签</span>
       </nav>
 
-      <header className="rounded-lg border border-line bg-canvas p-6">
-        <h1 className="text-[22px] font-semibold text-ink">{tag?.name ?? `标签 #${tagId}`}</h1>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
+      <header className="relative overflow-hidden rounded-[10px] border-2 border-ink bg-canvas p-6 pl-8 shadow-[5px_5px_0_var(--color-ink)]">
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-3 border-r-2 border-ink bg-highlight"
+        />
+        <p className="co-kicker text-brand">Tag / 知识标签</p>
+        <h1 className="co-heading mt-1 text-[32px] text-ink">{tag?.name ?? `标签 #${tagId}`}</h1>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] font-medium text-ink-subtle">
           {typeLabel ? (
-            <span className="rounded-sm bg-panel px-2 py-0.5 text-ink-muted">{typeLabel}</span>
+            <span className="rounded-[4px] border-2 border-ink bg-highlight px-2 py-0.5 text-[11px] font-bold text-ink shadow-[2px_2px_0_var(--color-ink)]">
+              {typeLabel}
+            </span>
           ) : null}
-          {tag ? <span>{tag.question_count} 个问题</span> : <span>未找到标签资料</span>}
+          {tag ? (
+            <span className="font-mono font-bold text-ink-muted">{tag.question_count} 个问题</span>
+          ) : (
+            <span>未找到标签资料</span>
+          )}
         </p>
       </header>
 

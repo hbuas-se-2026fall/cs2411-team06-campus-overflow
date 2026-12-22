@@ -24,13 +24,13 @@ interface ToastState {
 // 快捷入口（§2.12）：通知中心恒显示；AI 记忆跳到本页记忆区；封禁申诉仅封禁态显示
 function QuickEntries({ isBanned }: { isBanned: boolean }) {
   return (
-    <div className="mt-5 border-t border-line pt-4">
+    <div className="mt-5 border-t-2 border-ink pt-4">
       <h3 className="text-[13px] font-medium text-ink-muted">快捷入口</h3>
       <ul className="mt-2 flex flex-col gap-1">
         <li>
           <Link
             href="/notifications"
-            className="co-focusable flex items-center justify-between rounded-md px-2 py-2 text-[14px] text-ink transition-colors duration-150 ease-standard hover:bg-panel hover:text-brand"
+            className="co-focusable flex items-center justify-between rounded-[8px] px-2 py-2 text-[14px] text-ink transition-colors duration-150 ease-standard hover:bg-panel hover:text-brand"
           >
             通知中心
             <span aria-hidden="true" className="text-ink-subtle">
@@ -41,7 +41,7 @@ function QuickEntries({ isBanned }: { isBanned: boolean }) {
         <li>
           <a
             href="#memory"
-            className="co-focusable flex items-center justify-between rounded-md px-2 py-2 text-[14px] text-ink transition-colors duration-150 ease-standard hover:bg-panel hover:text-brand"
+            className="co-focusable flex items-center justify-between rounded-[8px] px-2 py-2 text-[14px] text-ink transition-colors duration-150 ease-standard hover:bg-panel hover:text-brand"
           >
             我的 AI 记忆
             <span aria-hidden="true">→</span>
@@ -51,7 +51,7 @@ function QuickEntries({ isBanned }: { isBanned: boolean }) {
           <li>
             <Link
               href="/appeals/new"
-              className="co-focusable flex items-center justify-between rounded-md px-2 py-2 text-[14px] text-danger transition-colors duration-150 ease-standard hover:bg-danger-soft"
+              className="co-focusable flex items-center justify-between rounded-[8px] px-2 py-2 text-[14px] text-danger transition-colors duration-150 ease-standard hover:bg-danger-soft"
             >
               封禁申诉
               <span aria-hidden="true" className="text-ink-subtle">
@@ -116,14 +116,14 @@ export function ProfileCard({ me }: { me: UserMe }) {
   }
 
   return (
-    <section className="rounded-lg border border-line bg-canvas p-5">
+    <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
       {toast ? (
         <div className="fixed left-1/2 top-20 z-50 w-[min(90vw,360px)] -translate-x-1/2">
           <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
         </div>
       ) : null}
 
-      <h2 className="text-[16px] font-semibold text-ink">我的资料</h2>
+      <h2 className="co-heading text-[17px] text-ink">我的资料</h2>
 
       <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
         <div className="flex items-center gap-4">

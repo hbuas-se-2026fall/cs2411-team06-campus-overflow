@@ -42,20 +42,20 @@ export const AnswerForm = forwardRef<AnswerFormHandle, { onSubmit: (body: string
     }
 
     return (
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[14px] font-semibold text-ink">写回答</span>
+          <span className="co-heading text-[15px] text-ink">写回答</span>
           <textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
             rows={5}
             placeholder="支持 Markdown，尽量把思路写清楚"
-            className="co-focusable w-full resize-y rounded-md border border-line bg-canvas px-3 py-2 text-[14px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="co-focusable w-full resize-y rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-2 text-[14px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
 
         {error ? (
-          <p role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] text-danger-ink">
+          <p role="alert" className="rounded-[8px] border-2 border-danger bg-danger-soft px-3 py-2 text-[13px] font-bold text-danger-ink shadow-[2px_2px_0_var(--color-ink)]">
             {error}
           </p>
         ) : null}
@@ -64,7 +64,7 @@ export const AnswerForm = forwardRef<AnswerFormHandle, { onSubmit: (body: string
           <button
             type="submit"
             disabled={pending}
-            className="co-focusable cursor-pointer rounded-md bg-brand px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-subtle"
+            className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-brand px-4 py-2 text-[14px] font-bold text-white shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:border-ink disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
           >
             {pending ? "发布中…" : "发布回答"}
           </button>

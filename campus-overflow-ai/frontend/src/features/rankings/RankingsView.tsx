@@ -9,6 +9,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
   TabNav,
   UserLine,
 } from "@/shared/components";
@@ -32,9 +33,9 @@ const TAB_PERIOD: Record<RankingTab, RankPeriod> = {
 
 // 前三名红底徽标 + 其余名次纯文本（设计系统语义色）
 const TOP_BADGE =
-  "inline-flex h-6 w-6 items-center justify-center rounded-full bg-danger-soft text-[13px] font-semibold text-danger-ink";
+  "inline-flex h-7 w-7 items-center justify-center rounded-[6px] border-2 border-ink bg-highlight text-[13px] font-black text-ink shadow-[2px_2px_0_var(--color-ink)]";
 const PLAIN_BADGE =
-  "inline-flex h-6 w-6 items-center justify-center text-[13px] font-medium text-ink-muted";
+  "inline-flex h-7 w-7 items-center justify-center font-mono text-[13px] font-bold text-ink-muted";
 
 function isRankingTab(key: string): key is RankingTab {
   return RANK_TABS.some((tab) => tab.key === key);
@@ -93,10 +94,14 @@ export function RankingsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[22px] font-semibold text-ink">排行榜</h1>
+      <PageHeader
+        kicker="Leaderboard / 声望榜"
+        title="排行榜"
+        description="周榜、月榜与课程榜按声望变动实时排序，点击任意条目查看用户主页。"
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabNav tabs={RANK_TABS} active={tab} onChange={handleTabChange} className="border-none" />
+        <TabNav tabs={RANK_TABS} active={tab} onChange={handleTabChange} />
         {tab === "course" ? (
           <div className="w-full sm:w-64">
             <CourseSelect
@@ -128,16 +133,16 @@ export function RankingsView({
       ) : null}
 
       {isReady && entries.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
+        <div className="overflow-x-auto rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)]">
           <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-line text-[12px] text-ink-subtle">
-                <th scope="col" className="py-3 pl-5 pr-4 font-medium">名次</th>
-                <th scope="col" className="py-3 pr-4 font-medium">用户</th>
-                <th scope="col" className="py-3 pr-4 font-medium">声望值</th>
-                <th scope="col" className="py-3 pr-4 font-medium">提问数</th>
-                <th scope="col" className="py-3 pr-4 font-medium">回答数</th>
-                <th scope="col" className="py-3 pr-4 font-medium">采纳率</th>
+            <thead className="bg-highlight">
+              <tr className="border-b-2 border-ink text-[12px] font-black text-ink">
+                <th scope="col" className="py-3 pl-5 pr-4">名次</th>
+                <th scope="col" className="py-3 pr-4">用户</th>
+                <th scope="col" className="py-3 pr-4">声望值</th>
+                <th scope="col" className="py-3 pr-4">提问数</th>
+                <th scope="col" className="py-3 pr-4">回答数</th>
+                <th scope="col" className="py-3 pr-4">采纳率</th>
               </tr>
             </thead>
             <tbody>
@@ -147,7 +152,7 @@ export function RankingsView({
                   <tr
                     key={entry.user_id}
                     onClick={() => router.push(`/users/${entry.user_id}`)}
-                    className="cursor-pointer border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-panel"
+                    className="cursor-pointer border-b-2 border-ink transition-colors duration-150 ease-standard last:border-b-0 hover:bg-highlight-soft"
                   >
                     <td className="py-3 pl-5 pr-4">
                       {rank <= 3 ? (
@@ -165,7 +170,7 @@ export function RankingsView({
                         size="sm"
                       />
                     </td>
-                    <td className="py-3 pr-4 text-[14px] font-medium text-ink">{entry.score}</td>
+                    <td className="py-3 pr-4 font-display text-[16px] font-black tabular-nums text-ink">{entry.score}</td>
                     <td className="py-3 pr-4 text-[13px] text-ink-muted">
                       {entry.question_count}
                     </td>

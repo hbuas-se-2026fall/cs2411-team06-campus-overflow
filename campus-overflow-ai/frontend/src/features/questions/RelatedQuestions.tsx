@@ -26,8 +26,8 @@ export function RelatedQuestions({ questionId }: { questionId: number }) {
   }, [questionId]);
 
   return (
-    <section className="rounded-lg border border-line bg-canvas p-4">
-      <h2 className="text-[14px] font-semibold text-ink">相关问题</h2>
+    <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4">
+      <h2 className="co-heading text-[15px] text-ink">相关问题</h2>
       <div className="mt-3">
         {items === null ? (
           <div className="flex flex-col gap-2" role="status" aria-live="polite">

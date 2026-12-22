@@ -27,7 +27,7 @@ const TYPE_META: Record<
     icon: "ℹ",
     label: "提示",
     defaultTitle: "温馨提示",
-    iconClass: "border border-line bg-panel text-ink-muted",
+    iconClass: "bg-panel text-ink",
   },
 };
 
@@ -73,30 +73,39 @@ export function ActionResultView({ type, title, message, returnTo }: ActionResul
   return (
     <Card
       isPadded={false}
-      className="mx-auto flex w-full max-w-[440px] flex-col items-center gap-5 px-6 py-10 text-center"
+      className="mx-auto flex w-full max-w-[460px] flex-col items-center gap-5 overflow-hidden px-6 py-12 text-center"
     >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-2.5 border-b-2 border-ink bg-highlight"
+      />
       <span
         role="img"
         aria-label={meta.label}
-        className={`flex h-16 w-16 items-center justify-center rounded-full text-[28px] font-semibold ${meta.iconClass}`}
+        className={`flex h-16 w-16 -rotate-3 items-center justify-center rounded-[12px] border-2 border-ink text-[32px] font-black shadow-[5px_5px_0_var(--color-ink)] ${meta.iconClass}`}
       >
         {meta.icon}
       </span>
       <div className="flex flex-col gap-2">
-        <h1 className="text-[18px] font-semibold text-ink">{title}</h1>
-        {message ? <p className="text-[13px] leading-relaxed text-ink-muted">{message}</p> : null}
+        <span className="co-kicker block text-brand">Result / 操作结果</span>
+        <h1 className="co-display text-[32px] text-ink">{title}</h1>
+        {message ? (
+          <p className="mx-auto max-w-[36ch] text-[13px] leading-relaxed text-ink-muted">
+            {message}
+          </p>
+        ) : null}
       </div>
       <div className="mt-1 flex flex-wrap justify-center gap-3">
         <Link
           href="/questions/new"
-          className="co-focusable inline-flex h-10 items-center justify-center rounded-md bg-brand px-4 text-[14px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong"
+          className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border-2 border-ink bg-brand px-4 text-[14px] font-bold text-white shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none"
         >
           继续提问
         </Link>
         {returnTo !== null ? (
           <Link
             href={returnTo}
-            className="co-focusable inline-flex h-10 items-center justify-center rounded-md border border-line bg-canvas px-4 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+            className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-4 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
           >
             返回来源页
           </Link>

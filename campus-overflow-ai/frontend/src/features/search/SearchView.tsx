@@ -20,6 +20,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
   TagChip,
 } from "@/shared/components";
@@ -266,19 +267,23 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[22px] font-semibold text-ink">搜索记录</h1>
+      <PageHeader
+        kicker="Search / 全站检索"
+        title="搜索记录"
+        description="跨问题、课程与标签检索；输入课程名、知识点或报错信息，一次查看相关结果。"
+      />
 
       {/* 搜索框：自动聚焦、保留关键词（§2.17） */}
-      <form role="search" onSubmit={handleSubmit} className="flex items-center gap-2">
+      <form role="search" onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
         <input
           value={inputValue}
           onChange={(event) => setInputValue(event.target.value)}
           placeholder="搜索问题、课程或标签"
           aria-label="全站搜索"
           autoFocus
-          className="co-focusable h-10 w-full max-w-[520px] rounded-md border border-line bg-canvas px-3 text-[14px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+          className="co-focusable h-11 min-w-0 flex-1 rounded-[8px] border-2 border-ink bg-canvas shadow-[3px_3px_0_var(--color-ink)] px-3.5 text-[14px] font-medium text-ink transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand focus:border-brand focus:shadow-[4px_4px_0_var(--color-brand)] focus:outline-none sm:max-w-[560px]"
         />
-        <Button type="submit">搜索</Button>
+        <Button type="submit" className="h-11">搜索</Button>
       </form>
 
       {hasKeyword ? (
@@ -291,7 +296,7 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
 
       {showCourseMatches ? (
         <section aria-label="相关课程" className="flex flex-col gap-3">
-          <h2 className="text-[16px] font-semibold text-ink">
+          <h2 className="co-heading text-[17px] text-ink">
             相关课程
             <span className="ml-2 text-[12px] font-normal text-ink-subtle">
               共 {courseMatches.data?.total ?? 0} 门
@@ -313,7 +318,7 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
 
       {showTagMatches ? (
         <section aria-label="相关标签" className="flex flex-col gap-2">
-          <h2 className="text-[16px] font-semibold text-ink">相关标签</h2>
+          <h2 className="co-heading text-[17px] text-ink">相关标签</h2>
           <div className="flex flex-wrap gap-2">
             {tagMatches.data?.items.map((tag) => (
               <Link
@@ -339,7 +344,7 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
           {history.map((keyword) => (
             <span
               key={keyword}
-              className="inline-flex items-center rounded-full border border-line bg-panel"
+              className="inline-flex items-center rounded-full border-2 border-ink bg-panel"
             >
               <button
                 type="button"

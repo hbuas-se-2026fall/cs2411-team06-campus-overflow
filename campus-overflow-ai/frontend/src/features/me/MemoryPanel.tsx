@@ -71,9 +71,9 @@ function BrowserMemoryPanel() {
   }
 
   return (
-    <section id="memory" className="rounded-lg border border-line bg-canvas p-4" aria-label="个人记忆">
-      <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-semibold text-ink">个人记忆</h3>
+    <section id="memory" className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4" aria-label="个人记忆">
+      <div className="flex items-center justify-between gap-2 border-b-2 border-ink pb-2">
+        <h3 className="co-heading text-[17px] text-ink">个人记忆</h3>
         {entries !== null && entries.length > 0 ? (
           <Button variant="ghost" onClick={() => setConfirmingClear(true)}>
             全部清空
@@ -83,9 +83,10 @@ function BrowserMemoryPanel() {
       <p className="mt-1 text-[12px] text-ink-subtle">
         仅保存在本浏览器中、按账号隔离，AI 对话时作为偏好参考；不云同步，他人不可见。
       </p>
-      <label className="mt-2 flex items-center gap-2 text-[13px] text-ink">
+      <label className="mt-2 flex cursor-pointer items-center gap-2 text-[13px] text-ink">
         <input
           type="checkbox"
+          className="co-focusable h-3.5 w-3.5 accent-brand"
           checked={autoUpdate ?? false}
           onChange={(event) => {
             if (userId === undefined) return;
@@ -103,7 +104,7 @@ function BrowserMemoryPanel() {
               <span className="min-w-0 flex-1 text-ink">{entry.content}</span>
               <button
                 type="button"
-                className="shrink-0 text-[12px] text-red-500 hover:underline"
+                className="co-focusable shrink-0 rounded-[4px] border border-ink bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-danger-ink hover:bg-danger-soft"
                 onClick={() => handleRemove(entry.id)}
               >
                 删除
@@ -125,7 +126,7 @@ function BrowserMemoryPanel() {
             setError(null);
           }}
           placeholder="新增记忆（如：我偏好简洁的回答）"
-          className="flex-1 rounded border border-line px-3 py-2 text-[13px]"
+          className="co-focusable min-w-0 flex-1 rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle"
           aria-label="新增记忆内容"
         />
         <Button variant="ghost" onClick={() => handleAdd()} disabled={!draft.trim()}>
@@ -133,7 +134,7 @@ function BrowserMemoryPanel() {
         </Button>
       </div>
       {error !== null ? (
-        <p className="mt-1 text-[12px] text-red-600" role="alert">{error}</p>
+        <p className="mt-1 text-[12px] text-danger-ink" role="alert">{error}</p>
       ) : null}
 
       {confirmingClear ? (

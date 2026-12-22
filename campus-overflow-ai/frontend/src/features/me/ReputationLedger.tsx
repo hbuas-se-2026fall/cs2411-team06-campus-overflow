@@ -31,7 +31,7 @@ export function ReputationLedger() {
 
   if (isLoading) {
     return (
-      <section className="rounded-lg border border-line bg-canvas p-5">
+      <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
         <LoadingSkeleton variant="list" count={5} />
       </section>
     );
@@ -39,7 +39,7 @@ export function ReputationLedger() {
 
   if (error !== null) {
     return (
-      <section className="rounded-lg border border-line bg-canvas p-5">
+      <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
         <ErrorState message={error} onRetry={reload} />
       </section>
     );
@@ -48,7 +48,7 @@ export function ReputationLedger() {
   const summary = data;
   if (summary === null) {
     return (
-      <section className="rounded-lg border border-line bg-canvas p-5">
+      <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
         <ErrorState onRetry={reload} />
       </section>
     );
@@ -64,12 +64,12 @@ export function ReputationLedger() {
   });
 
   return (
-    <section className="rounded-lg border border-line bg-canvas p-5">
+    <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[16px] font-semibold text-ink">声望流水</h2>
+        <h2 className="co-heading text-[17px] text-ink">声望流水</h2>
         <p className="text-[13px] text-ink-muted">
           当前声望{" "}
-          <span className="text-[18px] font-semibold text-ink">{summary.score}</span>
+          <span className="co-heading text-[20px] text-ink">{summary.score}</span>
         </p>
       </div>
 
@@ -89,22 +89,22 @@ export function ReputationLedger() {
           ) : null}
           <table className="mt-3 w-full text-[13px]">
             <thead>
-              <tr className="border-b border-line text-left text-[12px] text-ink-subtle">
-                <th scope="col" className="py-2 font-medium">
+              <tr className="border-b-2 border-ink text-left text-[12px] text-ink-subtle">
+                <th scope="col" className="py-2 font-black">
                   时间
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="py-2 font-black">
                   事件
                 </th>
-                <th scope="col" className="py-2 text-right font-medium">
+                <th scope="col" className="py-2 text-right font-black">
                   变动
                 </th>
-                <th scope="col" className="py-2 text-right font-medium">
+                <th scope="col" className="py-2 text-right font-black">
                   余额
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y-2 divide-ink/20">
               {rows.map((row, index) => (
                 <tr key={`${row.created_at}-${row.ref_type}-${row.ref_id}-${index}`}>
                   <td className="py-2.5 pr-2 text-ink-muted">{timeAgo(row.created_at)}</td>

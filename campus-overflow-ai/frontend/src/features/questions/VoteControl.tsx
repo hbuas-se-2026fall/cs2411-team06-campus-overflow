@@ -15,10 +15,10 @@ export function VoteControl({
   label?: string;
 }) {
   const base =
-    "co-focusable h-7 w-7 rounded-md border text-[13px] leading-none transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60";
+    "co-focusable h-8 w-8 rounded-[6px] border-2 border-ink text-[13px] font-bold shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
 
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex w-11 shrink-0 flex-col items-center gap-1 rounded-[8px] border-2 border-ink bg-panel px-1 py-1.5">
       <button
         type="button"
         disabled={disabled}
@@ -27,13 +27,13 @@ export function VoteControl({
         aria-pressed={myVote === 1}
         className={`${base} cursor-pointer ${
           myVote === 1
-            ? "border-brand bg-brand-soft text-brand-strong"
-            : "border-line bg-canvas text-ink-muted hover:bg-panel"
+            ? "border-ink bg-brand text-white shadow-none"
+            : "border-ink bg-canvas text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
         }`}
       >
         ▲
       </button>
-      <span className="text-[13px] font-medium text-ink" aria-live="polite">
+      <span className="font-display text-[15px] font-black tabular-nums text-ink" aria-live="polite">
         {score}
       </span>
       <button
@@ -44,8 +44,8 @@ export function VoteControl({
         aria-pressed={myVote === -1}
         className={`${base} cursor-pointer ${
           myVote === -1
-            ? "border-danger-line bg-danger-soft text-danger-ink"
-            : "border-line bg-canvas text-ink-muted hover:bg-panel"
+            ? "border-ink bg-danger text-white shadow-none"
+            : "border-ink bg-canvas text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
         }`}
       >
         ▼

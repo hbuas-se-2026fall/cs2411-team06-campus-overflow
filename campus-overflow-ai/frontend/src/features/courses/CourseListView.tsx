@@ -9,6 +9,7 @@ import {
   ErrorState,
   Input,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
   Select,
 } from "@/shared/components";
@@ -100,28 +101,34 @@ export function CourseListView({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-ink">课程</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* 学期筛选走后端 semester 精确参数；常见学期固定提供，未知后台值动态补入 */}
-          <Select
-            aria-label="按学期筛选"
-            options={semesterOptions}
-            value={semester}
-            onChange={(event) => handleSemesterChange(event.target.value)}
-            className="h-9 w-[150px]"
-          />
-          <form role="search" aria-label="课程搜索" onSubmit={applyKeyword}>
-            <Input
-              value={keywordDraft}
-              onChange={(event) => setKeywordDraft(event.target.value)}
-              placeholder="搜索课程名 / 编码，回车触发"
-              aria-label="搜索课程"
-              className="h-9 w-[260px]"
-            />
-          </form>
-        </div>
-      </div>
+      <PageHeader
+        kicker="Catalog / 课程目录"
+        title="课程"
+        description="按学期与关键词检索课程，进入课程即可查看问答、热门问题与知识树。"
+        actions={
+          <div className="flex flex-wrap items-end gap-2">
+            {/* 学期筛选走后端 semester 精确参数；常见学期固定提供，未知后台值动态补入 */}
+            <div className="w-[150px]">
+              <Select
+                aria-label="按学期筛选"
+                options={semesterOptions}
+                value={semester}
+                onChange={(event) => handleSemesterChange(event.target.value)}
+                className="h-10"
+              />
+            </div>
+            <form role="search" aria-label="课程搜索" onSubmit={applyKeyword} className="w-[240px]">
+              <Input
+                value={keywordDraft}
+                onChange={(event) => setKeywordDraft(event.target.value)}
+                placeholder="搜索课程名 / 编码，回车触发"
+                aria-label="搜索课程"
+                className="h-10"
+              />
+            </form>
+          </div>
+        }
+      />
 
       {list.error === LOGIN_REQUIRED_MESSAGE ? (
         <EmptyState

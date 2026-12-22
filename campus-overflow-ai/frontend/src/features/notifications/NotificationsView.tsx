@@ -14,6 +14,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
   Toast,
   type ToastTone,
@@ -124,10 +125,14 @@ export function NotificationsView() {
         </div>
       ) : null}
 
-      <h1 className="text-[22px] font-semibold text-ink">通知中心</h1>
+      <PageHeader
+        kicker="Inbox / 消息中心"
+        title="通知中心"
+        description="回答、采纳与审核结果会汇总在这里；未读消息可一键标记全部已读。"
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="通知筛选" className="flex items-end gap-1 border-b border-line">
+        <div role="tablist" aria-label="通知筛选" className="flex items-end gap-1 border-b-2 border-ink">
           <button
             type="button"
             role="tab"
@@ -152,7 +157,7 @@ export function NotificationsView() {
           >
             未读
             {unreadCount > 0 ? (
-              <span aria-label={`${unreadCount} 条未读`} className="ml-1 text-[12px] font-semibold text-danger">
+              <span aria-label={`${unreadCount} 条未读`} className="ml-1 text-[12px] font-bold text-danger">
                 {unreadCount}
               </span>
             ) : null}
@@ -189,7 +194,7 @@ export function NotificationsView() {
         />
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-canvas">
+          <ul className="flex flex-col divide-y-2 divide-ink/20 rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)]">
             {items.map((item) => {
               const meta = TYPE_META[item.type] ?? SYSTEM_META;
               return (
@@ -197,11 +202,11 @@ export function NotificationsView() {
                   <button
                     type="button"
                     onClick={() => void handleItemClick(item)}
-                    className="co-focusable flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard hover:bg-panel"
+                    className="co-focusable flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ease-standard hover:bg-highlight-soft"
                   >
                     <span
                       aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-panel text-[16px]"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border-2 border-ink bg-highlight text-[16px] shadow-[2px_2px_0_var(--color-ink)]"
                     >
                       {meta.icon}
                     </span>
@@ -218,7 +223,10 @@ export function NotificationsView() {
                       </span>
                     </span>
                     {item.is_read ? null : (
-                      <span aria-label="未读" className="h-2 w-2 shrink-0 rounded-full bg-brand" />
+                      <span
+                        aria-label="未读"
+                        className="h-2.5 w-2.5 shrink-0 rotate-45 border border-ink bg-brand"
+                      />
                     )}
                   </button>
                 </li>

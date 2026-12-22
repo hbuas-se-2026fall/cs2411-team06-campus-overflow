@@ -22,7 +22,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   if (kind === "teacher") return <TeacherShell bareContent>{children}</TeacherShell>;
 
   return (
-    <div className="flex min-h-screen flex-col bg-panel">
+    <div className="co-grid-bg flex min-h-[100dvh] flex-col bg-canvas">
       <TopNav />
       <div className="flex-1">{children}</div>
     </div>

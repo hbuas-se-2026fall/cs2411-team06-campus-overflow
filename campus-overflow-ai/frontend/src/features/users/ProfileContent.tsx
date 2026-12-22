@@ -14,10 +14,10 @@ const PAGE_SIZE = 10;
 
 function AnswerSummary({ answer }: { answer: UserAnswer }) {
   return (
-    <article className="rounded-lg border border-line bg-canvas p-5">
+    <article className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
       <Link
         href={`/questions/${answer.question_id}#answer-${answer.id}`}
-        className="co-focusable text-[16px] font-semibold text-ink hover:text-brand"
+        className="co-focusable co-heading text-[17px] text-ink hover:text-brand"
       >
         {answer.question_title}
       </Link>

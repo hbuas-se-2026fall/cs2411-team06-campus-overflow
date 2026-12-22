@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { EmptyState } from "@/shared/components";
+import { EmptyState, PageHeader } from "@/shared/components";
 import { USER_ROLE } from "@/shared/constants/domain";
 import { useSessionStore } from "@/shared/stores/session-store";
 import { redirectToLogin } from "@/shared/utils/navigation";
@@ -41,8 +41,8 @@ export function MePanel() {
         <span className="sr-only">正在加载个人中心</span>
         <div className="co-skeleton h-7 w-28 rounded-sm" />
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="co-skeleton h-72 rounded-lg lg:col-span-5" />
-          <div className="co-skeleton h-72 rounded-lg lg:col-span-7" />
+          <div className="co-skeleton h-72 rounded-[10px] lg:col-span-5" />
+          <div className="co-skeleton h-72 rounded-[10px] lg:col-span-7" />
         </div>
       </div>
     );
@@ -50,7 +50,11 @@ export function MePanel() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[22px] font-semibold text-ink">个人中心</h1>
+      <PageHeader
+        kicker="Profile / 个人中心"
+        title="个人中心"
+        description="维护资料与个人记忆，查看助教认证进度和声望流水。"
+      />
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="flex flex-col gap-5">

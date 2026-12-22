@@ -101,20 +101,21 @@ export function RegisterForm() {
   const strengthMeta = strength ? STRENGTH_META[strength] : null;
 
   return (
-    <div className="w-full max-w-[440px] rounded-lg border border-line bg-canvas p-8">
-      <div className="flex items-center gap-2">
+    <div className="w-full max-w-[460px] rounded-[12px] border-[3px] border-ink bg-canvas p-7 shadow-[10px_10px_0_var(--color-brand)] sm:p-8">
+      <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-soft text-[14px] font-semibold text-brand"
+          className="flex h-8 w-8 rotate-[-3deg] items-center justify-center rounded-[4px] border-2 border-ink bg-highlight font-mono text-[11px] font-black text-ink shadow-[2px_2px_0_var(--color-ink)]"
         >
-          问
+          CO
         </span>
-        <span className="text-[15px] font-semibold text-ink">校园问答</span>
+        <span className="text-[14px] font-black tracking-[-0.02em] text-ink">校园问答</span>
       </div>
-      <h1 className="mt-3 text-[22px] font-semibold text-ink">注册校园问答账号</h1>
-      <p className="mt-1 text-[13px] text-ink-muted">注册后即可参与提问与回答；教师账号由管理员统一分配。</p>
+      <p className="co-kicker mt-6 text-brand">Join the table</p>
+      <h1 className="co-display mt-2 text-[36px] text-ink">注册校园问答账号</h1>
+      <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">注册后即可参与提问与回答；教师账号由管理员统一分配。</p>
 
-      <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form className="mt-7 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <Input
           label="用户名"
           name="username"
@@ -170,8 +171,8 @@ export function RegisterForm() {
                 {[1, 2, 3].map((segment) => (
                   <span
                     key={segment}
-                    className={`h-1 flex-1 rounded-full ${
-                      segment <= strengthMeta.filled ? strengthMeta.barClass : "bg-line"
+                    className={`h-1.5 flex-1 rounded-[2px] border border-ink ${
+                      segment <= strengthMeta.filled ? strengthMeta.barClass : "bg-panel"
                     }`}
                   />
                 ))}
@@ -200,7 +201,7 @@ export function RegisterForm() {
         ) : formError ? (
           <p
             role="alert"
-            className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] text-danger-ink"
+            className="rounded-[8px] border-2 border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-ink"
           >
             {formError}
           </p>
@@ -211,9 +212,9 @@ export function RegisterForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-[13px] text-ink-muted">
+      <p className="mt-7 border-t-2 border-ink pt-5 text-[13px] text-ink-muted">
         已有账号？
-        <Link href="/auth/login" className="co-focusable ml-1 text-brand underline underline-offset-2">
+        <Link href="/auth/login" className="co-focusable ml-1 font-bold text-brand underline decoration-highlight decoration-2 underline-offset-4">
           去登录
         </Link>
       </p>

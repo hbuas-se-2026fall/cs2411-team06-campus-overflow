@@ -39,12 +39,12 @@ export function ServerMemoryPanel({ ownerId }: { ownerId: number }) {
     const existing = document?.entries ?? [];
     void update([...existing, ...legacy.filter(entry => !existing.some(item => item.id === entry.id || item.content === entry.content))]);
   };
-  return <section aria-label="个人记忆" className="space-y-3 rounded border border-line bg-canvas p-4">
-    <h3 className="font-semibold">个人记忆</h3>
-    <p className="text-sm text-ink-subtle">保存到服务器私人目录，按账号隔离；中台会话不能读取。AI只读，清空后不再参与后续请求。</p>
-    {document?.entries.map(entry => <div key={entry.id} className="flex justify-between gap-3"><span>{entry.content}</span>
-      <button type="button" disabled={busy} onClick={() => void update(document.entries.filter(item => item.id !== entry.id))}>删除</button></div>)}
-    <input aria-label="新增记忆内容" className="rounded border border-line p-2" value={draft} maxLength={500} onChange={e => setDraft(e.target.value)} />
+  return <section aria-label="个人记忆" className="space-y-3 rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4">
+    <h3 className="co-heading text-[17px] text-ink">个人记忆</h3>
+    <p className="text-[13px] text-ink-subtle">保存到服务器私人目录，按账号隔离；中台会话不能读取。AI只读，清空后不再参与后续请求。</p>
+    {document?.entries.map(entry => <div key={entry.id} className="flex items-center justify-between gap-3 rounded-[6px] border border-ink bg-panel px-2.5 py-1.5 text-[13px]"><span className="min-w-0 break-words">{entry.content}</span>
+      <button type="button" className="co-focusable shrink-0 rounded-[4px] border border-ink bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-danger-ink hover:bg-danger-soft" disabled={busy} onClick={() => void update(document.entries.filter(item => item.id !== entry.id))}>删除</button></div>)}
+    <input aria-label="新增记忆内容" className="co-focusable w-full min-w-0 rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-2 text-[13px] text-ink" value={draft} maxLength={500} onChange={e => setDraft(e.target.value)} />
     <Button disabled={busy || !document || !draft.trim()} onClick={add}>添加</Button>
     <Button disabled={busy || !document?.entries.length} onClick={() => setConfirm("clear")}>全部清空</Button>
     {legacy.length > 0 ? <div className="space-y-2 text-sm"><p>检测到旧浏览器记忆，尚未上传。导入成功后可自行清理旧副本。</p>

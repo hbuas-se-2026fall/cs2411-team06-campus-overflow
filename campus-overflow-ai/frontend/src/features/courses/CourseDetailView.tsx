@@ -18,8 +18,8 @@ type LoadStatus = "loading" | "ready" | "error";
 /** 四聚合区块用的折叠卡片 */
 function AggBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-line bg-canvas p-4">
-      <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
+    <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4">
+      <h2 className="co-heading text-[15px] text-ink">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -155,10 +155,10 @@ export function CourseDetailView({
         <span>{detail.name}</span>
       </nav>
 
-      <section className="rounded-lg border border-line bg-canvas p-6">
+      <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-[22px] font-semibold text-ink">{detail.name}</h1>
+            <h1 className="co-heading text-[28px] text-ink">{detail.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
               <span className="text-ink-muted">{detail.code}</span>
               <span aria-hidden="true">·</span>
@@ -181,7 +181,7 @@ export function CourseDetailView({
             {canPost ? (
               <Link
                 href={`/questions/new?course_id=${courseId}`}
-                className="co-focusable rounded-md bg-brand px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong"
+                className="co-focusable rounded-[8px] border-2 border-ink bg-brand px-4 py-2 text-[13px] font-bold text-white shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none"
               >
                 我要提问
               </Link>
@@ -191,7 +191,7 @@ export function CourseDetailView({
                 type="button"
                 disabled={pending}
                 onClick={() => setConfirmLeave(true)}
-                className="co-focusable cursor-pointer rounded-md border border-line px-4 py-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel disabled:cursor-not-allowed disabled:text-ink-subtle"
+                className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-4 py-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel disabled:cursor-not-allowed disabled:text-ink-subtle"
               >
                 退出课程
               </button>
@@ -201,7 +201,7 @@ export function CourseDetailView({
                 type="button"
                 disabled={pending}
                 onClick={() => void handleJoin()}
-                className="co-focusable cursor-pointer rounded-md bg-brand px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-subtle"
+                className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-brand px-4 py-2 text-[13px] font-bold text-white shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
               >
                 加入课程
               </button>
