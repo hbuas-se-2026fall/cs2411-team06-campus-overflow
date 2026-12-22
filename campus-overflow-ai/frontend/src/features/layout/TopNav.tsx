@@ -49,6 +49,10 @@ export function TopNav() {
     pathname,
     open: false,
   });
+  if (menuState.pathname !== pathname) {
+    // 路径变化时重置抽屉状态，确保离开后返回旧路径不会沿用之前的展开状态
+    setMenuState({ pathname, open: false });
+  }
   const menuOpen = menuState.open && menuState.pathname === pathname;
   const menuSummaryRef = useRef<HTMLElement>(null);
   const isAuthed = status === "authed" && me !== null;
@@ -248,7 +252,7 @@ export function TopNav() {
               aria-expanded={menuOpen}
               onClick={(event) => {
                 event.preventDefault();
-                setMenuOpen((open) => !open);
+                setMenuOpen(!menuOpen);
               }}
               className="co-focusable-dark flex h-10 cursor-pointer list-none items-center rounded-[8px] border-2 border-night-line px-4 text-[13px] font-bold text-night-ink transition-colors duration-150 ease-standard motion-reduce:transition-none hover:border-highlight hover:text-highlight [&::-webkit-details-marker]:hidden"
             >

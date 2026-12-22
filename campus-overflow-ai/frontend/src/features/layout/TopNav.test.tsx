@@ -189,7 +189,25 @@ describe("TopNav", () => {
     expect(document.activeElement).toBe(summary);
   });
 
-  it("窄屏抽屉点击菜单项或路由切换后收起", () => {
+  it("窄屏抽屉连续点击同一菜单按钮可关闭并重新打开", () => {
+    render(<TopNav />);
+    const summary = screen.getByLabelText("打开主导航菜单");
+    const details = summary.closest("details") as HTMLDetailsElement;
+
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(summary.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.click(summary);
+    expect(details.open).toBe(false);
+    expect(summary.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(summary.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("窄屏抽屉点击菜单项或路由切换后收起，路由返回旧路径也不会重开", () => {
     const { rerender } = render(<TopNav />);
     const summary = screen.getByLabelText("打开主导航菜单");
     const details = summary.closest("details") as HTMLDetailsElement;
@@ -207,5 +225,11 @@ describe("TopNav", () => {
     mocks.pathname = "/notifications";
     rerender(<TopNav />);
     expect(details.open).toBe(false);
+
+    // 返回到最开始展开抽屉的路径，菜单仍保持收起
+    mocks.pathname = "/";
+    rerender(<TopNav />);
+    expect(details.open).toBe(false);
+    expect(summary.getAttribute("aria-expanded")).toBe("false");
   });
 });
