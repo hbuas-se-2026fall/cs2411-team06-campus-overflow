@@ -734,6 +734,16 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
   .co-hero-stage,
   .co-scroll-reveal,
   .co-route-in,
@@ -743,11 +753,19 @@ body {
     animation: none;
   }
 
+  .co-hero-stage {
+    will-change: auto;
+  }
+
   .co-route-in::before {
     display: none;
   }
 
   .co-card-spotlight {
     display: none;
+  }
+
+  .co-charge-bar {
+    transition: none;
   }
 }

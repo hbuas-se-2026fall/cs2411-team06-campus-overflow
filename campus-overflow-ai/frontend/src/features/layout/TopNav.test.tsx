@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
+  pathname: "/",
   session: {
     me: { username: "student01", role: "student" } as { username: string; role: string },
     status: "authed",
@@ -14,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
-  usePathname: () => "/",
+  usePathname: () => mocks.pathname,
 }));
 vi.mock("@/shared/stores/session-store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/stores/session-store")>();
@@ -28,11 +29,12 @@ vi.mock("@/shared/stores/notification-store", () => ({
     selector({ unreadCount: 5, load: vi.fn() }),
 }));
 
-import { TopNav } from "./TopNav";
+import { linkActive, TopNav } from "./TopNav";
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mocks.pathname = "/";
   mocks.session.me = { username: "student01", role: "student" };
 });
 
@@ -116,5 +118,94 @@ describe("TopNav", () => {
     fireEvent.submit(input.closest("form") as HTMLFormElement);
 
     expect(mocks.push).toHaveBeenCalledWith("/");
+  });
+
+  it("linkActive 只匹配自身与子路径，不误伤前缀相近路径", () => {
+    expect(linkActive("/", "/")).toBe(true);
+    expect(linkActive("/courses", "/")).toBe(false);
+    expect(linkActive("/courses/42", "/courses")).toBe(true);
+    expect(linkActive("/courses-extra", "/courses")).toBe(false);
+    expect(linkActive(null, "/courses")).toBe(false);
+  });
+
+  it("当前路由对应主导航与窄屏抽屉链接均标记 aria-current 并有高亮样式", () => {
+    mocks.pathname = "/courses/42";
+    render(<TopNav />);
+    const nav = screen.getByRole("navigation", { name: "主导航" });
+    const drawer = screen.getByRole("navigation", { name: "窄屏主导航" });
+
+    for (const link of [
+      within(nav).getByRole("link", { name: "课程" }),
+      within(drawer).getByRole("link", { name: "课程" }),
+    ]) {
+      expect(link.getAttribute("aria-current")).toBe("page");
+      expect(link.className).toContain("bg-highlight");
+    }
+
+    for (const link of [
+      within(nav).getByRole("link", { name: "榜单" }),
+      within(drawer).getByRole("link", { name: "榜单" }),
+    ]) {
+      expect(link.getAttribute("aria-current")).toBeNull();
+      expect(link.className).not.toContain("bg-highlight");
+    }
+  });
+
+  it("首页高亮只落在问题广场，其他链接不高亮", () => {
+    render(<TopNav />);
+    const nav = screen.getByRole("navigation", { name: "主导航" });
+    const drawer = screen.getByRole("navigation", { name: "窄屏主导航" });
+
+    expect(within(nav).getByRole("link", { name: "问题广场" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    expect(
+      within(drawer).getByRole("link", { name: "问题广场" }).getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      within(nav).getByRole("link", { name: /通知/ }).getAttribute("aria-current"),
+    ).toBeNull();
+  });
+
+  it("窄屏抽屉可点击展开，按 Escape 收起并把焦点还给菜单按钮", () => {
+    render(<TopNav />);
+    const summary = screen.getByLabelText("打开主导航菜单");
+    const details = summary.closest("details") as HTMLDetailsElement;
+    const drawer = screen.getByRole("navigation", { name: "窄屏主导航" });
+
+    expect(summary.getAttribute("aria-expanded")).toBe("false");
+    expect(details.open).toBe(false);
+
+    fireEvent.click(summary);
+    expect(summary.getAttribute("aria-expanded")).toBe("true");
+    expect(details.open).toBe(true);
+
+    const courseLink = within(drawer).getByRole("link", { name: "课程" });
+    courseLink.focus();
+    fireEvent.keyDown(courseLink, { key: "Escape", bubbles: true });
+
+    expect(summary.getAttribute("aria-expanded")).toBe("false");
+    expect(details.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+  });
+
+  it("窄屏抽屉点击菜单项或路由切换后收起", () => {
+    const { rerender } = render(<TopNav />);
+    const summary = screen.getByLabelText("打开主导航菜单");
+    const details = summary.closest("details") as HTMLDetailsElement;
+    const drawer = screen.getByRole("navigation", { name: "窄屏主导航" });
+
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    const courseLink = within(drawer).getByRole("link", { name: "课程" });
+    courseLink.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    fireEvent.click(courseLink);
+    expect(details.open).toBe(false);
+
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    mocks.pathname = "/notifications";
+    rerender(<TopNav />);
+    expect(details.open).toBe(false);
   });
 });
