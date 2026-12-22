@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 教师端顶栏页签（页面控件级设计说明 §1.2）：教师端 / 教学助手 可点击互切，
-// 激活态与页内 TabNav 一致——brand 下划条带，而不是黑体加粗。
+// 教师端顶栏页签（页面控件级设计说明 §1.2）：教师端 / 教学助手 可点击互切。
 const TABS = [
   { href: "/teacher", label: "教师端" },
   { href: "/teacher/assistant", label: "教学助手" },
@@ -29,7 +28,7 @@ export function TeacherTopTabs() {
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`co-focusable relative flex h-10 cursor-pointer items-center px-3 text-[14px] font-medium transition-colors duration-150 ease-standard ${
+            className={`co-focusable relative flex h-10 cursor-pointer items-center px-3.5 co-heading text-[15px] transition-colors duration-150 ease-standard ${
               active ? "text-brand" : "text-ink-muted hover:text-ink"
             }`}
           >
@@ -37,7 +36,7 @@ export function TeacherTopTabs() {
             {active ? (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand"
+                className="absolute inset-x-2.5 -bottom-[2px] h-1 rounded-full bg-brand ring-2 ring-highlight"
               />
             ) : null}
           </Link>

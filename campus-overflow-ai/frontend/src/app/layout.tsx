@@ -13,7 +13,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN">
-        <body className="bg-canvas font-sans text-ink antialiased">{children}</body>
-      </html>
+      <body className="min-h-[100dvh] bg-canvas font-sans text-ink antialiased">{children}</body>
+    </html>
   );
 }

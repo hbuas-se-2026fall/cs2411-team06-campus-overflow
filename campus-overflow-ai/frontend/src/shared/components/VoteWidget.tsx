@@ -28,14 +28,18 @@ export function VoteWidget({
   };
 
   const buttonClass = (isActive: boolean) =>
-    `co-focusable flex h-8 w-8 cursor-pointer items-center justify-center rounded-sm text-[13px] transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-50 ${
+    `co-focusable flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border-2 border-ink text-[13px] font-bold shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none ${
       isActive
-        ? "bg-brand-soft text-brand-strong"
-        : "text-ink-subtle hover:bg-panel hover:text-ink"
+        ? "bg-brand-soft text-brand-strong shadow-none"
+        : "bg-canvas text-ink-subtle hover:-translate-y-0.5 hover:bg-highlight hover:text-ink"
     }`;
 
   return (
-    <div role="group" aria-label="投票" className="flex w-10 flex-col items-center gap-0.5">
+    <div
+      role="group"
+      aria-label="投票"
+      className="flex w-11 flex-col items-center gap-1 rounded-[8px] border-2 border-ink bg-panel px-1 py-1.5"
+    >
       <button
         type="button"
         aria-label="赞同"
@@ -47,7 +51,7 @@ export function VoteWidget({
         ▲
       </button>
       {/* 分数全角色可见，仅投票动作受登录/权限约束 */}
-      <span className="text-[14px] font-semibold tabular-nums text-ink">{score}</span>
+      <span className="font-display text-[15px] font-black tabular-nums text-ink">{score}</span>
       <button
         type="button"
         aria-label="反对"

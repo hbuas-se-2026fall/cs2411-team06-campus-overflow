@@ -54,7 +54,7 @@ export function Drawer({
 
   return (
     <div
-      className="co-overlay-in fixed inset-0 z-50 flex justify-end bg-black/30"
+      className="co-overlay-in fixed inset-0 z-50 flex justify-end bg-ink/65"
       onClick={(event) => {
         if (dismissible && event.target === event.currentTarget) onClose();
       }}
@@ -65,10 +65,10 @@ export function Drawer({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`co-drawer-in flex h-full w-[400px] max-w-[90vw] flex-col overflow-y-auto border-l border-line bg-canvas p-6 outline-none ${className}`}
+        className={`co-drawer-in flex h-full w-[400px] max-w-[90vw] flex-col overflow-y-auto border-l-2 border-ink bg-canvas p-6 shadow-[-8px_0_0_var(--color-ink)] outline-none ${className}`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
+        <div className="flex items-center justify-between gap-3 border-b-2 border-ink pb-3">
+          <h2 className="co-heading text-[19px] text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -76,13 +76,15 @@ export function Drawer({
             // 只挡 Escape/遮罩仍能在请求进行中关掉抽屉（评审 P2）
             disabled={!dismissible}
             aria-label="关闭"
-            className="co-focusable cursor-pointer rounded-sm px-1.5 text-[18px] leading-none text-ink-subtle transition-colors duration-150 ease-standard hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-ink-subtle"
+            className="co-focusable flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border-2 border-ink bg-canvas text-[18px] leading-none text-ink shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0 disabled:hover:bg-canvas"
           >
             ×
           </button>
         </div>
         <div className="mt-4 flex-1 text-[14px] leading-relaxed text-ink-muted">{children}</div>
-        {footer ? <div className="mt-6 flex justify-end gap-2">{footer}</div> : null}
+        {footer ? (
+          <div className="mt-6 flex justify-end gap-2 border-t-2 border-ink pt-4">{footer}</div>
+        ) : null}
       </div>
     </div>
   );

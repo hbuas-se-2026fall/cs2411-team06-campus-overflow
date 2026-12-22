@@ -13,13 +13,13 @@ export interface FormFieldExtra {
 export function renderFieldFooter(error: string | undefined, hint: string | undefined) {
   if (error) {
     return (
-      <p role="alert" className="text-[12px] text-danger-ink">
+      <p role="alert" className="mt-0.5 text-[12px] font-bold text-danger-ink">
         {error}
       </p>
     );
   }
   if (hint) {
-    return <p className="text-[12px] text-ink-subtle">{hint}</p>;
+    return <p className="mt-0.5 text-[12px] text-ink-subtle">{hint}</p>;
   }
   return null;
 }
@@ -36,17 +36,19 @@ export function Input({
   const inputId = id ?? autoId;
   const hasError = typeof error === "string" && error.length > 0;
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div className="flex w-full flex-col gap-1.5">
       {label ? (
-        <label htmlFor={inputId} className="text-[13px] font-medium text-ink-muted">
+        <label htmlFor={inputId} className="text-[12px] font-bold tracking-[0.01em] text-ink">
           {label}
         </label>
       ) : null}
       <input
         id={inputId}
         aria-invalid={hasError || undefined}
-        className={`h-11 w-full rounded-md border bg-canvas px-3 text-[14px] text-ink placeholder:text-ink-subtle transition-colors duration-150 ease-standard focus:outline-2 focus:-outline-offset-1 disabled:cursor-not-allowed disabled:bg-panel ${
-          hasError ? "border-danger focus:outline-danger" : "border-line focus:outline-brand"
+        className={`h-11 w-full rounded-[8px] border-2 bg-canvas px-3.5 text-[14px] font-medium text-ink shadow-[3px_3px_0_var(--color-ink)] placeholder:text-ink-subtle transition-[border-color,box-shadow,background-color,transform] duration-150 ease-standard hover:border-brand focus:border-brand focus:shadow-[4px_4px_0_var(--color-brand)] focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:opacity-65 disabled:shadow-none ${
+          hasError
+            ? "border-danger focus:border-danger focus:shadow-[4px_4px_0_var(--color-danger)]"
+            : "border-ink"
         } ${className}`}
         {...rest}
       />

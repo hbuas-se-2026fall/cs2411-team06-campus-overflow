@@ -6,16 +6,18 @@ export type ButtonVariant = "primary" | "ghost" | "danger";
 export type ButtonSize = "md" | "sm";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  // 设计系统 §2：primary 只用强调色；danger 用语义红
-  // active: 按下即时反馈（加深 + 1px 下沉），150ms 内完成，符合动效分寸
-  primary: "bg-brand text-white hover:bg-brand-strong active:translate-y-px active:bg-brand-strong",
-  ghost: "border border-line bg-canvas text-ink hover:bg-panel active:translate-y-px active:bg-panel",
-  danger: "bg-danger text-white hover:opacity-90 active:translate-y-px active:opacity-80",
+  // 新粗野主义按钮：粗黑边框 + 硬投影，保留旧测试依赖的 bg-brand / bg-danger
+  primary:
+    "border-2 border-ink bg-brand text-white shadow-[0_4px_0_var(--color-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-brand-strong hover:shadow-[4px_6px_0_var(--color-ink)] active:translate-x-0 active:translate-y-1 active:shadow-none",
+  ghost:
+    "border-2 border-ink bg-canvas text-ink shadow-[0_4px_0_var(--color-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_6px_0_var(--color-ink)] active:translate-x-0 active:translate-y-1 active:shadow-none",
+  danger:
+    "border-2 border-ink bg-danger text-white shadow-[0_4px_0_var(--color-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:opacity-95 hover:shadow-[4px_6px_0_var(--color-ink)] active:translate-x-0 active:translate-y-1 active:shadow-none",
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
-  md: "h-10 px-4 text-[14px]",
-  sm: "h-9 px-3 text-[13px]",
+  md: "h-10 px-5 text-[14px] rounded-[8px]",
+  sm: "h-9 px-3.5 text-[13px] rounded-[8px]",
 };
 
 export function Button({
@@ -39,13 +41,13 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
-      className={`co-focusable inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[resolvedSize]} ${className}`}
+      className={`co-focusable inline-flex cursor-pointer items-center justify-center gap-2 font-bold transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-standard disabled:pointer-events-none disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none motion-reduce:transition-none ${VARIANT_CLASS[variant]} ${SIZE_CLASS[resolvedSize]} ${className}`}
       {...rest}
     >
       {isLoading ? (
         <span
           aria-hidden="true"
-          className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+          className="inline-block h-3.5 w-3.5 animate-spin rounded-none border-2 border-current border-t-transparent motion-reduce:animate-none"
         />
       ) : null}
       {children}

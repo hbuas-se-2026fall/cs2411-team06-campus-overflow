@@ -55,7 +55,7 @@ export function Modal({
 
   return (
     <div
-      className="co-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4"
+      className="co-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-ink/65 px-4"
       onClick={(event) => {
         // 只响应遮罩自身的点击；面板内的点击不关闭
         if (dismissible && event.target === event.currentTarget) onClose();
@@ -67,11 +67,19 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`co-dialog-in w-full max-w-[520px] rounded-lg border border-line bg-canvas p-6 shadow-[0_1px_2px_rgba(15,15,15,0.06)] outline-none ${className}`}
+        className={`co-dialog-in relative w-full max-w-[520px] rounded-[12px] border-2 border-ink bg-canvas p-6 shadow-[8px_8px_0_var(--color-ink)] outline-none ${className}`}
       >
-        <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
-        <div className="mt-3 text-[14px] leading-relaxed text-ink-muted">{children}</div>
-        {footer ? <div className="mt-6 flex justify-end gap-2">{footer}</div> : null}
+        <div className="flex items-center justify-between gap-3 border-b-2 border-ink pb-3">
+          <h2 className="co-heading text-[19px] text-ink">{title}</h2>
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-8 -rotate-3 border-2 border-ink bg-highlight shadow-[2px_2px_0_var(--color-ink)]"
+          />
+        </div>
+        <div className="mt-4 text-[14px] leading-relaxed text-ink-muted">{children}</div>
+        {footer ? (
+          <div className="mt-6 flex justify-end gap-2 border-t-2 border-ink pt-4">{footer}</div>
+        ) : null}
       </div>
     </div>
   );

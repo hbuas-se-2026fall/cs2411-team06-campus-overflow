@@ -4,9 +4,9 @@
 export type ToastTone = "success" | "error" | "info";
 
 const TONE_MAP: Record<ToastTone, string> = {
-  success: "border-success/40 bg-success-soft text-success-ink",
-  error: "border-danger-line bg-danger-soft text-danger-ink",
-  info: "border-line bg-panel text-ink",
+  success: "bg-success-soft text-success-ink",
+  error: "bg-danger-soft text-danger-ink",
+  info: "bg-panel text-ink",
 };
 
 export function Toast({
@@ -21,7 +21,7 @@ export function Toast({
   return (
     <div
       role="status"
-      className={`co-toast-in flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-[13px] ${TONE_MAP[tone]}`}
+      className={`co-toast-in flex items-center justify-between gap-3 rounded-[8px] border-2 border-ink px-4 py-2.5 text-[13px] font-bold shadow-[4px_4px_0_var(--color-ink)] ${TONE_MAP[tone]}`}
     >
       <span>{message}</span>
       {onClose ? (
@@ -29,7 +29,7 @@ export function Toast({
           type="button"
           onClick={onClose}
           aria-label="关闭提示"
-          className="co-focusable cursor-pointer text-[12px] text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
+          className="co-focusable cursor-pointer rounded-[4px] border border-ink bg-canvas px-2 py-0.5 text-[11px] font-bold text-ink transition-colors duration-150 ease-standard hover:bg-highlight"
         >
           关闭
         </button>

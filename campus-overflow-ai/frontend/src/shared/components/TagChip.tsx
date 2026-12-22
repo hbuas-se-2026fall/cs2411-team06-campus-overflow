@@ -1,4 +1,4 @@
-// 标签：浅色底 + 同色系深色字（设计系统 §3.4）
+// 标签：贴纸式胶囊，粗黑边框 + 酸性黄
 export function TagChip({
   label,
   selected = false,
@@ -8,19 +8,19 @@ export function TagChip({
   selected?: boolean;
   onClick?: () => void;
 }) {
-  const base = "inline-flex items-center rounded-full px-3 py-1 text-[12px] font-medium";
+  const base = "inline-flex items-center rounded-full border-2 border-ink px-2.5 py-1 text-[12px] font-bold";
   if (!onClick) {
-    return <span className={`${base} bg-brand-soft text-brand-strong`}>{label}</span>;
+    return <span className={`${base} bg-highlight text-ink`}>{label}</span>;
   }
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`${base} co-focusable cursor-pointer border transition-colors duration-150 ease-standard ${
+      className={`${base} co-focusable cursor-pointer transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:shadow-[2px_2px_0_var(--color-ink)] active:translate-y-px active:shadow-none ${
         selected
-          ? "border-brand bg-brand-soft text-brand-strong"
-          : "border-line bg-canvas text-ink-muted hover:bg-panel"
+          ? "bg-brand text-white"
+          : "bg-canvas text-ink hover:bg-highlight"
       }`}
     >
       {label}

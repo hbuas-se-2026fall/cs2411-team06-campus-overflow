@@ -1,49 +1,347 @@
 @import "tailwindcss";
 
-/* 设计 token：见 docs/前端架构/设计系统.md */
+/* 设计 token：2026-12 Neo-Brutalist Swiss Punk + Kinetic Typography
+ * 海报纸白 + 墨黑粗边 + 电光蓝 + 酸性黄 + 信号橙。
+ * 保留既有 token 名称，所有旧页面自动继承新视觉。 */
 @theme {
-  /* 中性底 */
-  --color-canvas: #ffffff;
-  --color-panel: #f7f7f7;
-  --color-line: #e5e5e5;
-  --color-ink: #0a0a0a;
-  --color-ink-muted: #3a3a3c;
-  --color-ink-subtle: #888888;
+  /* 中性底：海报纸白 + 灰米面板，边框统一墨黑 */
+  --color-canvas: #f7f4ea;
+  --color-panel: #ebe7da;
+  --color-line: #171717;
+  --color-ink: #0b0b0b;
+  --color-ink-muted: #2f2f2f;
+  --color-ink-subtle: #5b5b5b;
 
-  /* 强调色（青绿） */
-  --color-brand: #0f766e;
-  --color-brand-strong: #115e59;
-  --color-brand-soft: #ccfbf1;
+  /* 主色：电光蓝（可读白字）+ 酸性荧光黄（高光）+ 信号橙 */
+  --color-brand: #2447ff;
+  --color-brand-strong: #1530d4;
+  --color-brand-soft: #dbe3ff;
+  --color-brand-line: #2447ff;
+  --color-highlight: #e8ff3e;
+  --color-highlight-soft: #f5ffc2;
+  --color-pop-orange: #ff5c35;
+  --color-pop-orange-soft: #ffe0d6;
+
+  /* 深色表面：导航 / 管理侧栏 / 主视觉 */
+  --color-night: #0b0b0b;
+  --color-night-soft: #181818;
+  --color-night-line: #3a3a3a;
+  --color-night-ink: #f7f4ea;
+  --color-night-muted: #b8b4a8;
 
   /* 语义色 */
-  --color-success: #16a34a;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
+  --color-success: #0f8a4b;
+  --color-warning: #c96a00;
+  --color-danger: #e0311f;
 
-  /* 语义色配套：浅底 + 深字（状态"色块 + 文字"用） */
-  --color-success-soft: #dcfce7;
-  --color-success-ink: #166534;
-  --color-warning-soft: #fef3c7;
-  --color-warning-ink: #92400e;
-  --color-danger-soft: #fee2e2;
-  --color-danger-ink: #991b1b;
-  --color-danger-line: #fca5a5;
-  --color-brand-line: #99d5cc;
+  /* 语义色配套：浅底 + 深字 */
+  --color-success-soft: #d8ffe5;
+  --color-success-ink: #075b30;
+  --color-warning-soft: #ffe9b8;
+  --color-warning-ink: #7a3f00;
+  --color-danger-soft: #ffd9d2;
+  --color-danger-ink: #8c1408;
+  --color-danger-line: #ff7a66;
 
-  /* 圆角：4 小件 / 8 按钮与输入框 / 12 卡片 */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* 圆角：容器/按钮偏硬朗直角，标签用小胶囊做贴纸 */
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
 
-  /* 动效缓动（时长用内置 duration-150 / duration-200 / duration-300） */
+  /* 动效缓动 */
   --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --ease-pop: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* 字体栈：系统栈优先，不引入字体文件 */
+  /* 字体栈：中文系统字体优先，不引入远程字体 */
   --font-sans:
-    Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei",
+    "Segoe UI", system-ui, sans-serif;
+  --font-display:
+    "Arial Black", "PingFang SC", "Noto Sans SC", "Microsoft YaHei",
+    sans-serif;
+  --font-mono:
+    "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas,
+    "Liberation Mono", monospace;
 }
 
-/* 骨架屏微光（设计系统第 5 节：加载态用骨架屏 + 微光扫过） */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  text-rendering: optimizeLegibility;
+  font-synthesis-weight: none;
+}
+
+::selection {
+  background: var(--color-highlight);
+  color: var(--color-ink);
+}
+
+/* 工具类：海报排版与图纸表面 */
+.co-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.co-display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  line-height: 0.9;
+}
+
+.co-heading {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.co-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-line) 16%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 16%, transparent) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+.co-grid-dark {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-night-line) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-night-line) 70%, transparent) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+.co-dots-dark {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-night-line) 85%, transparent) 1.2px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+
+.co-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.055'/%3E%3C/svg%3E");
+}
+
+.co-hard-shadow {
+  box-shadow: 6px 6px 0 var(--color-ink);
+}
+
+.co-hard-shadow-brand {
+  box-shadow: 6px 6px 0 var(--color-brand);
+}
+
+.co-text-outline {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-ink);
+}
+
+.co-text-outline-light {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-night-ink);
+}
+
+.co-glitch {
+  text-shadow:
+    6px 6px 0 var(--color-brand),
+    12px 12px 0 var(--color-pop-orange);
+}
+
+/* 贴纸条：略倾斜，像贴在公告栏上的纸 */
+.co-sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 2px solid var(--color-ink);
+  background: var(--color-highlight);
+  color: var(--color-ink);
+  padding: 0.3rem 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 3px 3px 0 var(--color-ink);
+  transform: rotate(-2deg);
+}
+
+.co-pulse-dot {
+  position: relative;
+}
+
+.co-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0.5;
+  animation: co-pulse-ring 2.4s ease-out infinite;
+}
+
+/* 动态字体舞台：标题从遮罩中弹出 */
+@keyframes co-kinetic-in {
+  from {
+    opacity: 0;
+    transform: translateY(112%) rotate(3deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@keyframes co-kinetic-side {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) skewX(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) skewX(0);
+  }
+}
+
+@keyframes co-pulse-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.65;
+  }
+  70%,
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes co-stripe-scroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 44px 0;
+  }
+}
+
+@keyframes co-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes co-badge-spin {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(354deg);
+  }
+}
+
+@keyframes co-tilt {
+  from {
+    transform: rotate(-2deg) translateY(0);
+  }
+  to {
+    transform: rotate(1.5deg) translateY(-4px);
+  }
+}
+
+.co-kinetic-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.co-kinetic-line {
+  display: block;
+  animation: co-kinetic-in 760ms var(--ease-pop) both;
+}
+
+.co-kinetic-side {
+  animation: co-kinetic-side 620ms var(--ease-pop) both;
+}
+
+.co-delay-1 {
+  animation-delay: 90ms;
+}
+
+.co-delay-2 {
+  animation-delay: 180ms;
+}
+
+.co-delay-3 {
+  animation-delay: 270ms;
+}
+
+.co-delay-4 {
+  animation-delay: 360ms;
+}
+
+.co-reveal {
+  animation: co-kinetic-in 560ms var(--ease-pop) both;
+}
+
+.co-reveal-1 {
+  animation-delay: 70ms;
+}
+
+.co-reveal-2 {
+  animation-delay: 140ms;
+}
+
+.co-reveal-3 {
+  animation-delay: 210ms;
+}
+
+.co-stripe {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-highlight) 0,
+    var(--color-highlight) 10px,
+    var(--color-ink) 10px,
+    var(--color-ink) 22px
+  );
+  background-size: 44px 44px;
+  animation: co-stripe-scroll 1.8s linear infinite;
+}
+
+.co-marquee {
+  overflow: hidden;
+  border-block: 2px solid var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-highlight);
+}
+
+.co-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: co-marquee-scroll 20s linear infinite;
+  will-change: transform;
+}
+
+.co-marquee:hover .co-marquee-track {
+  animation-play-state: paused;
+}
+
+.co-marquee-reverse .co-marquee-track {
+  animation-direction: reverse;
+  animation-duration: 26s;
+}
+
+.co-slow-tilt {
+  animation: co-tilt 4.8s ease-in-out infinite alternate;
+}
+
+/* 骨架屏微光 */
 @keyframes co-shimmer {
   0% {
     background-position: 200% 0;
@@ -65,15 +363,7 @@
   animation: co-shimmer 1.6s linear infinite;
 }
 
-/* 无障碍：用户要求减少动效时关闭微光 */
-@media (prefers-reduced-motion: reduce) {
-  .co-skeleton {
-    animation: none;
-    background-image: none;
-  }
-}
-
-/* 浮层进出场：遮罩淡入 + 面板位移/缩放（设计系统 §5：动效 150~300ms） */
+/* 浮层进出场 */
 @keyframes co-fade-in {
   from {
     opacity: 0;
@@ -150,25 +440,18 @@
   animation: co-fade-in 120ms var(--ease-standard) both;
 }
 
-/* 无障碍：用户要求减少动效时，浮层直接出现不做位移 */
-@media (prefers-reduced-motion: reduce) {
-  .co-overlay-in,
-  .co-dialog-in,
-  .co-drawer-in,
-  .co-toast-in,
-  .co-dropdown-in,
-  .co-tooltip-in {
-    animation: none;
-  }
-}
-
-/* 键盘焦点可见（交付前检查表：Focus states visible for keyboard navigation） */
+/* 键盘焦点可见 */
 .co-focusable:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-brand);
+  outline-offset: 3px;
 }
 
-/* 沙箱使用中：品牌色渐变 + 流动扫过，与空闲态（bg-panel 灰底）区分 */
+.co-focusable-dark:focus-visible {
+  outline: 3px solid var(--color-highlight);
+  outline-offset: 3px;
+}
+
+/* 沙箱使用中 */
 @keyframes co-sandbox-flow {
   from {
     background-position: 0% 50%;
@@ -181,18 +464,290 @@
 .co-sandbox-busy {
   background-image: linear-gradient(
     100deg,
-    var(--color-brand-soft) 0%,
-    var(--color-canvas) 28%,
-    var(--color-brand-line) 55%,
-    var(--color-brand-soft) 100%
+    var(--color-highlight-soft) 0%,
+    var(--color-highlight) 30%,
+    var(--color-brand-soft) 60%,
+    var(--color-highlight-soft) 100%
   );
   background-size: 200% 100%;
   animation: co-sandbox-flow 2.2s linear infinite;
 }
 
+/* 无障碍：减少动效时关闭所有装饰性动画 */
 @media (prefers-reduced-motion: reduce) {
-  .co-sandbox-busy {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .co-skeleton,
+  .co-sandbox-busy,
+  .co-reveal,
+  .co-kinetic-line,
+  .co-kinetic-side,
+  .co-pulse-dot::after,
+  .co-stripe,
+  .co-marquee-track,
+  .co-slow-tilt {
     animation: none;
-    background-position: 50% 50%;
+    background-image: none;
+  }
+
+  .co-kinetic-line,
+  .co-kinetic-side,
+  .co-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .co-pulse-dot::after {
+    display: none;
+  }
+
+  .co-overlay-in,
+  .co-dialog-in,
+  .co-drawer-in,
+  .co-toast-in,
+  .co-dropdown-in,
+  .co-tooltip-in {
+    animation: none;
+  }
+}
+
+/* ============================================================
+ * B+E Signature Motion：滚动收缩 / 换台转场 / 卡片倾斜 / 炸裂
+ * ============================================================ */
+
+/* 首屏主视觉随滚动收缩并轻微 3D 前倾，现代 Chromium 自动生效 */
+@keyframes co-hero-collapse {
+  from {
+    transform: perspective(1400px) translateY(0) scale(1) rotateX(0deg);
+    filter: saturate(1);
+  }
+  to {
+    transform: perspective(1400px) translateY(36px) scale(0.92) rotateX(4deg);
+    filter: saturate(0.86);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .co-hero-stage {
+    animation: co-hero-collapse linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 560px;
+    transform-origin: top center;
+    will-change: transform;
+  }
+}
+
+/* 列表 / 侧栏卡片进入视口时上浮显现 */
+@keyframes co-view-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px) rotate(-0.8deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .co-scroll-reveal {
+    animation: co-view-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 32%;
+  }
+}
+
+/* 路由切换：换台扫描条与瞬态横向错位 */
+.co-route-in {
+  position: relative;
+}
+
+@keyframes co-channel-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: contrast(1.35) saturate(0);
+  }
+  32% {
+    opacity: 1;
+    transform: translateX(-4px);
+    filter: contrast(1.2) saturate(1.6);
+  }
+  58% {
+    transform: translateX(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    filter: none;
+  }
+}
+
+@keyframes co-channel-scan {
+  0% {
+    opacity: 0.9;
+    clip-path: inset(0 0 84% 0);
+    transform: translateX(-7%);
+  }
+  28% {
+    clip-path: inset(18% 0 56% 0);
+    transform: translateX(5%);
+  }
+  56% {
+    clip-path: inset(52% 0 22% 0);
+    transform: translateX(-3%);
+  }
+  82% {
+    clip-path: inset(76% 0 6% 0);
+    transform: translateX(2%);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+    transform: translateX(0);
+  }
+}
+
+.co-route-in {
+  animation: co-channel-in 420ms var(--ease-pop) both;
+}
+
+.co-route-in::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(247, 244, 234, 0.92) 0,
+      rgba(247, 244, 234, 0.92) 2px,
+      rgba(36, 71, 255, 0.72) 2px,
+      rgba(36, 71, 255, 0.72) 5px,
+      transparent 5px,
+      transparent 11px
+    );
+  mix-blend-mode: difference;
+  animation: co-channel-scan 480ms steps(7) both;
+}
+
+/* 卡片指针倾斜与聚光 */
+.co-tilt {
+  will-change: transform;
+  transform-style: preserve-3d;
+}
+
+.co-tilt-card {
+  background-image: radial-gradient(
+    circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--color-highlight) 45%, transparent) 0%,
+    transparent 44%
+  );
+}
+
+.co-card-spotlight {
+  background: radial-gradient(
+    circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in srgb, var(--color-highlight) 68%, transparent) 0%,
+    transparent 52%
+  );
+  opacity: 0;
+  transition: opacity 180ms var(--ease-standard);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.group:hover .co-card-spotlight {
+  opacity: 0.9;
+}
+
+/* 长按蓄力后的排版炸裂 */
+@keyframes co-letter-blast {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  18% {
+    transform: translate(-10px, -12px) rotate(-7deg) scale(1.08);
+  }
+  40% {
+    transform: translate(12px, 8px) rotate(8deg) scale(0.92);
+  }
+  64% {
+    transform: translate(-5px, -4px) rotate(-3deg) scale(1.04);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes co-blast-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  34% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.co-blast .co-kinetic-letter {
+  animation: co-letter-blast 440ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+
+.co-blast .co-kinetic-letter:nth-child(2) {
+  animation-delay: 28ms;
+}
+
+.co-blast .co-kinetic-letter:nth-child(3) {
+  animation-delay: 56ms;
+}
+
+.co-blast .co-blast-flash {
+  animation: co-blast-flash 460ms steps(2) both;
+}
+
+.co-charge-bar {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 60ms linear;
+}
+
+/* 信号弦 */
+.co-string-row {
+  touch-action: none;
+}
+
+.co-string-row path {
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-highlight) 55%, transparent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-hero-stage,
+  .co-scroll-reveal,
+  .co-route-in,
+  .co-route-in::before,
+  .co-blast .co-kinetic-letter,
+  .co-blast .co-blast-flash {
+    animation: none;
+  }
+
+  .co-route-in::before {
+    display: none;
+  }
+
+  .co-card-spotlight {
+    display: none;
   }
 }

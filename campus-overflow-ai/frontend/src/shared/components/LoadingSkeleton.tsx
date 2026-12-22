@@ -17,19 +17,27 @@ export function LoadingSkeleton({
         if (variant === "detail") {
           return (
             <div key={i} className="flex flex-col gap-2">
-              <div className="co-skeleton h-7 w-2/3 rounded-sm" />
-              <div className="co-skeleton h-4 w-full rounded-sm" />
-              <div className="co-skeleton h-4 w-5/6 rounded-sm" />
+              <div className="co-skeleton h-7 w-2/3 rounded-[4px] border-2 border-ink" />
+              <div className="co-skeleton h-4 w-full rounded-[4px]" />
+              <div className="co-skeleton h-4 w-5/6 rounded-[4px]" />
             </div>
           );
         }
         if (variant === "card") {
-          return <div key={i} className="co-skeleton h-28 rounded-lg" />;
+          return (
+            <div
+              key={i}
+              className="co-skeleton h-28 rounded-[10px] border-2 border-ink shadow-[4px_4px_0_var(--color-ink)]"
+            />
+          );
         }
         return (
-          <div key={i} className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-4">
-            <div className="co-skeleton h-5 w-1/2 rounded-sm" />
-            <div className="co-skeleton h-4 w-4/5 rounded-sm" />
+          <div
+            key={i}
+            className="flex flex-col gap-2 rounded-[10px] border-2 border-ink bg-canvas p-4 shadow-[4px_4px_0_var(--color-ink)]"
+          >
+            <div className="co-skeleton h-5 w-1/2 rounded-[4px]" />
+            <div className="co-skeleton h-4 w-4/5 rounded-[4px]" />
           </div>
         );
       })}

@@ -5,7 +5,7 @@ export interface TabNavItem {
   label: string;
 }
 
-// 页内页签/排序筛选：受控按钮模式，当前项 brand 下划线高亮
+// 页内页签/排序筛选：新粗野主义分段按钮，粗黑边框 + 硬投影
 export function TabNav({
   tabs,
   active,
@@ -18,7 +18,10 @@ export function TabNav({
   className?: string;
 }) {
   return (
-    <div role="tablist" className={`flex items-end gap-1 border-b border-line ${className}`}>
+    <div
+      role="tablist"
+      className={`inline-flex w-fit items-center gap-1 rounded-[8px] border-2 border-ink bg-canvas p-1 shadow-[3px_3px_0_var(--color-ink)] ${className}`}
+    >
       {tabs.map((tab) => {
         const isActive = tab.key === active;
         return (
@@ -28,17 +31,13 @@ export function TabNav({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.key)}
-            className={`co-focusable relative h-10 cursor-pointer px-3 text-[14px] font-medium transition-colors duration-150 ease-standard ${
-              isActive ? "text-brand" : "text-ink-muted hover:text-ink"
+            className={`co-focusable h-8 cursor-pointer rounded-[4px] px-3.5 text-[13px] font-bold transition-[background-color,color,transform] duration-150 ease-standard active:translate-y-px ${
+              isActive
+                ? "bg-ink text-highlight"
+                : "text-ink-muted hover:bg-highlight hover:text-ink"
             }`}
           >
             {tab.label}
-            {isActive ? (
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand"
-              />
-            ) : null}
           </button>
         );
       })}

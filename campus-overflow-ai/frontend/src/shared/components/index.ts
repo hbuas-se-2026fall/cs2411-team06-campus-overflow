@@ -15,6 +15,7 @@ export * from "./LoadingSkeleton";
 export * from "./MarkdownBody";
 export * from "./MarkdownView";
 export * from "./Modal";
+export * from "./PageHeader";
 export * from "./Pagination";
 export * from "./Select";
 export * from "./Separator";

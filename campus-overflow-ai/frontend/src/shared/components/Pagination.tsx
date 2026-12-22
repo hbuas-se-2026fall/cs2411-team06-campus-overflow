@@ -16,7 +16,7 @@ function buildPageItems(current: number, totalPages: number): (number | "ellipsi
 }
 
 const ITEM_BASE =
-  "co-focusable inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-md border px-2 text-[13px] font-medium transition-colors duration-150 ease-standard";
+  "co-focusable inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-[6px] border-2 border-ink px-2.5 text-[13px] font-bold shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,border-color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none motion-reduce:transition-none";
 
 export function Pagination({
   page,
@@ -36,13 +36,13 @@ export function Pagination({
   const isLast = page >= totalPages;
 
   return (
-    <nav aria-label="分页" className={`flex items-center gap-1 ${className}`}>
+    <nav aria-label="分页" className={`flex flex-wrap items-center gap-2 ${className}`}>
       <button
         type="button"
         aria-label="上一页"
         disabled={isFirst}
         onClick={() => onChange(page - 1)}
-        className={`${ITEM_BASE} border-line bg-canvas text-ink hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50`}
+        className={`${ITEM_BASE} border-ink bg-canvas text-ink hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_5px_0_var(--color-ink)]`}
       >
         上一页
       </button>
@@ -52,7 +52,7 @@ export function Pagination({
             <span
               key={`ellipsis-${index}`}
               aria-hidden="true"
-              className="inline-flex h-10 items-center px-1 text-[13px] text-ink-subtle"
+              className="inline-flex h-10 items-center px-1 font-mono text-[13px] font-bold text-ink-subtle"
             >
               …
             </span>
@@ -68,8 +68,8 @@ export function Pagination({
             onClick={() => onChange(item)}
             className={`${ITEM_BASE} ${
               isCurrent
-                ? "cursor-default border-brand bg-brand-soft text-brand-strong"
-                : "border-line bg-canvas text-ink hover:bg-panel"
+                ? "cursor-default border-ink bg-brand text-white shadow-[2px_2px_0_var(--color-ink)]"
+                : "border-ink bg-canvas text-ink hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_5px_0_var(--color-ink)]"
             }`}
           >
             {item}
@@ -81,7 +81,7 @@ export function Pagination({
         aria-label="下一页"
         disabled={isLast}
         onClick={() => onChange(page + 1)}
-        className={`${ITEM_BASE} border-line bg-canvas text-ink hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50`}
+        className={`${ITEM_BASE} border-ink bg-canvas text-ink hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_5px_0_var(--color-ink)]`}
       >
         下一页
       </button>

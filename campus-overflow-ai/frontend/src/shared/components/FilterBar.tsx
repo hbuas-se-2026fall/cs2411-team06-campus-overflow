@@ -11,7 +11,9 @@ export function FilterBar({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`}>
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-2 border-ink bg-canvas p-3 shadow-[5px_5px_0_var(--color-ink)] ${className}`}
+    >
       <div className="flex flex-wrap items-center gap-2">{actions}</div>
       <div className="flex flex-wrap items-center gap-2">{filters}</div>
     </div>
