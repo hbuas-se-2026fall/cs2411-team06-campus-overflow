@@ -43,7 +43,7 @@ export function TrustedTagsView({ courseId }: { courseId: number }) {
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-white p-4">
+      <div className="flex flex-wrap items-end gap-3 co-surface p-4">
         <TagSelect label="已有标签" value={tagId} onChange={setTagId} placeholder="选择已有标签" />
         <select aria-label="可信来源" value={source} onChange={event => setSource(event.target.value as "teacher" | "textbook")} className={fieldClass}>
           <option value="teacher">教师维护</option><option value="textbook">教材来源</option>
@@ -55,7 +55,7 @@ export function TrustedTagsView({ courseId }: { courseId: number }) {
       </div>
       <ul className="space-y-3">
         {listing.data?.map(item => (
-          <li key={item.tag_id} className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-white p-3">
+          <li key={item.tag_id} className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-canvas p-3">
             <span className="font-semibold text-ink">{item.name}</span>
             <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-muted">
               {item.source === "teacher" ? "教师维护" : "教材来源"} · {item.active ? "有效" : "已停用"}

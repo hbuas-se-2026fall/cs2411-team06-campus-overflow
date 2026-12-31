@@ -187,14 +187,14 @@ export function CourseForm({
         <button
           type="button"
           onClick={onCancel}
-          className="co-focusable cursor-pointer rounded-md border border-line bg-white px-4 py-2 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+          className="co-focusable cursor-pointer rounded-md border border-line bg-canvas px-4 py-2 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
         >
           取消
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-4 py-2 text-[14px] font-semibold text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+          className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-4 py-2 text-[14px] font-medium text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
         >
           {pending ? "保存中…" : editing ? "保存修改" : "创建课程"}
         </button>

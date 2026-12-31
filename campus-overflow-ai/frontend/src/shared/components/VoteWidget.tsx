@@ -38,7 +38,7 @@ export function VoteWidget({
     <div
       role="group"
       aria-label="投票"
-      className="flex w-11 flex-col items-center gap-1 rounded-xl border border-line bg-white px-1 py-1.5"
+      className="flex w-11 flex-col items-center gap-1 rounded-xl border border-line bg-canvas px-1 py-1.5"
     >
       <button
         type="button"

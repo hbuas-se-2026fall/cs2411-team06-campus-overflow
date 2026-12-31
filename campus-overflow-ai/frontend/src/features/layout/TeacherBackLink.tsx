@@ -55,7 +55,8 @@ export function TeacherBackLink() {
         href={nav.href}
         className="co-focusable shrink-0 rounded-md px-2 py-2 text-[13px] text-ink-muted transition-colors duration-150 ease-standard hover:bg-brand-soft hover:text-brand"
       >
-        {nav.label}
+        <span aria-hidden="true" className="sm:hidden">←</span>
+        <span className="max-sm:sr-only">{nav.label}</span>
       </Link>
       <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
     </>

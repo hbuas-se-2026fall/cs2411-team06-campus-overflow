@@ -180,7 +180,7 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
                     className={`co-focusable w-full rounded-md border border-line px-3 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
                       effectiveSelectedId === item.id
                         ? "bg-brand-soft ring-1 ring-inset ring-brand-line"
-                        : "bg-white hover:bg-brand-soft"
+                        : "bg-canvas hover:bg-panel"
                     }`}
                   >
                     <span className="flex items-center justify-between gap-2">

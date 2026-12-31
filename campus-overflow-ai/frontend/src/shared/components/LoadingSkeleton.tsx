@@ -34,7 +34,7 @@ export function LoadingSkeleton({
         return (
           <div
             key={i}
-            className="flex flex-col gap-2 rounded-lg border border-line bg-white p-4"
+            className="flex flex-col gap-2 co-surface p-4"
           >
             <div className="co-skeleton h-5 w-1/2 rounded-sm" />
             <div className="co-skeleton h-4 w-4/5 rounded-sm" />

@@ -65,7 +65,7 @@ export function Drawer({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`co-drawer-in flex h-full w-[400px] max-w-[90vw] flex-col overflow-y-auto rounded-l-[14px] border-l border-line bg-white p-5 shadow-floating sm:p-6 outline-none ${className}`}
+        className={`co-drawer-in flex h-full w-[400px] max-w-[90vw] flex-col overflow-y-auto rounded-l-[12px] border-l border-line bg-canvas p-5 shadow-floating sm:p-6 outline-none ${className}`}
       >
         <div className="flex items-center justify-between gap-3 co-editorial-rule pb-4">
           <h2 className="co-heading break-words text-[19px] text-ink">{title}</h2>

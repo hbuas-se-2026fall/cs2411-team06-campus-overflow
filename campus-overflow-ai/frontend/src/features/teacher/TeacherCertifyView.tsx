@@ -86,7 +86,7 @@ export function TeacherCertifyView() {
                   className={`co-focusable min-h-[40px] cursor-pointer rounded-md border border-line px-3 py-2 text-[13px] font-semibold transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
                     selectedId === course.id
                       ? "bg-brand-soft text-brand-strong"
-                      : "bg-white text-ink-muted hover:bg-brand-soft"
+                      : "bg-canvas text-ink-muted hover:bg-panel"
                   }`}
                 >
                   {course.name}（{course.code}）

@@ -45,7 +45,7 @@ export function Input({
       <input
         id={inputId}
         aria-invalid={hasError || undefined}
-        className={`co-field h-11 ${className}`}
+        className={`co-field h-10 ${className}`}
         {...rest}
       />
       {renderFieldFooter(error, hint)}

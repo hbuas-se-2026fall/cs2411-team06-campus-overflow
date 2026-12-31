@@ -136,11 +136,11 @@ export function TagPicker({
         onChange={(event) => setKeyword(event.target.value)}
         onKeyDown={handleSearchKeyDown}
         placeholder="搜索标签，或输入新名称回车创建"
-        className="h-11 w-full rounded-[8px] border border-line bg-white shadow-card px-3 text-[14px] text-ink placeholder:text-ink-subtle transition-colors duration-150 ease-standard focus:outline-2 focus:-outline-offset-1 focus:outline-brand"
+        className="h-11 w-full rounded-[8px] border border-line bg-canvas px-3 text-[14px] text-ink placeholder:text-ink-subtle transition-colors duration-150 ease-standard focus:outline-2 focus:-outline-offset-1 focus:outline-brand"
       />
 
       {hasResultsForKey ? (
-        <div className="rounded-[8px] border border-line bg-white shadow-card">
+        <div className="rounded-[8px] border border-line bg-canvas">
           {visibleResults.map((tag) => (
             <button
               key={tag.id}

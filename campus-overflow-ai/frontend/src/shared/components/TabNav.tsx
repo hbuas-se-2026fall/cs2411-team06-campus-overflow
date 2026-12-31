@@ -20,7 +20,7 @@ export function TabNav({
   return (
     <div
       role="tablist"
-      className={`inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1 ${className}`}
+      className={`inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-[3px] ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.key === active;
@@ -31,10 +31,10 @@ export function TabNav({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.key)}
-            className={`co-focusable min-h-9 cursor-pointer rounded-md px-3.5 text-[13px] font-medium transition-colors duration-150 ease-standard ${
+            className={`co-focusable min-h-8 cursor-pointer rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-standard ${
               isActive
-                ? "bg-white text-brand shadow-card"
-                : "text-ink-muted hover:bg-white hover:text-ink"
+                ? "bg-canvas text-brand-strong"
+                : "text-ink-muted hover:bg-canvas hover:text-ink"
             }`}
           >
             {tab.label}

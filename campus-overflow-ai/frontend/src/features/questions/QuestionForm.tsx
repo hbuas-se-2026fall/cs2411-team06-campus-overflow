@@ -363,7 +363,7 @@ export function QuestionForm<T = unknown>({
                   aria-label={`插入${action.name}`}
                   title={`插入${action.name}`}
                   onClick={() => insertMarkdown(action.prefix, action.suffix, action.placeholder)}
-                  className="co-focusable h-8 min-w-8 cursor-pointer rounded-[8px] border border-line bg-white shadow-card px-2 text-[12px] font-medium text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
+                  className="co-focusable h-8 min-w-8 cursor-pointer rounded-[8px] border border-line bg-canvas px-2 text-[12px] font-medium text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
                 >
                   {action.glyph}
                 </button>
@@ -384,7 +384,7 @@ export function QuestionForm<T = unknown>({
             <div
               data-testid="preview-pane"
               aria-labelledby="question-body-label"
-              className="min-h-[152px] rounded-[8px] border border-line bg-white shadow-card px-3 py-2"
+              className="min-h-[152px] rounded-[8px] border border-line bg-canvas px-3 py-2"
             >
               {previewContent.trim() === "" ? (
                 <p className="text-[13px] text-ink-subtle">暂无内容可预览</p>

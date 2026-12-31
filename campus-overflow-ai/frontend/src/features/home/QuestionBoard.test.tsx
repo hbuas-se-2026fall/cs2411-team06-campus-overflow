@@ -213,6 +213,19 @@ describe("QuestionBoard 列表三态", () => {
     expect(await screen.findByText(/红黑树的删除操作/)).toBeTruthy();
   });
 
+  it("未登录 401 显示登录引导，不渲染红色加载失败", async () => {
+    mocks.listQuestions.mockRejectedValue(new Error("未登录或登录已过期"));
+    mocks.fetchCourses.mockRejectedValue(new Error("未登录或登录已过期"));
+    render(<QuestionBoard />);
+
+    expect(await screen.findByRole("heading", { name: "登录后浏览课程问答" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "去登录" }).getAttribute("href")).toBe("/auth/login");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("加载失败")).toBeNull();
+    expect(screen.queryByLabelText("按课程筛选")).toBeNull();
+    expect(screen.getByText("—")).toBeTruthy();
+  });
+
   it("空列表显示空态引导提问", async () => {
     mocks.listQuestions.mockResolvedValue(makePaged(1, []));
     render(<QuestionBoard />);

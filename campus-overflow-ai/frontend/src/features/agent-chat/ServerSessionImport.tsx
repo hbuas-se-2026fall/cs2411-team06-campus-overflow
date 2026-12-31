@@ -19,7 +19,7 @@ export function ServerSessionImport({ ownerId }: { ownerId: number }) {
     } catch (caught) { setMessage(caught instanceof Error ? caught.message : "导入未完成，重试会跳过已导入会话"); }
     finally { setBusy(false); }
   };
-  return <aside className="space-y-3 rounded-lg border border-line bg-canvas p-3 text-[13px] leading-relaxed tabular-nums [overflow-wrap:anywhere]">
+  return <aside className="space-y-3 rounded-lg border border-line bg-panel/75 p-3 text-[13px] leading-relaxed tabular-nums [overflow-wrap:anywhere]">
     <p>检测到 {legacy.length} 个旧浏览器会话，尚未自动上传。</p>
     <details><summary className="co-focusable cursor-pointer py-1 text-brand">查看待导入会话</summary>{legacy.map(session => <details key={session.id}><summary className="co-focusable cursor-pointer py-1 text-brand">{session.title}（{session.messages.length} 条消息）</summary>
       {session.messages.map((item, index) => <p key={index}>{item.role === "user" ? "我" : "助手"}：{item.text}</p>)}</details>)}</details>

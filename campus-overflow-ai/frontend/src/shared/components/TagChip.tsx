@@ -19,8 +19,8 @@ export function TagChip({
       aria-pressed={selected}
       className={`${base} co-focusable cursor-pointer transition-colors duration-150 ease-standard ${
         selected
-          ? "border-brand bg-brand text-white"
-          : "border-line bg-white text-ink-muted hover:border-brand-line hover:bg-brand-soft"
+          ? "border-brand-line bg-brand-soft text-brand-strong"
+          : "border-line bg-canvas text-ink-muted hover:border-brand-line hover:bg-brand-soft"
       }`}
     >
       {label}

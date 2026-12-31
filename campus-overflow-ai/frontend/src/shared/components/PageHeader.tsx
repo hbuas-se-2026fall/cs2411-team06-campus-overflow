@@ -24,7 +24,7 @@ export function PageHeader({
     >
       <div className="min-w-0 max-w-full flex-1 basis-full [overflow-wrap:anywhere] sm:basis-auto">
         {kicker ? <p className="co-kicker break-words text-brand">{kicker}</p> : null}
-        <Heading className="co-heading mt-1 max-w-full break-words text-[clamp(24px,3vw,32px)] text-ink">
+        <Heading className="co-display mt-1 max-w-full break-words text-[clamp(26px,3vw,36px)] text-ink">
           {title}
         </Heading>
         {description ? (

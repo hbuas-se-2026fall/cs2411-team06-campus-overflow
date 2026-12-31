@@ -15,7 +15,7 @@ export function VoteControl({
   label?: string;
 }) {
   const base =
-    "co-focusable h-8 w-8 rounded-[6px] border border-line text-[13px] font-bold shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
+    "co-focusable h-8 w-8 rounded-[6px] border border-line text-[13px] font-bold transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
 
   return (
     <div className="flex w-11 shrink-0 flex-col items-center gap-1 rounded-[8px] border border-line bg-panel px-1 py-1.5">
@@ -28,7 +28,7 @@ export function VoteControl({
         className={`${base} cursor-pointer ${
           myVote === 1
             ? "border-line bg-brand text-white shadow-none"
-            : "border-line bg-white text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
+            : "border-line bg-canvas text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
         }`}
       >
         ▲
@@ -45,7 +45,7 @@ export function VoteControl({
         className={`${base} cursor-pointer ${
           myVote === -1
             ? "border-line bg-danger text-white shadow-none"
-            : "border-line bg-white text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
+            : "border-line bg-canvas text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
         }`}
       >
         ▼

@@ -171,7 +171,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
             event.preventDefault();
             setOpen(true);
           }}
-          className="co-focusable group flex w-11 flex-col items-center gap-3 rounded-l-lg border border-r-0 border-line bg-white py-4 text-ink-muted transition-colors duration-150 ease-standard hover:border-brand/30 hover:bg-panel hover:text-ink"
+          className="co-focusable group flex w-11 flex-col items-center gap-3 rounded-l-lg border border-r-0 border-line bg-canvas py-4 text-ink-muted transition-colors duration-150 ease-standard hover:border-brand/30 hover:bg-panel hover:text-ink"
         >
           <span aria-hidden className="text-[12px] text-ink-subtle group-hover:text-brand">◧</span>
           <span className="text-[13px] font-medium tracking-wide [writing-mode:vertical-rl]">
@@ -206,7 +206,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
             type="button"
             disabled={batch?.running}
             onClick={() => void startBatch()}
-            className="co-focusable min-h-9 rounded-md border border-line bg-white px-2 py-1 text-xs text-ink-muted transition-colors duration-150 ease-standard hover:border-danger/40 hover:text-danger-ink"
+            className="co-focusable min-h-9 rounded-md border border-line bg-canvas px-2 py-1 text-xs text-ink-muted transition-colors duration-150 ease-standard hover:border-danger/40 hover:text-danger-ink"
           >
             全部治理
           </button>
@@ -307,7 +307,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
       {batch ? (
         <section aria-label="批量治理" className="shrink-0 border-t border-line bg-panel px-4 py-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[13px] font-semibold text-ink">
+            <h3 className="co-heading text-[13px] text-ink">
               批量治理 · {batch.cases.length} 条待审
             </h3>
             <button
@@ -353,7 +353,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
                 type="button"
                 disabled={batch.running || !!batch.result}
                 onClick={() => setConfirmOpen(true)}
-                className="co-focusable mt-2 w-full rounded-md border border-transparent bg-danger px-3 py-2 text-[13px] font-semibold text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-60"
+                className="co-focusable mt-2 w-full rounded-md border border-transparent bg-danger px-3 py-2 text-[13px] font-medium text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {batch.running ? "执行中…" : `确认治理全部 ${batch.cases.length} 条`}
               </button>

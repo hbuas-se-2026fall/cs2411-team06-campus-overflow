@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { ApiError } from "@/api/client";
 import { getRank } from "@/api/reputation";
 import { listTags } from "@/api/tags";
 import { UserLine } from "@/shared/components";
@@ -11,9 +12,9 @@ import type { TagListItem } from "@/shared/types/tag";
 
 function RailCard({ title, eyebrow, children }: { title: string; eyebrow: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[14px] border border-line bg-white p-5 shadow-card">
+    <section className="co-surface bg-canvas p-5">
       <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
-        <h2 className="co-heading text-[18px] text-ink">{title}</h2>
+        <h2 className="co-heading font-editorial text-[18px] font-medium text-ink">{title}</h2>
         <span className="co-kicker text-ink-subtle">{eyebrow}</span>
       </div>
       <div className="mt-4">{children}</div>
@@ -38,8 +39,15 @@ export function RightRail() {
         if (cancelled) return;
         setTags(hotTags.items);
         setRankRows(ranking.items);
-      } catch {
-        if (!cancelled) setFailed(true);
+      } catch (caught) {
+        if (cancelled) return;
+        // 游客 401 不展示报错，由首页登录引导卡承接
+        if (caught instanceof ApiError && caught.isUnauthorized) {
+          setTags([]);
+          setRankRows([]);
+          return;
+        }
+        setFailed(true);
       }
     })();
     return () => {

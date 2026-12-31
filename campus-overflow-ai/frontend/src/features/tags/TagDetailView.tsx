@@ -86,16 +86,16 @@ export function TagDetailView({
         <span>标签</span>
       </nav>
 
-      <header className="relative overflow-hidden rounded-[14px] border border-line bg-white p-6 pl-8 shadow-card">
+      <header className="relative overflow-hidden rounded-[12px] border border-line bg-canvas p-6 pl-7">
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 w-3 border-r border-line bg-highlight"
+          className="absolute inset-y-4 left-0 w-[2px] rounded-full bg-brand-line"
         />
         <p className="co-kicker text-brand">知识标签</p>
         <h1 className="co-heading mt-1 text-[32px] text-ink">{tag?.name ?? `标签 #${tagId}`}</h1>
         <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] font-medium text-ink-subtle">
           {typeLabel ? (
-            <span className="rounded-[4px] border border-line bg-highlight px-2 py-0.5 text-[11px] font-bold text-ink shadow-card">
+            <span className="rounded-[4px] border border-line bg-highlight px-2 py-0.5 text-[11px] font-bold text-ink">
               {typeLabel}
             </span>
           ) : null}

@@ -74,7 +74,7 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
       />
 
       <Card className="flex flex-col gap-2 p-5">
-        <h3 className="text-[15px] font-semibold text-ink">计划与步骤</h3>
+        <h3 className="co-heading text-[15px] text-ink">计划与步骤</h3>
         {events.length === 0 ? (
           <p className="text-[13px] text-ink-subtle">无事件记录。</p>
         ) : (
@@ -97,7 +97,7 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
       </Card>
 
       <Card className="flex flex-col gap-2 p-5">
-        <h3 className="text-[15px] font-semibold text-ink">工具调用</h3>
+        <h3 className="co-heading text-[15px] text-ink">工具调用</h3>
         {toolCalls.length === 0 ? (
           <p className="text-[13px] text-ink-subtle">无工具调用。</p>
         ) : (
@@ -123,7 +123,7 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
       </Card>
 
       <Card className="flex flex-col gap-2 p-5">
-        <h3 className="text-[15px] font-semibold text-ink">关联治理工单</h3>
+        <h3 className="co-heading text-[15px] text-ink">关联治理工单</h3>
         {relatedCases.length === 0 ? (
           <p className="text-[13px] text-ink-subtle">本运行未关联工单。</p>
         ) : (

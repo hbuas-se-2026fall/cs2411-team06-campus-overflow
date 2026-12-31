@@ -86,7 +86,7 @@ export function LearningContextPicker({ value, onChange, disabled, canReport }: 
           </p>
           <div className="flex flex-wrap gap-3">
             {tags.map((tag) => (
-              <label key={tag.id} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md bg-canvas px-2 text-sm hover:bg-brand-soft">
+              <label key={tag.id} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md border border-line bg-canvas px-3 text-sm hover:bg-panel has-checked:border-brand-line has-checked:bg-brand-soft has-checked:text-brand-strong">
                 <input
                   type="checkbox"
                   className="size-4 accent-brand"

@@ -137,7 +137,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           {session.title}
         </button>
       ))}
-      <button type="button" onClick={clearSession} className="co-focusable min-h-10 cursor-pointer rounded-md border border-line bg-white px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-panel">
+      <button type="button" onClick={clearSession} className="co-focusable min-h-10 cursor-pointer rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-panel">
         清空当前会话
       </button>
       {flow.deleteSession ? (
@@ -173,7 +173,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           className={`max-w-[92%] whitespace-pre-wrap rounded-lg px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:max-w-[85%] ${
             message.role === "user"
               ? "self-end rounded-br-sm bg-brand-soft text-brand-strong"
-              : "self-start rounded-bl-sm border border-line bg-white text-ink shadow-card"
+              : "self-start rounded-bl-sm co-paper-card text-ink"
           }`}
         >
           {message.text === "" && message.role === "assistant" && sending ? "正在输入…"
@@ -255,7 +255,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   // 治理助手占满整页：会话列表 / 对话区（含运行步骤与沙箱）/ 治理工单报告三栏
   if (isAdmin) {
     return (
-      <div className="relative flex h-[calc(100dvh-115px)] lg:h-[calc(100dvh-67px)] w-full gap-3 overflow-hidden px-2 py-3 sm:px-4">
+      <div className="relative flex h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-4rem)] w-full gap-3 overflow-hidden px-2 py-3 sm:px-4">
         <aside aria-label="会话列表" className="hidden w-[220px] shrink-0 flex-col gap-3 overflow-y-auto co-surface p-3 lg:flex">
           <h2 className="co-heading text-[17px] text-ink">会话列表</h2>
           {sessionControls}
@@ -270,7 +270,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
 
         <section aria-label="对话" className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto co-surface p-3 sm:p-4">
           <div className="border-b border-line pb-3">
-            <h1 className="co-heading text-2xl text-ink">治理助手</h1>
+            <h1 className="co-display text-2xl text-ink">治理助手</h1>
             <p className="mt-1 text-[12px] text-ink-subtle">
               回答由 AI 生成、仅作治理参考；右侧工单可交给 AI 分析，实际处置仍须人工审批。
             </p>
@@ -286,13 +286,13 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
               />
             </div>
           </details>
-          <h2 className="text-[13px] font-semibold text-ink">对话记录</h2>
+          <h2 className="co-heading text-[13px] text-ink">对话记录</h2>
           {messageList}
           <div className="max-lg:order-last">
             <SandboxCards sandbox={sandboxes.data} busyKeys={sandboxBusyKeys} />
           </div>
           {notices}
-          <div className="sticky bottom-0 z-10 shrink-0 bg-white py-1">{composer}</div>
+          <div className="sticky bottom-0 z-10 shrink-0 bg-canvas py-1">{composer}</div>
         </section>
 
         <GovernanceReportPanel ref={batchPanel} onUseCase={prefillPrompt} />
@@ -304,7 +304,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   return (
     <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 py-5 sm:px-4">
       <div className="border-b border-line pb-4">
-        <h1 className="co-heading text-[clamp(24px,3vw,32px)] text-ink">
+        <h1 className="co-display text-[clamp(26px,3vw,36px)] text-ink">
           {role === "teacher" ? "教学助手" : "AI 课程助手"}
         </h1>
         <p className="mt-1 text-[12px] text-ink-subtle">
@@ -318,7 +318,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
       <p className="text-xs text-ink-subtle">会话保存在此浏览器，按账号隔离；新会话不复制旧历史。</p>
       <LearningContextPicker value={learningContext} onChange={setLearningContext} disabled={sending} canReport={role === "student"} />
 
-      <h2 className="text-[15px] font-semibold text-ink">对话记录</h2>
+      <h2 className="co-heading text-[15px] text-ink">对话记录</h2>
       {messageList}
       {stepPanel}
       {notices}

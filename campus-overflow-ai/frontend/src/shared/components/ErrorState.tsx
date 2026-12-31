@@ -11,11 +11,11 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-[14px] border border-danger-line bg-danger-soft px-5 py-6"
+      className="flex flex-col items-start gap-3 rounded-[12px] border border-danger-line bg-danger-soft px-5 py-6"
     >
       <div className="flex items-center gap-2">
         <span className="size-2 rounded-full bg-danger" aria-hidden="true" />
-        <p className="text-sm font-semibold text-danger-ink">
+        <p className="co-heading text-base text-danger-ink">
           加载失败
         </p>
       </div>

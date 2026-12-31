@@ -17,7 +17,7 @@ export function ModerationTabs() {
     <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
       <div>
         <p className="co-kicker text-brand">管理工作台</p>
-        <h1 className="co-heading mt-1 text-[clamp(24px,3vw,32px)] text-ink">内容治理</h1>
+        <h1 className="co-display mt-1 text-[clamp(26px,3vw,36px)] text-ink">内容治理</h1>
         <p className="mt-1 text-[13px] text-ink-muted">
           审核发现、人工审批与申诉复核在同一模块内按子页处理。
         </p>
@@ -33,7 +33,7 @@ export function ModerationTabs() {
               className={`co-focusable rounded-md border border-line px-3 py-1.5 text-[13px] font-semibold transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
                 active
                   ? "bg-brand-soft text-brand-strong"
-                  : "bg-white text-ink-muted hover:bg-brand-soft hover:text-ink"
+                  : "bg-canvas text-ink-muted hover:bg-panel hover:text-ink"
               }`}
             >
               {tab.label}

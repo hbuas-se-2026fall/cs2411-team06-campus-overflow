@@ -4,26 +4,25 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { BookMark } from "@/shared/components/BookMark";
 import { useNotificationStore } from "@/shared/stores/notification-store";
 import { homePathFor, useSessionStore } from "@/shared/stores/session-store";
 import { isGraduateAssistant } from "@/shared/utils/assistant";
 
 const navLinkBase =
-  "co-focusable-dark whitespace-nowrap rounded-md px-2 py-2 text-[13px] font-medium transition-colors duration-150 xl:px-3";
-const navLinkClass = `${navLinkBase} text-night-muted hover:bg-night-soft hover:text-night-ink`;
-const navLinkActiveClass = `${navLinkBase} bg-highlight/10 text-highlight`;
-const workspaceNavLinkClass = `${navLinkBase} text-highlight hover:bg-night-soft`;
+  "co-focusable whitespace-nowrap rounded-md px-2 py-2 text-[13px] transition-colors duration-150 xl:px-3";
+const navLinkClass = `${navLinkBase} font-medium text-ink-muted hover:bg-panel hover:text-ink`;
+const navLinkActiveClass = `${navLinkBase} bg-panel font-semibold text-ink hover:bg-highlight`;
 
 const drawerItemBaseClass =
-  "co-focusable-dark flex min-h-11 items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-150";
-const drawerItemInactiveClass = `${drawerItemBaseClass} text-night-muted hover:bg-night-soft hover:text-night-ink`;
-const drawerWorkspaceItemInactiveClass = `${drawerItemBaseClass} text-highlight hover:bg-night-soft hover:text-night-ink`;
-const drawerItemActiveClass = `${drawerItemBaseClass} bg-highlight/10 text-highlight`;
+  "co-focusable flex min-h-11 items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm transition-colors duration-150";
+const drawerItemInactiveClass = `${drawerItemBaseClass} font-medium text-ink-muted hover:bg-panel hover:text-ink`;
+const drawerItemActiveClass = `${drawerItemBaseClass} bg-panel font-semibold text-ink hover:bg-highlight`;
 
 const searchInputClass =
-  "co-focusable-dark h-10 w-full min-w-0 rounded-md border border-night-line bg-night-soft px-3 text-[13px] text-night-ink transition-colors placeholder:text-night-muted hover:border-night-muted focus:border-brand-line";
+  "co-focusable h-10 w-full min-w-0 rounded-md border border-line bg-panel px-3 text-[13px] text-ink transition-colors placeholder:text-ink-subtle hover:border-brand-line focus:border-brand focus:bg-canvas";
 const askLinkClass =
-  "co-focusable-dark h-9 shrink-0 items-center whitespace-nowrap rounded-md bg-brand px-3 text-[13px] font-semibold text-white transition-colors hover:bg-brand-strong";
+  "co-focusable h-9 shrink-0 items-center whitespace-nowrap rounded-md bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-strong";
 
 export function linkActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
@@ -32,7 +31,7 @@ export function linkActive(pathname: string | null, href: string): boolean {
 }
 
 /**
- * 学生端顶栏：深色编辑部导航，宽屏（≥1024）一行平铺；窄屏把主导航折叠进「菜单」抽屉。
+ * 学生端顶栏：宽屏（≥1024）一行平铺；窄屏把主导航折叠进「菜单」抽屉。
  */
 export function TopNav() {
   const router = useRouter();
@@ -88,8 +87,9 @@ export function TopNav() {
   }, [loadMe]);
 
   useEffect(() => {
+    if (!isAuthed) return;
     void loadUnreadCount();
-  }, [loadUnreadCount]);
+  }, [isAuthed, loadUnreadCount]);
 
   // 抽屉展开状态绑定当前路径：路由切换后自然收起，避免新页面仍停在旧菜单上
   function setMenuOpen(open: boolean) {
@@ -114,22 +114,21 @@ export function TopNav() {
   }
 
   const unreadBadge =
-    unreadCount > 0 ? (
-      <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-highlight px-1.5 py-0.5 text-[10px] font-medium leading-none text-night">
+    isAuthed && unreadCount > 0 ? (
+      <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium leading-none tabular-nums text-brand-strong">
         {unreadCount > 99 ? "99+" : unreadCount}
       </span>
     ) : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-night-line bg-night/95 text-night-ink backdrop-blur-md">
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-brand" />
-      <div className="mx-auto flex h-[68px] max-w-[1320px] items-center gap-3 px-4 sm:px-8 lg:px-4 xl:px-8">
+    <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/95 text-ink backdrop-blur-md">
+      <div className="mx-auto flex h-full max-w-[1320px] items-center gap-3 px-4 sm:px-8 lg:px-4 xl:px-8">
         <Link
           href="/"
-          className="co-focusable-dark flex shrink-0 items-center gap-2.5"
+          className="co-focusable flex shrink-0 items-center gap-2.5"
         >
-          <span aria-hidden="true" className="co-bookmark text-highlight" />
-          <span className="text-[15px] font-semibold tracking-tight text-night-ink">
+          <BookMark />
+          <span className="font-editorial text-[19px] font-semibold tracking-tight text-ink">
             CampusOverflow
           </span>
         </Link>
@@ -161,7 +160,7 @@ export function TopNav() {
                 className={
                   linkActive(pathname, workspaceLink.href)
                     ? navLinkActiveClass
-                    : workspaceNavLinkClass
+                    : navLinkClass
                 }
               >
                 {workspaceLink.label}
@@ -203,7 +202,7 @@ export function TopNav() {
               aria-current={linkActive(pathname, "/questions/new") ? "page" : undefined}
               className={`${askLinkClass} ml-2 inline-flex ${
                 linkActive(pathname, "/questions/new")
-                  ? "ring-2 ring-highlight ring-offset-2 ring-offset-night"
+                  ? "ring-2 ring-brand-line ring-offset-2 ring-offset-canvas"
                   : ""
               }`}
             >
@@ -223,7 +222,7 @@ export function TopNav() {
                 <button
                   type="button"
                   onClick={() => void handleSignOut()}
-                  className="co-focusable-dark ml-0.5 cursor-pointer rounded-md border border-night-line px-3 py-1.5 text-[12px] font-medium text-night-muted transition-colors duration-150 ease-standard motion-reduce:transition-none hover:border-highlight hover:text-highlight"
+                  className="co-focusable ml-0.5 cursor-pointer rounded-md border border-line bg-canvas px-3 py-1.5 text-[12px] font-medium text-ink-muted transition-colors duration-150 ease-standard motion-reduce:transition-none hover:bg-panel hover:text-ink"
                 >
                   退出
                 </button>
@@ -232,7 +231,7 @@ export function TopNav() {
               <Link
                 href="/auth/login"
                 aria-current={linkActive(pathname, "/auth/login") ? "page" : undefined}
-                className="co-focusable-dark ml-1 inline-flex h-9 items-center rounded-md border border-night-line px-4 text-[13px] font-medium text-night-ink transition-colors duration-150 ease-standard motion-reduce:transition-none hover:border-highlight hover:text-highlight"
+                className="co-focusable ml-1 inline-flex h-9 items-center rounded-md border border-line bg-canvas px-4 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard motion-reduce:transition-none hover:bg-panel hover:text-ink"
               >
                 登录
               </Link>
@@ -271,14 +270,14 @@ export function TopNav() {
                 event.preventDefault();
                 setMenuOpen(!menuOpen);
               }}
-              className="co-focusable-dark flex h-10 cursor-pointer list-none items-center rounded-md border border-night-line px-4 text-[13px] font-medium text-night-ink transition-colors duration-150 ease-standard motion-reduce:transition-none hover:border-highlight hover:text-highlight [&::-webkit-details-marker]:hidden"
+              className="co-focusable flex h-10 cursor-pointer list-none items-center rounded-md border border-line bg-canvas px-4 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard motion-reduce:transition-none hover:bg-panel hover:text-ink [&::-webkit-details-marker]:hidden"
             >
               菜单
             </summary>
             <nav
               id="topnav-mobile-menu"
               aria-label="窄屏主导航"
-              className="absolute right-0 z-50 mt-3 flex max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-y-auto overscroll-contain rounded-[14px] border border-night-line bg-night p-2.5 shadow-floating"
+              className="absolute right-0 z-50 mt-3 flex max-h-[calc(100dvh-5rem)] w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-y-auto overscroll-contain rounded-[12px] border border-line bg-canvas p-2.5 shadow-floating"
             >
               <form className="p-1 md:hidden" onSubmit={handleSearch} role="search">
                 <input
@@ -306,7 +305,7 @@ export function TopNav() {
                   className={
                     linkActive(pathname, workspaceLink.href)
                       ? drawerItemActiveClass
-                      : drawerWorkspaceItemInactiveClass
+                      : drawerItemInactiveClass
                   }
                   onClick={closeMobileMenu}
                 >
@@ -361,11 +360,7 @@ export function TopNav() {
               <Link
                 href="/questions/new"
                 aria-current={linkActive(pathname, "/questions/new") ? "page" : undefined}
-                className={`${
-                  linkActive(pathname, "/questions/new")
-                    ? drawerItemActiveClass
-                    : drawerItemInactiveClass
-                } sm:hidden`}
+                className={`${askLinkClass} flex min-h-11 justify-center sm:hidden`}
                 onClick={closeMobileMenu}
               >
                 ＋ 提问
@@ -386,7 +381,7 @@ export function TopNav() {
                   <button
                     type="button"
                     onClick={() => void handleSignOut()}
-                    className="co-focusable-dark mt-1 flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-md border-t border-night-line px-3 py-2.5 text-left text-[14px] font-medium text-night-muted transition-colors duration-150 ease-standard motion-reduce:transition-none hover:bg-night-soft hover:text-night-ink"
+                    className="co-focusable mt-1 flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-md border-t border-line px-3 py-2.5 text-left text-[14px] font-medium text-ink-muted transition-colors duration-150 ease-standard motion-reduce:transition-none hover:bg-panel hover:text-ink"
                   >
                     退出登录
                   </button>
@@ -398,7 +393,7 @@ export function TopNav() {
                   className={
                     linkActive(pathname, "/auth/login")
                       ? drawerItemActiveClass
-                      : drawerItemInactiveClass
+                      : `${drawerItemBaseClass} border border-line bg-canvas font-medium text-ink hover:bg-panel`
                   }
                   onClick={closeMobileMenu}
                 >

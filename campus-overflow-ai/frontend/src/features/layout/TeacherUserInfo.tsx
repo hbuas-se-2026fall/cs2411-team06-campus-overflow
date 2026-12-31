@@ -20,7 +20,7 @@ export function TeacherUserInfo() {
 
   return (
     <UserLine
-      className="py-1"
+      className="py-1 max-sm:[&>span:last-child]:sr-only"
       userId={me.id}
       nickname={me.username}
       role={me.role}

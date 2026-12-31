@@ -13,9 +13,9 @@ export function Card({
 }) {
   return (
     <div
-      className={`relative rounded-[14px] border border-line bg-white shadow-card ${isPadded ? "p-5" : ""} ${
+      className={`relative co-paper-card rounded-[12px] border border-line ${isPadded ? "p-5" : ""} ${
         isHoverable
-          ? "cursor-pointer transition-[border-color,box-shadow,translate] duration-200 ease-standard hover:border-brand-line hover:shadow-hover motion-safe:hover:-translate-y-0.5"
+          ? "cursor-pointer transition-[border-color,box-shadow] duration-200 ease-standard hover:border-brand-line hover:shadow-hover"
           : ""
       } ${className}`}
     >

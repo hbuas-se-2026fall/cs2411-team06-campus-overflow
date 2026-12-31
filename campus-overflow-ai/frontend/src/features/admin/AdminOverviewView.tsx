@@ -36,9 +36,9 @@ export function AdminOverviewView() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
         <div>
           <p className="co-kicker text-brand">管理工作台</p>
-          <h2 className="co-heading mt-1 text-[clamp(24px,3vw,32px)] text-ink">治理总览</h2>
+          <h2 className="co-display mt-1 text-[clamp(26px,3vw,36px)] text-ink">治理总览</h2>
         </div>
-        <p className="max-w-[40ch] text-sm leading-relaxed text-ink-subtle">
+        <p className="max-w-[46ch] text-pretty text-sm leading-relaxed text-ink-subtle">
           选择一项指标查看详情，或在最近事件中追踪处理结果。
         </p>
       </div>
@@ -55,10 +55,10 @@ export function AdminOverviewView() {
               <li key={entry.href}>
                 <Link
                   href={entry.href}
-                  className="co-focusable group flex h-full items-center justify-between gap-3 rounded-md bg-canvas px-4 py-3 transition-colors duration-150 hover:bg-brand-soft"
+                  className="co-focusable group flex h-full items-center justify-between gap-3 rounded-md border border-line bg-canvas px-4 py-3 transition-colors duration-150 hover:border-brand-line hover:bg-panel"
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-[14px] font-semibold text-ink">{entry.label}</span>
+                    <span className="text-[14px] font-medium text-ink">{entry.label}</span>
                     <span className="text-[12px] leading-relaxed text-ink-subtle">{entry.description}</span>
                   </span>
                   <span aria-hidden="true" className="font-mono text-[14px] text-ink-subtle transition-transform duration-150 ease-standard motion-safe:group-hover:translate-x-0.5">
@@ -83,6 +83,7 @@ export function AdminOverviewView() {
           {!eventsState.isLoading && eventsState.error === null ? (
             events.length === 0 ? (
               <EmptyState
+                embedded
                 title="暂无治理事件"
                 description="封禁、解禁、工单处置或申诉发生后，脱敏时间线会显示在这里。"
               />

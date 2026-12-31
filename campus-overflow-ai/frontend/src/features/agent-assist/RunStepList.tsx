@@ -24,7 +24,7 @@ export function RunStepList({
 }) {
   const summary = steps.length > 0 ? stepSummary(steps) : sending ? "准备中" : "待命";
   return (
-    <section aria-label="运行步骤" className="overflow-hidden rounded-lg border border-line bg-white tabular-nums">
+    <section aria-label="运行步骤" className="overflow-hidden co-surface tabular-nums">
       <div className="flex items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2">
         <h3 className="co-heading text-[13px] text-ink">运行步骤</h3>
         <span className="truncate font-mono text-[11px] font-semibold text-ink-muted" role="status">{summary}</span>

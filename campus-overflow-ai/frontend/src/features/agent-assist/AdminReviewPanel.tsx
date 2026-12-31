@@ -25,7 +25,7 @@ export function AdminReviewPanel({
   return (
     <section aria-labelledby="admin-review-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="admin-review-title" className="text-[15px] font-semibold text-ink">待审核工单</h2>
+        <h2 id="admin-review-title" className="co-heading text-[15px] text-ink">待审核工单</h2>
         {state.data ? <span className="text-[11px] text-ink-subtle">{state.data.total} 条</span> : null}
       </div>
       <p className="text-[12px] leading-relaxed text-ink-subtle">

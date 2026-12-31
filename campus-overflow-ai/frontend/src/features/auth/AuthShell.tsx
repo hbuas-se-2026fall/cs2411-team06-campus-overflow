@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { BookMark } from "@/shared/components/BookMark";
+
 const CAPABILITIES = [
   { label: "课程讨论", detail: "写下问题，与师生交流思路" },
   { label: "教材检索", detail: "查找原文，核对回答的出处" },
@@ -27,7 +29,7 @@ function BookElevation() {
               strokeOpacity={i === 0 ? 0.9 : 0.45}
             />
           ))}
-          <path d="M0 0 Q112 -18 232 -12 V0 H0" className="fill-brand stroke-brand" />
+          <path d="M0 0 Q112 -18 232 -12 V0 H0" className="fill-brand stroke-pop-orange" />
         </g>
       ))}
     </svg>
@@ -37,16 +39,16 @@ function BookElevation() {
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[1.08fr_1fr]">
-      <section className="co-grid-dark hidden flex-col justify-between gap-10 bg-night px-[5vw] py-12 text-night-ink lg:flex">
-        <div className="flex items-center gap-3 text-lg font-semibold tracking-tight">
-          <span aria-hidden="true" className="co-bookmark text-highlight" />
+      <section className="hidden flex-col justify-between gap-10 bg-night px-[5vw] py-12 text-night-ink lg:flex">
+        <div className="flex items-center gap-3 font-editorial text-xl font-semibold tracking-tight">
+          <BookMark />
           CampusOverflow
         </div>
 
         <div>
           <h2
             aria-label="把问题问清楚，把知识留下来。"
-            className="mb-10 font-editorial text-[clamp(42px,4.8vw,80px)] leading-[1.36] tracking-tight"
+            className="co-display mb-10 text-[clamp(42px,4.8vw,80px)] leading-[1.36] tracking-tight"
           >
             <span className="block">把问题问清楚，</span>
             <span className="block text-highlight">把知识留下来。</span>
@@ -65,10 +67,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </ol>
       </section>
 
-      <section className="flex min-h-dvh min-w-0 items-center justify-center px-4 py-8 sm:px-8 lg:min-h-0">
+      <section className="flex min-h-dvh min-w-0 items-center bg-canvas justify-center px-4 py-8 sm:px-8 lg:min-h-0">
         <div className="w-full min-w-0 max-w-[440px]">
-          <div className="mb-6 flex items-center gap-2.5 font-semibold tracking-tight lg:hidden">
-            <span aria-hidden="true" className="co-bookmark h-6 w-7 text-brand" />
+          <div className="mb-6 flex items-center gap-2.5 font-editorial text-lg font-semibold tracking-tight lg:hidden">
+            <BookMark className="h-6 w-7" />
             CampusOverflow
           </div>
           {children}

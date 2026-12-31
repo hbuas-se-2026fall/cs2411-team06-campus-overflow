@@ -6,9 +6,9 @@ export type ButtonVariant = "primary" | "ghost" | "danger";
 export type ButtonSize = "md" | "sm";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
-  primary: "border-transparent bg-brand text-white shadow-card hover:bg-brand-strong",
-  ghost: "border-line bg-white text-ink-muted hover:border-brand-line hover:bg-brand-soft hover:text-brand-strong",
-  danger: "border-transparent bg-danger text-white shadow-card hover:bg-danger-ink",
+  primary: "border-transparent bg-brand text-white hover:bg-brand-strong",
+  ghost: "border-line bg-canvas text-ink hover:bg-panel",
+  danger: "border-transparent bg-danger text-white hover:bg-danger-ink",
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
@@ -37,7 +37,7 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
-      className={`co-focusable inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border font-semibold transition-[scale,background-color,border-color,color] duration-150 ease-standard active:scale-[0.98] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none motion-reduce:transition-none motion-reduce:active:scale-100 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[resolvedSize]} ${className}`}
+      className={`co-focusable inline-flex cursor-pointer items-center justify-center gap-2 rounded-[8px] border font-medium transition-[scale,background-color,border-color,color] duration-150 ease-standard active:scale-[0.98] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none motion-reduce:transition-none motion-reduce:active:scale-100 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[resolvedSize]} ${className}`}
       {...rest}
     >
       {isLoading ? (

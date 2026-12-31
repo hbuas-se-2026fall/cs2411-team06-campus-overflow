@@ -25,8 +25,8 @@ export function KnowledgeTreeAside({ courseId }: { courseId: number }) {
   const tree = state.data?.tree ?? [];
   if (tree.length === 0) return null;
   return (
-    <section className="rounded-[14px] border border-line bg-white p-4 shadow-card">
-      <p className="co-kicker text-ink-subtle">Knowledge Tree</p>
+    <section className="rounded-[14px] border border-line bg-canvas p-4">
+      <p className="co-kicker text-ink-subtle">课程知识</p>
       <h2 className="co-heading mb-2 mt-0.5 text-[16px] text-ink">课程知识树</h2>
       <ul className="flex flex-col gap-1">
         {tree.map((root) => (

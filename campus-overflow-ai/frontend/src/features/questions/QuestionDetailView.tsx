@@ -255,12 +255,12 @@ export function QuestionDetailView({
       </nav>
 
       {banner ? (
-        <p className="flex items-center justify-between gap-3 rounded-[8px] border border-success bg-success-soft px-4 py-2.5 text-[13px] font-bold text-success-ink shadow-card">
+        <p className="flex items-center justify-between gap-3 rounded-[8px] border border-success bg-success-soft px-4 py-2.5 text-[13px] font-bold text-success-ink">
           <span>{banner}</span>
           <button
             type="button"
             onClick={() => setBanner(null)}
-            className="co-focusable cursor-pointer rounded-[4px] border border-line bg-white px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-highlight"
+            className="co-focusable cursor-pointer rounded-[4px] border border-line bg-canvas px-2 py-0.5 text-[11px] font-bold text-ink hover:bg-highlight"
           >
             关闭
           </button>
@@ -268,17 +268,17 @@ export function QuestionDetailView({
       ) : null}
 
       {actionError ? (
-        <p role="alert" className="rounded-[8px] border border-danger bg-danger-soft px-4 py-2.5 text-[13px] font-bold text-danger-ink shadow-card">
+        <p role="alert" className="rounded-[8px] border border-danger bg-danger-soft px-4 py-2.5 text-[13px] font-bold text-danger-ink">
           {actionError}
         </p>
       ) : null}
 
       <div className="flex flex-col gap-6 lg:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <article className="relative overflow-hidden rounded-[14px] border border-line bg-white p-6 pl-8 shadow-card">
+          <article className="relative overflow-hidden rounded-[12px] border border-line bg-canvas p-6 pl-7">
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-3 border-r border-line bg-brand"
+              className="absolute inset-y-4 left-0 w-[2px] rounded-full bg-brand-line"
             />
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -307,7 +307,7 @@ export function QuestionDetailView({
                   <span aria-hidden="true" className="font-mono text-brand">/</span>
                   <Link
                     href={`/questions/${detail.id}/edit`}
-                    className="co-focusable rounded-[4px] border border-line bg-white px-1.5 py-0.5 font-bold text-ink hover:bg-highlight"
+                    className="co-focusable rounded-[4px] border border-line bg-canvas px-1.5 py-0.5 font-bold text-ink hover:bg-highlight"
                   >
                     编辑
                   </Link>
@@ -323,7 +323,7 @@ export function QuestionDetailView({
               </div>
             ) : null}
 
-            <div className="mt-5 flex gap-4 border-t border-line pt-5">
+            <div className="mt-5 flex items-start gap-4 border-t border-line pt-5">
               <VoteControl
                 score={detail.vote_score}
                 myVote={detail.my_vote}
@@ -353,17 +353,17 @@ export function QuestionDetailView({
               <h2 className="co-heading text-[20px] text-ink">
                 {answerPage.status === "ready" ? `${answerPage.total} 个回答` : "回答"}
               </h2>
-              <div className="flex items-center gap-1 rounded-[8px] border border-line bg-white shadow-card p-1">
+              <div className="flex items-center gap-1 rounded-[8px] border border-line bg-panel p-1">
                 {ANSWER_SORTS.map((value) => (
                   <button
                     key={value}
                     type="button"
                     onClick={() => setAnswerSort(value)}
                     aria-pressed={answerSort === value}
-                    className={`co-focusable cursor-pointer rounded-[4px] px-3 py-1.5 text-[13px] font-bold transition-colors duration-150 ease-standard ${
+                    className={`co-focusable cursor-pointer rounded-[6px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ease-standard ${
                       answerSort === value
-                        ? "bg-ink text-highlight"
-                        : "text-ink-muted hover:bg-highlight-soft hover:text-ink"
+                        ? "bg-canvas font-semibold text-brand-strong shadow-xs"
+                        : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     {ANSWER_SORT_LABELS[value]}
@@ -437,19 +437,18 @@ export function QuestionDetailView({
         </div>
 
         <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[280px]">
-          <section className="relative overflow-hidden rounded-[14px] border border-line bg-white p-4 pl-5 shadow-card">
+          <section className="relative overflow-hidden rounded-[12px] border border-line bg-canvas p-4 pl-5">
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-2 border-r border-line bg-highlight"
+              className="absolute inset-y-3 left-0 w-[2px] rounded-full bg-brand-line"
             />
             <p className="co-kicker text-ink-subtle">提问者</p>
-            <h2 className="co-heading mt-0.5 text-[16px] text-ink">提问者</h2>
             <Link
               href={`/users/${detail.author_id}`}
-              className="co-focusable mt-2 inline-flex items-center gap-1.5 text-[14px] font-bold text-ink hover:text-brand"
+              className="co-focusable mt-2 inline-flex items-center gap-1.5 font-editorial text-[16px] font-medium text-ink transition-colors hover:text-brand"
             >
               {detail.author}
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true" className="font-sans text-[13px] text-ink-subtle">→</span>
             </Link>
           </section>
           <RelatedQuestions questionId={detail.id} />

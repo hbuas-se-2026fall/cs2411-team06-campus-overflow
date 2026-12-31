@@ -9,7 +9,7 @@ export function CourseNotFound() {
       <ErrorState message="课程不存在或已删除" />
       <Link
         href="/courses"
-        className="co-focusable w-fit rounded-[8px] border border-line bg-white shadow-card px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-0 active:shadow-none"
+        className="co-focusable w-fit rounded-[8px] border border-line bg-canvas px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-0 active:shadow-none"
       >
         返回课程列表
       </Link>

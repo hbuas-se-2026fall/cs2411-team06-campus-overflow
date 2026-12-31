@@ -23,7 +23,7 @@ export function GovernanceApprovalV2Panel({ requestId }: { requestId: string }) 
   const review = confirmation?.item.frozen_call;
   const unknown = item?.execution_state === "result_unknown" || item?.continuation?.outcome === "result_unknown";
   return <section aria-label="版本化治理审批" className="space-y-3 rounded-lg border border-line bg-canvas p-4 text-sm leading-relaxed tabular-nums [overflow-wrap:anywhere]">
-    <h3 className="font-semibold">单次治理调用审核</h3>
+    <h3 className="co-heading">单次治理调用审核</h3>
     {item && call ? <>
       <p role="status">{approvalStateText(item)}</p>
       <p>目标：{targets[call.target_type] ?? call.target_type} #{call.target_id}；动作：{actions[call.action] ?? call.action}{call.duration_days ? `，${call.duration_days} 天` : ""}</p>

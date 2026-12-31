@@ -33,7 +33,7 @@ const TAB_PERIOD: Record<RankingTab, RankPeriod> = {
 
 // 前三名红底徽标 + 其余名次纯文本（设计系统语义色）
 const TOP_BADGE =
-  "inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-line bg-highlight text-[13px] font-black text-ink shadow-card";
+  "inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-line bg-highlight text-[13px] font-black text-ink";
 const PLAIN_BADGE =
   "inline-flex h-7 w-7 items-center justify-center font-mono text-[13px] font-bold text-ink-muted";
 
@@ -133,7 +133,7 @@ export function RankingsView({
       ) : null}
 
       {isReady && entries.length > 0 ? (
-        <div className="overflow-x-auto rounded-[14px] border border-line bg-white shadow-card">
+        <div className="overflow-x-auto rounded-[14px] border border-line bg-canvas">
           <table className="w-full border-collapse text-left">
             <thead className="bg-highlight">
               <tr className="border-b border-line text-[12px] font-black text-ink">

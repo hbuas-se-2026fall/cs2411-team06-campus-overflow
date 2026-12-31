@@ -10,7 +10,7 @@ const COMPONENTS: Components = {
   h2: ({ children }) => (
     <h2 className="co-heading mb-2 mt-5 text-[22px] text-ink">{children}</h2>
   ),
-  h3: ({ children }) => <h3 className="mb-2 mt-4 text-[17px] font-semibold text-ink">{children}</h3>,
+  h3: ({ children }) => <h3 className="co-heading mb-2 mt-4 text-[17px] text-ink">{children}</h3>,
   a: ({ href, children }) => (
     <a
       href={href}

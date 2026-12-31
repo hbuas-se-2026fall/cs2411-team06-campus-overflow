@@ -82,19 +82,15 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
   return (
     <div className="flex flex-col gap-5">
       {/* 头卡：大头像 64px + 昵称 + 角色徽标 + 加入时间 + 声望摘要块（§2.11） */}
-      <section className="relative overflow-hidden rounded-[14px] border border-line bg-white p-6 shadow-card">
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-2.5 border-b border-line bg-brand"
-        />
-        <div className="flex flex-wrap items-center gap-4 pt-2">
+      <section className="relative overflow-hidden rounded-[12px] border border-line bg-canvas p-6">
+        <div className="flex flex-wrap items-center gap-4">
           <Avatar name={user.username} src={user.avatar_url ?? undefined} size="lg" />
           <div className="min-w-0">
             <p className="co-kicker text-brand">公开主页</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h1 className="co-heading text-[32px] text-ink">{user.username}</h1>
               <span
-                className={`inline-flex items-center rounded-[4px] border border-line px-2 py-0.5 text-[11px] font-bold shadow-card ${roleBadge.className}`}
+                className={`inline-flex items-center rounded-[4px] border border-line px-2 py-0.5 text-[11px] font-bold ${roleBadge.className}`}
               >
                 {roleBadge.label}
               </span>
@@ -111,13 +107,13 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
 
           {/* 声望摘要块：周变动与采纳率均来自公开声誉接口 */}
           <div className="ml-auto flex flex-wrap gap-2 text-center">
-            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-highlight-soft px-3 py-2 shadow-card">
+            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-highlight-soft px-3 py-2">
               <span className="font-display text-[26px] font-black leading-none text-ink">
                 {reputation?.reputation_score ?? user.reputation_score}
               </span>
               <span className="mt-1.5 text-[11px] font-bold text-ink-muted">当前声望</span>
             </div>
-            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-brand-soft px-3 py-2 shadow-card">
+            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-brand-soft px-3 py-2">
               <span
                 className={`font-display text-[26px] font-black leading-none ${
                   (reputation?.week_delta ?? 0) > 0
@@ -133,7 +129,7 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
               </span>
               <span className="mt-1.5 text-[11px] font-bold text-ink-muted">周变动</span>
             </div>
-            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-white px-3 py-2 shadow-card">
+            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-canvas px-3 py-2">
               <span className="font-display text-[26px] font-black leading-none text-ink">
                 {reputation ? `${reputation.acceptance_rate.toFixed(1)}%` : "—"}
               </span>

@@ -17,7 +17,7 @@ function buildPageItems(current: number, totalPages: number): (number | "ellipsi
 
 const ITEM_BASE =
   "co-focusable inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-md border px-2.5 text-[13px] font-medium tabular-nums transition-colors duration-150 ease-standard disabled:cursor-not-allowed";
-const ITEM_DEFAULT = "border-line bg-white text-ink disabled:opacity-50 enabled:hover:border-brand-line enabled:hover:bg-brand-soft";
+const ITEM_DEFAULT = "border-line bg-canvas text-ink disabled:opacity-50 enabled:hover:border-brand-line enabled:hover:bg-brand-soft";
 
 export function Pagination({
   page,

@@ -2,7 +2,7 @@
 
 import { CourseSelect } from "@/features/courses/CourseSelect";
 import { TagSelect } from "@/features/tags/TagSelect";
-import { Button, FilterBar, Select, TabNav } from "@/shared/components";
+import { Button, Select, TabNav } from "@/shared/components";
 import type { QuestionSort } from "@/shared/types/question";
 
 // 筛选状态（与 URL 参数一一对应：course_id/tag_id/sort/unresolved/within）
@@ -48,58 +48,58 @@ export function createdFromForRange(within: QuestionTimeRange): string | undefin
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
-// 问题广场筛选条（§2.3）：[＋提问] | 课程/标签 Select | 排序与状态 TabNav
+// 问题广场筛选条（§2.3）：左侧课程/标签，右侧排序、状态、时间与提问；控件一律 h-10
 export function QuestionFilterBar({
   filters,
   onChange,
   onAsk,
 }: QuestionFilterBarProps) {
   return (
-    <FilterBar
-      actions={
-        <Button onClick={onAsk}>
+    <div className="flex min-w-0 flex-col gap-3 rounded-[12px] border border-line bg-panel px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="w-full min-w-[180px] sm:w-[200px]">
+          <CourseSelect
+            compact
+            label="按课程筛选"
+            value={filters.courseId}
+            onChange={(courseId) => onChange({ courseId })}
+            placeholder="全部课程"
+          />
+        </div>
+        <div className="w-full min-w-[280px] sm:w-auto">
+          <TagSelect
+            inline
+            label="按标签筛选"
+            value={filters.tagId}
+            onChange={(tagId) => onChange({ tagId })}
+            placeholder="全部标签"
+          />
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end">
+        <TabNav
+          tabs={SORT_TABS}
+          active={filters.sort}
+          onChange={(key) => onChange({ sort: key as QuestionSort })}
+        />
+        <TabNav
+          tabs={STATUS_TABS}
+          active={filters.unresolved ? "unresolved" : "all"}
+          onChange={(key) => onChange({ unresolved: key === "unresolved" })}
+        />
+        <div className="w-[130px]">
+          <Select
+            aria-label="发布时间"
+            value={filters.within}
+            options={TIME_RANGE_OPTIONS}
+            onChange={(event) => onChange({ within: event.target.value as QuestionTimeRange })}
+            className="h-10"
+          />
+        </div>
+        <Button onClick={onAsk} className="h-10 shrink-0">
           <span aria-hidden="true">＋</span> 提问
         </Button>
-      }
-      filters={
-        <>
-          <div className="w-[220px]">
-            <CourseSelect
-              label="按课程筛选"
-              value={filters.courseId}
-              onChange={(courseId) => onChange({ courseId })}
-              placeholder="全部课程"
-            />
-          </div>
-          <div className="w-[220px]">
-            <TagSelect
-              label="按标签筛选"
-              value={filters.tagId}
-              onChange={(tagId) => onChange({ tagId })}
-              placeholder="全部标签"
-            />
-          </div>
-          <TabNav
-            tabs={SORT_TABS}
-            active={filters.sort}
-            onChange={(key) => onChange({ sort: key as QuestionSort })}
-          />
-          <TabNav
-            tabs={STATUS_TABS}
-            active={filters.unresolved ? "unresolved" : "all"}
-            onChange={(key) => onChange({ unresolved: key === "unresolved" })}
-          />
-          <div className="w-[130px]">
-            <Select
-              aria-label="发布时间"
-              value={filters.within}
-              options={TIME_RANGE_OPTIONS}
-              onChange={(event) => onChange({ within: event.target.value as QuestionTimeRange })}
-              className="h-10"
-            />
-          </div>
-        </>
-      }
-    />
+      </div>
+    </div>
   );
 }

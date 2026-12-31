@@ -169,7 +169,7 @@ export function ApprovalCenterView() {
                       className={`co-focusable w-full rounded-md border border-line px-4 py-3 text-left text-[13px] transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
                         selectedId === item.id
                           ? "bg-brand-soft ring-1 ring-inset ring-brand-line"
-                          : "bg-white hover:bg-brand-soft"
+                          : "bg-canvas hover:bg-panel"
                       }`}
                     >
                       <span className="font-medium">
@@ -194,6 +194,7 @@ export function ApprovalCenterView() {
           <Card className="flex h-full flex-col gap-4 p-5">
             {selectedId === null ? (
               <EmptyState
+                embedded
                 title="选择一个工单"
                 description="从左侧队列选择工单查看快照与处置；高风险动作需二次确认。"
               />
@@ -203,6 +204,7 @@ export function ApprovalCenterView() {
               <ErrorState message={detailState.error} onRetry={detailState.reload} />
             ) : selected === null ? (
               <EmptyState
+                embedded
                 title="工单不可见"
                 description="该工单可能已被删除或无权查看。"
               />

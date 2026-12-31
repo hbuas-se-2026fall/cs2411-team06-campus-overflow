@@ -196,7 +196,7 @@ export function NotificationsView() {
         />
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-line rounded-[14px] border border-line bg-white shadow-card">
+          <ul className="flex flex-col divide-y divide-line rounded-[14px] border border-line bg-canvas">
             {items.map((item) => {
               const meta = TYPE_META[item.type] ?? SYSTEM_META;
               return (
@@ -208,7 +208,7 @@ export function NotificationsView() {
                   >
                     <span
                       aria-hidden="true"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-line bg-highlight text-[16px] shadow-card"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-line bg-highlight text-[16px]"
                     >
                       {meta.icon}
                     </span>

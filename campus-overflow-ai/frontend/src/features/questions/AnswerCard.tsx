@@ -40,10 +40,8 @@ export function AnswerCard({
   return (
     <article
       id={`answer-${answer.id}`}
-      className={`flex gap-4 rounded-[14px] border border-line bg-white p-5 transition-shadow duration-150 ease-standard ${
-        answer.is_accepted
-          ? "shadow-card"
-          : "shadow-card"
+      className={`flex items-start gap-4 rounded-[12px] border bg-canvas p-5 ${
+        answer.is_accepted ? "border-success" : "border-line"
       }`}
     >
       <VoteControl
@@ -56,22 +54,22 @@ export function AnswerCard({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
           {answer.is_accepted ? (
-            <span className="rounded-[4px] border border-line bg-success-soft px-2 py-0.5 text-[11px] font-bold text-success-ink shadow-card">
+            <span className="rounded-[4px] border border-line bg-success-soft px-2 py-0.5 text-[11px] font-bold text-success-ink">
               已采纳
             </span>
           ) : null}
           {answer.recommended_by_assistant ? (
-            <span className="rounded-[4px] border border-line bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-strong shadow-card">
+            <span className="rounded-[4px] border border-line bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-strong">
               助教推荐
             </span>
           ) : null}
           {answer.certified_by_teacher ? (
-            <span className="rounded-[4px] border border-line bg-highlight px-2 py-0.5 text-[11px] font-bold text-ink shadow-card">
+            <span className="rounded-[4px] border border-line bg-highlight px-2 py-0.5 text-[11px] font-bold text-ink">
               教师/管理员认证
             </span>
           ) : null}
           {answer.certified_by_assistant ? (
-            <span className="rounded-[4px] border border-line bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-strong shadow-card">
+            <span className="rounded-[4px] border border-line bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-strong">
               助教认证
             </span>
           ) : null}
@@ -89,7 +87,7 @@ export function AnswerCard({
             type="button"
             onClick={() => setShowComments((current) => !current)}
             aria-expanded={showComments}
-            className="co-focusable cursor-pointer rounded-[8px] border border-line bg-white shadow-card px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-0 active:shadow-none"
+            className="co-focusable cursor-pointer rounded-[8px] border border-line bg-canvas px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-panel"
           >
             {showComments ? "收起评论" : "评论"}
           </button>
@@ -97,7 +95,7 @@ export function AnswerCard({
               <button
                 type="button"
                 onClick={() => onAccept(answer.id)}
-                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-success-soft shadow-card px-3 py-1.5 text-[13px] font-bold text-success-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-0 active:shadow-none"
+                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-success-soft px-3 py-1.5 text-[13px] font-medium text-success-ink transition-colors duration-150 ease-standard hover:border-success"
               >
                 采纳这个回答
               </button>
@@ -106,7 +104,7 @@ export function AnswerCard({
               <button
                 type="button"
                 onClick={() => onCertify?.(answer.id, !isCertified)}
-                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand-soft shadow-card px-3 py-1.5 text-[13px] font-bold text-brand-strong transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-0 active:shadow-none"
+                className="co-focusable cursor-pointer rounded-[8px] border border-brand-line bg-brand-soft px-3 py-1.5 text-[13px] font-medium text-brand-strong transition-colors duration-150 ease-standard hover:border-brand"
               >
                 {isCertified ? "取消认证" : "认证优质内容"}
               </button>
@@ -116,7 +114,7 @@ export function AnswerCard({
               <button
                 type="button"
                 onClick={() => onRecommend?.(answer.id, !answer.recommended_by_assistant)}
-                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand-soft shadow-card px-3 py-1.5 text-[13px] font-bold text-brand-strong transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-0 active:shadow-none"
+                className="co-focusable cursor-pointer rounded-[8px] border border-brand-line bg-brand-soft px-3 py-1.5 text-[13px] font-medium text-brand-strong transition-colors duration-150 ease-standard hover:border-brand"
               >
                 {answer.recommended_by_assistant ? "取消推荐" : "标记推荐"}
               </button>

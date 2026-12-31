@@ -208,10 +208,10 @@ export function AiAnswerCard({
   return (
     <section
       aria-label="AI 回答"
-      className="relative flex flex-col gap-3 overflow-hidden rounded-[14px] border border-line bg-white p-5 shadow-card sm:p-6"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-[12px] border border-line bg-canvas p-5 sm:p-6"
     >
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2.5 border-r border-line bg-brand" />
-      <div className="flex flex-wrap items-center gap-2 pl-2">
+      <span aria-hidden="true" className="absolute inset-y-4 left-0 w-[2px] rounded-full bg-brand-line" />
+      <div className="flex flex-wrap items-center gap-2">
         <h2 className="co-heading text-[20px] text-ink">AI 回答</h2>
         <span className="rounded-full border border-brand-line bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-brand-strong">
           AI 辅助参考

@@ -17,12 +17,16 @@ export function QuestionCard({
   const courseName = question.course_name || courseNameProp || `课程 #${question.course_id}`;
 
   return (
-    <article className="group relative min-h-[64px] overflow-hidden rounded-[14px] border border-line bg-white p-5 shadow-card transition-[border-color,box-shadow,translate] duration-200 ease-standard hover:border-brand-line hover:shadow-hover motion-safe:hover:-translate-y-0.5">
+    <article className="group relative min-h-[64px] overflow-hidden rounded-[12px] border border-line bg-canvas p-5 transition-[border-color,box-shadow] duration-200 ease-standard hover:border-brand-line hover:shadow-hover">
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-3 left-0 w-[2px] rounded-full bg-transparent transition-colors duration-200 ease-standard group-hover:bg-brand"
+      />
       {/* 整卡可点：透明覆盖链接（accessible name = 标题）；卡内交互元素用 relative z-10 抬升 */}
       <Link
         href={`/questions/${question.id}`}
         aria-label={question.title}
-        className="co-focusable absolute inset-0 rounded-[14px]"
+        className="co-focusable absolute inset-0 rounded-[12px]"
       />
 
       <p className="co-kicker mb-2 text-ink-subtle">{courseName}</p>
@@ -30,7 +34,7 @@ export function QuestionCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Link
           href={`/questions/${question.id}`}
-          className="co-focusable min-w-0 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink transition-colors duration-150 ease-standard hover:text-brand"
+          className="co-focusable min-w-0 font-editorial text-[18px] font-medium leading-snug tracking-[-0.01em] text-ink transition-colors duration-150 ease-standard hover:text-brand"
         >
           {question.title}
         </Link>

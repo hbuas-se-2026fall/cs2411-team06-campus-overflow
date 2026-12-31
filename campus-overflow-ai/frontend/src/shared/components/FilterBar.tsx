@@ -12,10 +12,10 @@ export function FilterBar({
 }) {
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-3 co-surface p-4 ${className}`}
+      className={`flex min-w-0 flex-wrap items-center gap-3 rounded-[12px] border border-line bg-panel/75 px-4 py-3 ${className}`}
     >
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{filters}</div>
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden">{actions}</div>
+      <div className="flex min-w-0 max-w-full flex-auto flex-wrap items-center gap-2 empty:hidden sm:justify-end">{filters}</div>
     </div>
   );
 }

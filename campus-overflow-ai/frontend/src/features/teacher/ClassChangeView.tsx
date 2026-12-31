@@ -24,7 +24,7 @@ export function ClassChangeView({ courseId, requestId }: { courseId: number; req
     <section className="space-y-4 co-surface p-4 sm:p-5">
       <header className="border-b border-line pb-3">
         <p className="co-kicker text-brand">名单变更</p>
-        <h1 className="co-heading mt-1 break-words text-[28px] text-ink">班级名单变更确认</h1>
+        <h1 className="co-display mt-1 break-words text-[28px] text-ink">班级名单变更确认</h1>
         <p className="mt-2 font-mono text-[12px] font-semibold text-ink-muted">
           {data.course_name} · {stateText[data.status]}
         </p>

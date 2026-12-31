@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { ApiError } from "@/api/client";
 import { fetchCourseDetail, fetchCourses } from "@/api/courses";
 import { ErrorState, LoadingSkeleton } from "@/shared/components";
 import type { CourseListItem } from "@/shared/types/course";
@@ -10,6 +12,9 @@ type LoadStatus = "loading" | "ready" | "error";
 
 // 每页 50 门
 const PAGE_SIZE = 50;
+
+const FIELD_CLASS =
+  "co-focusable h-10 w-full cursor-pointer rounded-[8px] border border-line bg-canvas px-3 text-[14px] font-medium text-ink transition-[border-color] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand-line focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle";
 
 /**
  * 课程选择器：课程列表是分页接口（没有"全量"接口），所以
@@ -22,6 +27,7 @@ export function CourseSelect({
   placeholder = "请选择课程",
   disabled = false,
   autoSelectFirst = false,
+  compact = false,
 }: {
   label: string;
   value?: number;
@@ -30,12 +36,15 @@ export function CourseSelect({
   disabled?: boolean;
   /** 无初始选择时，首次加载完成后自动选中第一门课程（排行榜等连续查询场景）。 */
   autoSelectFirst?: boolean;
+  /** 筛选栏紧凑高度：搜索框与下拉同为 h-10，可并排。 */
+  compact?: boolean;
 }) {
   const [keyword, setKeyword] = useState("");
   const [items, setItems] = useState<CourseListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<LoadStatus>("loading");
+  const [unauthorized, setUnauthorized] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const hasAutoSelected = useRef(value !== undefined);
   const onChangeRef = useRef(onChange);
@@ -62,6 +71,7 @@ export function CourseSelect({
         if (cancelled) return;
         setItems((prev) => (page === 1 ? result.items : [...prev, ...result.items]));
         setTotal(result.total);
+        setUnauthorized(false);
         setStatus("ready");
         if (
           autoSelectFirst &&
@@ -73,8 +83,11 @@ export function CourseSelect({
           hasAutoSelected.current = true;
           onChangeRef.current(result.items[0].id);
         }
-      } catch {
-        if (!cancelled) setStatus("error");
+      } catch (caught) {
+        if (!cancelled) {
+          setUnauthorized(caught instanceof ApiError && caught.isUnauthorized);
+          setStatus("error");
+        }
       }
     })();
     return () => {
@@ -103,6 +116,16 @@ export function CourseSelect({
   }, [value, items]);
 
   if (status === "error" && !keyword.trim()) {
+    if (unauthorized) {
+      return (
+        <p className="flex h-10 items-center gap-2 text-[12px] text-ink-muted">
+          登录后可选择课程
+          <Link href="/auth/login" className="co-focusable font-medium text-brand hover:text-brand-strong">
+            去登录
+          </Link>
+        </p>
+      );
+    }
     return (
       <ErrorState
         message="课程列表加载失败，请检查网络后重试。"
@@ -120,55 +143,67 @@ export function CourseSelect({
   const searchable = total > PAGE_SIZE || keyword.trim() !== "";
   const pinnedOption =
     value && !items.some((course) => course.id === value) && pinned?.id === value ? pinned : null;
+  const hint =
+    status === "ready" && items.length === 0
+      ? "没有匹配的课程，换个关键词试试。"
+      : status === "loading" && keyword.trim()
+        ? "正在加载课程…"
+        : status === "error" && keyword.trim()
+          ? "课程加载失败，请重试"
+          : null;
 
   return (
-    <div className="flex flex-col gap-2">
-      {searchable ? (
-        <input
-          value={keyword}
-          disabled={disabled}
-          onChange={(event) => {
-            const next = event.target.value;
-            setKeyword(next);
-            setPage(1);
-            setItems([]);
-            setTotal(0);
-            setStatus(next.trim() ? "loading" : "ready");
-          }}
-          placeholder="搜索课程名或编码"
-          aria-label="搜索课程名或编码"
-          className="co-focusable h-11 w-full rounded-[8px] border border-line bg-white px-3 text-[14px] font-medium text-ink shadow-card transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand focus:border-brand focus:shadow-card focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle"
-        />
-      ) : null}
-
-      <select
-        disabled={disabled}
-        value={value ?? ""}
-        onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
-        aria-label={label}
-        className="co-focusable h-11 w-full cursor-pointer rounded-[8px] border border-line bg-white px-3 text-[14px] font-medium text-ink shadow-card transition-[border-color,box-shadow] duration-150 ease-standard hover:border-brand focus:border-brand focus:shadow-card focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle"
-      >
-        <option value="">{placeholder}</option>
-        {pinnedOption ? (
-          <option value={pinnedOption.id}>
-            {pinnedOption.name}（{pinnedOption.code}）
-          </option>
+    <div className={compact ? "relative flex min-w-0 flex-col gap-2" : "flex flex-col gap-2"}>
+      <div className={compact && searchable ? "flex items-center gap-2" : "flex flex-col gap-2"}>
+        {searchable ? (
+          <input
+            value={keyword}
+            disabled={disabled}
+            onChange={(event) => {
+              const next = event.target.value;
+              setKeyword(next);
+              setPage(1);
+              setItems([]);
+              setTotal(0);
+              setStatus(next.trim() ? "loading" : "ready");
+            }}
+            placeholder="搜索课程名或编码"
+            aria-label="搜索课程名或编码"
+            className={`${FIELD_CLASS} ${compact ? "min-w-0 flex-1" : ""}`}
+          />
         ) : null}
-        {items.map((course) => (
-          <option key={course.id} value={course.id}>
-            {course.name}（{course.code}）
-          </option>
-        ))}
-      </select>
 
-      {status === "ready" && items.length === 0 ? (
-        <p className="text-[12px] text-ink-subtle">没有匹配的课程，换个关键词试试。</p>
-      ) : null}
-      {status === "loading" && keyword.trim() ? (
-        <p className="text-[12px] text-ink-subtle">正在加载课程…</p>
-      ) : null}
-      {status === "error" && keyword.trim() ? (
-        <p className="text-[12px] text-danger-ink">课程加载失败，请重试</p>
+        <select
+          disabled={disabled}
+          value={value ?? ""}
+          onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
+          aria-label={label}
+          className={`${FIELD_CLASS} ${compact && searchable ? "min-w-0 flex-1" : ""}`}
+        >
+          <option value="">{placeholder}</option>
+          {pinnedOption ? (
+            <option value={pinnedOption.id}>
+              {pinnedOption.name}（{pinnedOption.code}）
+            </option>
+          ) : null}
+          {items.map((course) => (
+            <option key={course.id} value={course.id}>
+              {course.name}（{course.code}）
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {hint ? (
+        <p
+          className={
+            compact
+              ? `absolute left-0 top-full z-10 mt-1 text-[12px] ${status === "error" ? "text-danger-ink" : "text-ink-subtle"}`
+              : `text-[12px] ${status === "error" ? "text-danger-ink" : "text-ink-subtle"}`
+          }
+        >
+          {hint}
+        </p>
       ) : null}
 
       {items.length < total ? (
@@ -176,7 +211,7 @@ export function CourseSelect({
           type="button"
           disabled={disabled || status === "loading"}
           onClick={() => setPage((current) => current + 1)}
-          className="co-focusable cursor-pointer self-start rounded-[6px] border border-line bg-white px-3 py-1.5 text-[13px] font-bold text-ink shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:text-ink-subtle"
+          className="co-focusable cursor-pointer self-start rounded-[6px] border border-line bg-canvas px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel disabled:cursor-not-allowed disabled:text-ink-subtle"
         >
           加载更多课程（已显示 {items.length} / {total}）
         </button>

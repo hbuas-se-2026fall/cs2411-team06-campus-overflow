@@ -1,12 +1,14 @@
 import Link from "next/link";
 
+import { BookMark } from "./BookMark";
+
 export function ForbiddenNotice() {
   return (
     <main className="co-grid-bg flex min-h-dvh items-center justify-center bg-canvas px-5 py-12">
       <section className="co-surface w-full max-w-[640px] p-6 sm:p-12">
         <div className="co-editorial-rule flex items-center justify-between gap-3 pb-5 text-sm font-medium">
           <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="co-bookmark h-5 w-6 text-brand" />
+            <BookMark className="h-5 w-6" />
             CampusOverflow
           </span>
           <span className="text-ink-subtle">访问受限</span>
@@ -14,7 +16,7 @@ export function ForbiddenNotice() {
         <p className="mt-8 font-mono text-[clamp(72px,14vw,112px)] leading-none tracking-tight text-brand">
           403
         </p>
-        <h1 className="co-heading mt-4 text-balance text-xl sm:text-3xl">
+        <h1 className="co-display mt-4 text-balance text-xl sm:text-3xl">
           你当前的角色没有访问权限
         </h1>
         <p className="mt-3 text-sm leading-7 text-ink-muted">

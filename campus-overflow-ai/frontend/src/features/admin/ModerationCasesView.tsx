@@ -51,7 +51,7 @@ export function ModerationCasesView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <details className="rounded-lg border border-line bg-white p-4">
+      <details className="co-surface p-4">
         <summary className="cursor-pointer text-[13px] font-semibold text-brand">预览治理动作并提交待审核申请</summary>
         <div className="mt-3"><ApprovalRequestPanel /></div>
       </details>

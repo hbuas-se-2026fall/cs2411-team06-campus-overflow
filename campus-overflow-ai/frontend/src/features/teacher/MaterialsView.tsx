@@ -151,7 +151,7 @@ export function MaterialsView({ courseId }: { courseId: number }) {
             支持 Markdown、纯文本与 PDF（扫描件需 OCR，暂不支持）。
           </p>
         </div>
-        <div className="rounded-md border border-line bg-white px-3 py-2 text-right text-xs font-medium tabular-nums text-ink">
+        <div className="rounded-md border border-line bg-canvas px-3 py-2 text-right text-xs font-medium tabular-nums text-ink">
           <p>教材 {stats?.material_count ?? 0} 篇 · 切片 {stats?.chunk_count ?? 0} 段</p>
           <p className="text-ink-subtle">已建卡 {stats?.indexed_count ?? 0} 篇</p>
         </div>
@@ -191,7 +191,7 @@ export function MaterialsView({ courseId }: { courseId: number }) {
       )}
 
       {items.length === 0 ? (
-        <p className="rounded-md border border-dashed border-line bg-white px-3 py-8 text-center text-[13px] font-medium text-ink-subtle">
+        <p className="rounded-md border border-dashed border-line bg-canvas px-3 py-8 text-center text-[13px] font-medium text-ink-subtle">
           还没有教材。上传第一份教材后，本课程的知识库才会对教学助手生效。
         </p>
       ) : (
@@ -202,7 +202,7 @@ export function MaterialsView({ courseId }: { courseId: number }) {
               tone: "border border-line bg-panel text-ink-muted",
             };
             return (
-              <li key={item.id} className="rounded-lg border border-line bg-white p-4 tabular-nums">
+              <li key={item.id} className="co-surface p-4 tabular-nums">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="break-words text-[14px] font-semibold text-ink">{item.title}</span>
                   <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${status.tone}`}>{status.label}</span>

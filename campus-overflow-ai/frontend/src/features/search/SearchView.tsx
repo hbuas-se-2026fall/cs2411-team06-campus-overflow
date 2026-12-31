@@ -9,6 +9,7 @@ import { fetchCourses } from "@/api/courses";
 import { search } from "@/api/search";
 import { listTags } from "@/api/tags";
 import { CourseCard } from "@/features/courses/CourseCard";
+import { isGuestAuthError } from "@/features/home/guest-auth";
 import {
   createdFromForRange,
   QuestionFilterBar,
@@ -289,12 +290,12 @@ function AccountSearch({ initialKeyword, userId }: { initialKeyword: string; use
           placeholder="搜索问题、课程或标签"
           aria-label="全站搜索"
           autoFocus
-          className="co-focusable h-11 min-w-0 flex-1 rounded-[8px] border border-line bg-white shadow-card px-3.5 text-[14px] font-medium text-ink transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand focus:border-brand focus:shadow-card focus:outline-none sm:max-w-[560px]"
+          className="co-focusable h-11 min-w-0 flex-1 rounded-[8px] border border-line bg-canvas px-3.5 text-[14px] font-medium text-ink transition-[border-color] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand-line focus:border-brand focus:outline-none sm:max-w-[560px]"
         />
         <Button type="submit" className="h-11">搜索</Button>
       </form>
 
-      {hasKeyword ? (
+      {hasKeyword && !isGuestAuthError(error) ? (
         <QuestionFilterBar
           filters={activeQuery}
           onChange={handleFiltersChange}

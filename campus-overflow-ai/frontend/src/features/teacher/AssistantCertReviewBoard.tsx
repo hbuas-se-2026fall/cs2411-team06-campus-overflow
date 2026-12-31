@@ -133,7 +133,7 @@ export function AssistantCertReviewBoard() {
 
       {!state.isLoading && state.error === null && state.data !== null ? (
         state.data.items.length === 0 ? (
-          <EmptyState title={emptyText.title} description={emptyText.description} />
+          <EmptyState embedded title={emptyText.title} description={emptyText.description} />
         ) : (
           <>
             <ul className="flex flex-col">

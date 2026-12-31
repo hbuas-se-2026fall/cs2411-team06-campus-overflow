@@ -52,7 +52,7 @@ const TreeNode = ({ node, depth, onDelete }: {
       {onDelete !== undefined && node.children.length === 0 && (
         <button
           type="button"
-          className="co-focusable min-h-8 shrink-0 rounded-md border border-line bg-white px-2 py-1 text-xs font-medium text-danger-ink hover:bg-danger-soft"
+          className="co-focusable min-h-8 shrink-0 rounded-md border border-line bg-canvas px-2 py-1 text-xs font-medium text-danger-ink hover:bg-danger-soft"
           onClick={() => onDelete(node.id)}
         >
           删除
@@ -375,7 +375,7 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
                 )}
                 <button
                   type="button"
-                  className="ml-auto co-focusable min-h-8 shrink-0 rounded-md border border-line bg-white px-2 py-1 text-xs font-medium text-danger-ink hover:bg-danger-soft"
+                  className="ml-auto co-focusable min-h-8 shrink-0 rounded-md border border-line bg-canvas px-2 py-1 text-xs font-medium text-danger-ink hover:bg-danger-soft"
                   onClick={() => void handleDeletePlan(item)}
                 >
                   删除

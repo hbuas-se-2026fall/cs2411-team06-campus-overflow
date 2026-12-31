@@ -76,7 +76,7 @@ export function ExperienceReviewView({ courseId }: { courseId: number }) {
           ))}
         </ul>
       ) : (
-        <p className="rounded-lg border border-dashed border-line bg-white shadow-card p-6 text-[13px] font-medium text-ink-muted">
+        <p className="rounded-lg border border-dashed border-line bg-canvas p-6 text-[13px] font-medium text-ink-muted">
           暂无回答经验建议
         </p>
       )}

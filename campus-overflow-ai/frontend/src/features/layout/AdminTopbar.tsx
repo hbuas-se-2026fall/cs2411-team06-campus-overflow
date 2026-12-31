@@ -50,8 +50,8 @@ export function AdminTopbar() {
   const current = activeAdminMenuItem(pathname);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
-      <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-8 lg:px-10">
+    <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/95 text-ink backdrop-blur-md">
+      <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-8 lg:px-10">
         <nav aria-label="当前菜单" className="flex min-w-0 items-center gap-2.5 text-[13px]">
           <span className="co-kicker hidden sm:block shrink-0 text-ink-subtle">管理端</span>
           <span aria-hidden="true" className="hidden sm:block font-mono text-ink-subtle">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { listQuestions } from "@/api/questions";
@@ -11,6 +12,7 @@ import type { QuestionListParams } from "@/shared/types/question";
 
 import { QuestionCard } from "@/features/questions/QuestionCard";
 
+import { isGuestAuthError } from "./guest-auth";
 import {
   createdFromForRange,
   QuestionFilterBar,
@@ -88,6 +90,93 @@ function filtersSignature(filters: BoardFilters): string {
   ].join("|");
 }
 
+/** 展开书页弧线：低透明度暖象牙线 + 一抹陶土底线，呼应登录页图腾。 */
+function BookIndexArt() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 280 160"
+      fill="none"
+      stroke="currentColor"
+      className="pointer-events-none absolute -right-6 -top-4 h-[148px] w-[220px] text-night-ink/25"
+    >
+      <path d="M12 128H268M36 28V148M140 8V152M244 28V148" stroke="var(--color-night-line)" strokeOpacity=".9" />
+      <path d="M12 56H268M12 100H268" strokeDasharray="2 6" strokeOpacity=".45" />
+      {[1, -1].map((side) => (
+        <g key={side} transform={`translate(140 128) scale(${side} 1)`}>
+          {Array.from({ length: 9 }, (_, i) => (
+            <path
+              key={i}
+              d={`M0 0 Q${42 + i * 3} ${-92 + i * 8} ${78 + i * 6} ${-70 + i * 5}`}
+              strokeOpacity={i === 0 ? 0.85 : 0.38}
+            />
+          ))}
+        </g>
+      ))}
+      <path d="M28 138 H252" stroke="var(--color-brand)" strokeWidth="1.5" strokeOpacity=".85" />
+    </svg>
+  );
+}
+
+function GuestBookMark() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 72 40"
+      fill="none"
+      stroke="currentColor"
+      className="h-10 w-[72px] text-brand-line"
+    >
+      <path d="M4 32H68M12 8V36M36 2V38M60 8V36" strokeOpacity=".4" />
+      {[1, -1].map((side) => (
+        <g key={side} transform={`translate(36 32) scale(${side} 1)`}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <path
+              key={i}
+              d={`M0 0 Q${16 + i * 2} ${-26 + i * 3} ${28 + i * 3} ${-20 + i * 2}`}
+              strokeOpacity={i === 0 ? 0.9 : 0.4}
+            />
+          ))}
+        </g>
+      ))}
+      <path d="M8 34 H64" stroke="var(--color-brand)" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
+function GuestLoginCard() {
+  return (
+    <section
+      aria-labelledby="guest-login-title"
+      className="co-surface flex flex-col justify-between gap-6 bg-canvas px-6 py-8 sm:flex-row sm:items-center sm:px-9 sm:py-10"
+    >
+      <div className="flex flex-col items-start gap-3">
+        <GuestBookMark />
+        <h2 id="guest-login-title" className="co-heading font-editorial text-[26px] font-medium text-ink sm:text-[28px]">
+          登录后浏览课程问答
+        </h2>
+        <p className="max-w-[46ch] text-[15px] leading-relaxed text-ink-muted">
+          登录校园账号即可浏览全校课程讨论、检索教材问答与发起提问。
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <Link
+          href="/auth/login"
+          className="co-focusable inline-flex h-11 items-center rounded-md bg-brand px-6 text-[14px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong"
+        >
+          去登录
+        </Link>
+        <Link
+          href="/auth/register"
+          className="co-focusable inline-flex h-11 items-center rounded-md border border-line bg-canvas px-5 text-[14px] font-medium text-ink-muted transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-panel hover:text-ink"
+        >
+          注册账号
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 // 问题广场主组件（§2.3）：URL searchParams 为唯一筛选状态源——
 // 控件变更只写 URL（router.replace），列表同步统一由 URL 变化驱动（浏览器回退/前进同路径生效）
 export function QuestionBoard() {
@@ -153,13 +242,16 @@ export function QuestionBoard() {
     currentFilters.tagId !== undefined ||
     currentFilters.unresolved ||
     currentFilters.within !== "any";
+  const guestAuthError = isGuestAuthError(error);
 
   return (
     <div className="flex flex-col gap-10">
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)] lg:items-end lg:gap-16">
+      <section className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)] lg:items-center lg:gap-16">
         <div className="min-w-0">
           <p className="co-kicker text-brand">高校课程问答与知识沉淀</p>
-          <h1 className="co-display mt-3 text-[clamp(36px,5vw,56px)] text-ink">问题广场</h1>
+          <h1 className="co-display mt-3 font-editorial text-[clamp(40px,5.2vw,60px)] font-medium leading-[1.08] text-ink">
+            问题广场
+          </h1>
           <p className="mt-5 max-w-[36ch] text-[17px] leading-relaxed text-ink-muted">
             把模糊的困惑，变成可讨论、可验证、可沉淀的答案。
           </p>
@@ -169,7 +261,7 @@ export function QuestionBoard() {
             </Button>
             <a
               href="#board"
-              className="co-focusable inline-flex h-11 shrink-0 items-center rounded-md border border-line bg-white px-5 text-[14px] font-semibold text-ink-muted transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft hover:text-brand-strong"
+              className="co-focusable inline-flex h-11 shrink-0 items-center rounded-md border border-line bg-canvas px-5 text-[14px] font-medium text-ink-muted transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft hover:text-brand-strong"
             >
               浏览讨论
             </a>
@@ -178,19 +270,20 @@ export function QuestionBoard() {
 
         <aside
           aria-label="平台索引"
-          className="rounded-[14px] border border-line bg-white p-6 shadow-card"
+          className="relative overflow-hidden rounded-[16px] border border-night-line bg-night p-7 text-night-ink"
         >
-          <p className="font-mono text-[48px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-ink sm:text-[56px]">
-            {total}
+          <BookIndexArt />
+          <p className="relative font-mono text-[48px] font-medium leading-none tracking-[-0.04em] tabular-nums text-night-ink sm:text-[56px]">
+            {guestAuthError ? "—" : total}
           </p>
-          <p className="mt-2 text-[13px] text-ink-muted">道课程讨论</p>
-          <ol className="mt-6 flex flex-col">
+          <p className="relative mt-2 text-[13px] text-night-muted">道课程讨论</p>
+          <ol className="relative mt-6 flex flex-col">
             {PLATFORM_PRINCIPLES.map((item) => (
               <li
                 key={item.index}
-                className="flex items-baseline gap-3 border-t border-line py-3 text-[13px] text-ink-muted"
+                className="flex items-baseline gap-3 border-t border-night-line py-3 text-[13px] text-night-muted"
               >
-                <span className="font-mono text-[12px] tabular-nums text-brand">{item.index}</span>
+                <span className="font-mono text-[12px] tabular-nums text-highlight">{item.index}</span>
                 <span>{item.label}</span>
               </li>
             ))}
@@ -198,80 +291,90 @@ export function QuestionBoard() {
         </aside>
       </section>
 
-      <QuestionFilterBar
-        filters={currentFilters}
-        onChange={updateFilters}
-        onAsk={handleAsk}
-      />
+      {guestAuthError ? null : (
+        <QuestionFilterBar
+          filters={currentFilters}
+          onChange={updateFilters}
+          onAsk={handleAsk}
+        />
+      )}
 
-      {/* 主区 8 列 + 右栏 4 列；窄屏右栏下沉（§0.1） */}
+      {/* 主区 8 列 + 右栏 4 列；游客态无右栏时主区铺满 12 列 */}
       <div id="board" className="grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-8">
-          <div className="mb-5 flex items-end justify-between gap-3 border-b border-line pb-3">
-            <div>
-              <p className="co-kicker text-brand">讨论列表</p>
-              <h2 className="co-heading mt-1 text-[26px] text-ink">正在发生</h2>
-            </div>
-            <span className="hidden rounded-full border border-line bg-panel px-3 py-1 text-[12px] text-ink-muted sm:inline-flex">
-              {currentFilters.sort === "hot" ? "按热度" : "按时间"}
-            </span>
-          </div>
-          {/* 列表三态（§2.3）：骨架 / 错误重试 / 空态，就绪后卡片 + 分页。 */}
-          {isLoading ? <LoadingSkeleton variant="list" count={5} /> : null}
-          {error !== null ? <ErrorState message={error} onRetry={reload} /> : null}
-          {!isLoading && error === null && items.length === 0 ? (
-            hasActiveFilter ? (
-              <EmptyState
-                title="没有找到符合条件的问题"
-                description="换个关键词，或取消筛选条件再试一次。"
-                actionLabel="清除筛选"
-                onAction={() =>
-                  updateFilters({
-                    courseId: undefined,
-                    tagId: undefined,
-                    unresolved: false,
-                    sort: "latest",
-                    within: "any",
-                  })
-                }
-              />
-            ) : (
-              <EmptyState
-                title="还没有问题，来提第一个"
-                description="好问题从提问开始，选择课程并添加标签，更容易获得解答。"
-                actionLabel="＋ 提问"
-                onAction={handleAsk}
-              />
-            )
-          ) : null}
-          {!isLoading && error === null && items.length > 0 ? (
+        <div className={guestAuthError ? "min-w-0 lg:col-span-12" : "min-w-0 lg:col-span-8"}>
+          {guestAuthError ? (
+            <GuestLoginCard />
+          ) : (
             <>
-              <ul className="flex flex-col gap-4">
-                {items.map((question) => (
-                  <li key={question.id}>
-                    <QuestionCard question={question} />
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                <p className="font-mono text-[12px] text-ink-subtle">共 {total} 条</p>
-                <Pagination
-                  page={page}
-                  pageSize={pageSize}
-                  total={total}
-                  onChange={(next) => updateFilters({ page: next })}
-                />
+              <div className="mb-5 flex items-end justify-between gap-3 border-b border-line pb-3">
+                <div>
+                  <p className="co-kicker text-brand">讨论列表</p>
+                  <h2 className="co-heading mt-1 font-editorial text-[26px] font-medium text-ink">正在发生</h2>
+                </div>
+                <span className="hidden rounded-full border border-line bg-panel px-3 py-1 text-[12px] text-ink-muted sm:inline-flex">
+                  {currentFilters.sort === "hot" ? "按热度" : "按时间"}
+                </span>
               </div>
+              {/* 列表三态（§2.3）：骨架 / 错误重试 / 空态，就绪后卡片 + 分页。 */}
+              {isLoading ? <LoadingSkeleton variant="list" count={5} /> : null}
+              {error !== null ? <ErrorState message={error} onRetry={reload} /> : null}
+              {!isLoading && error === null && items.length === 0 ? (
+                hasActiveFilter ? (
+                  <EmptyState
+                    title="没有找到符合条件的问题"
+                    description="换个关键词，或取消筛选条件再试一次。"
+                    actionLabel="清除筛选"
+                    onAction={() =>
+                      updateFilters({
+                        courseId: undefined,
+                        tagId: undefined,
+                        unresolved: false,
+                        sort: "latest",
+                        within: "any",
+                      })
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    title="还没有问题，来提第一个"
+                    description="好问题从提问开始，选择课程并添加标签，更容易获得解答。"
+                    actionLabel="＋ 提问"
+                    onAction={handleAsk}
+                  />
+                )
+              ) : null}
+              {!isLoading && error === null && items.length > 0 ? (
+                <>
+                  <ul className="flex flex-col gap-4">
+                    {items.map((question) => (
+                      <li key={question.id}>
+                        <QuestionCard question={question} />
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                    <p className="font-mono text-[12px] text-ink-subtle">共 {total} 条</p>
+                    <Pagination
+                      page={page}
+                      pageSize={pageSize}
+                      total={total}
+                      onChange={(next) => updateFilters({ page: next })}
+                    />
+                  </div>
+                </>
+              ) : null}
             </>
-          ) : null}
+          )}
         </div>
-        <aside className="min-w-0 lg:col-span-4">
-          <div className="mb-5 border-b border-line pb-3">
-            <p className="co-kicker text-brand">侧栏索引</p>
-            <h2 className="co-heading mt-1 text-[26px] text-ink">热度侧写</h2>
-          </div>
-          <RightRail />
-        </aside>
+        {guestAuthError ? null : (
+          <aside className="min-w-0 lg:col-span-4">
+            <div className="mb-5 border-b border-line pb-3">
+              <p className="co-kicker text-brand">侧栏索引</p>
+              <h2 className="co-heading mt-1 font-editorial text-[26px] font-medium text-ink">热度侧写</h2>
+            </div>
+            <RightRail />
+          </aside>
+        )}
       </div>
     </div>
   );

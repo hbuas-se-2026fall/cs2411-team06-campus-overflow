@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { BookMark } from "@/shared/components/BookMark";
+
 // 管理端侧栏菜单（页面控件级设计说明 §1.3）：菜单项即路由入口
 export interface AdminMenuItem {
   key: string;
@@ -87,9 +89,9 @@ export function AdminSidebar() {
         className={`${open ? "flex" : "hidden"} max-h-[70dvh] flex-col gap-1 overflow-y-auto p-4 lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:max-h-none`}
       >
         <div className="mb-5 hidden items-center gap-3 border-b border-night-line px-3 pb-5 pt-2 lg:flex">
-          <span aria-hidden="true" className="co-bookmark text-highlight" />
+          <BookMark />
           <div className="min-w-0">
-            <p className="text-base font-semibold tracking-tight">CampusOverflow</p>
+            <p className="font-editorial text-lg font-semibold tracking-tight">CampusOverflow</p>
             <p className="mt-1 text-xs text-night-muted">管理后台</p>
           </div>
         </div>
@@ -104,10 +106,10 @@ export function AdminSidebar() {
                 aria-label={item.ariaLabel}
                 onClick={() => setOpen(false)}
                 aria-current={isActive ? "page" : undefined}
-                className={`co-focusable-dark flex items-center rounded-md border px-3 py-2.5 text-sm transition-colors duration-150 ${
+                className={`co-focusable-dark relative flex items-center rounded-md px-3 py-2.5 text-sm transition-colors duration-150 ${
                   isActive
-                    ? "border-brand-line/20 bg-highlight/10 font-semibold text-highlight"
-                    : "border-transparent text-night-muted hover:bg-night-soft hover:text-night-ink"
+                    ? "bg-night-soft font-semibold text-night-ink before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-pop-orange"
+                    : "text-night-muted hover:bg-night-soft hover:text-night-ink"
                 }`}
               >
                 {item.label}

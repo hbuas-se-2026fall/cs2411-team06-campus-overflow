@@ -87,7 +87,7 @@ export function Dropdown({
         aria-label={label}
         onClick={() => setOpen((prev) => !prev)}
         className={`co-focusable inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 py-2 text-[13px] font-medium transition-colors ${
-          open ? "border-brand-line bg-brand-soft text-brand-strong" : "border-line bg-white text-ink hover:bg-panel"
+          open ? "border-brand-line bg-brand-soft text-brand-strong" : "border-line bg-canvas text-ink hover:bg-panel"
         }`}
       >
         {trigger}

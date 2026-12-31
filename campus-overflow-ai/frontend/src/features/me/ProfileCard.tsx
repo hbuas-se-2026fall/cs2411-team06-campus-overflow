@@ -116,7 +116,7 @@ export function ProfileCard({ me }: { me: UserMe }) {
   }
 
   return (
-    <section className="rounded-[14px] border border-line bg-white shadow-card p-5">
+    <section className="rounded-[14px] border border-line bg-canvas p-5">
       {toast ? (
         <div className="fixed left-1/2 top-20 z-50 w-[min(90vw,360px)] -translate-x-1/2">
           <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />

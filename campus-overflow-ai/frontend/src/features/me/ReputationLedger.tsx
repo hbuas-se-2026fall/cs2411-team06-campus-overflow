@@ -31,7 +31,7 @@ export function ReputationLedger() {
 
   if (isLoading) {
     return (
-      <section className="rounded-[14px] border border-line bg-white shadow-card p-5">
+      <section className="rounded-[14px] border border-line bg-canvas p-5">
         <LoadingSkeleton variant="list" count={5} />
       </section>
     );
@@ -39,7 +39,7 @@ export function ReputationLedger() {
 
   if (error !== null) {
     return (
-      <section className="rounded-[14px] border border-line bg-white shadow-card p-5">
+      <section className="rounded-[14px] border border-line bg-canvas p-5">
         <ErrorState message={error} onRetry={reload} />
       </section>
     );
@@ -48,7 +48,7 @@ export function ReputationLedger() {
   const summary = data;
   if (summary === null) {
     return (
-      <section className="rounded-[14px] border border-line bg-white shadow-card p-5">
+      <section className="rounded-[14px] border border-line bg-canvas p-5">
         <ErrorState onRetry={reload} />
       </section>
     );
@@ -64,7 +64,7 @@ export function ReputationLedger() {
   });
 
   return (
-    <section className="rounded-[14px] border border-line bg-white shadow-card p-5">
+    <section className="rounded-[14px] border border-line bg-canvas p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="co-heading text-[17px] text-ink">声望流水</h2>
         <p className="text-[13px] text-ink-muted">

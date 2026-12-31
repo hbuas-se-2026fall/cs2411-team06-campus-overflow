@@ -47,6 +47,7 @@ function ClassChangeNotices() {
   if (items.length === 0) {
     return (
       <EmptyState
+        embedded
         title="暂无调课通知"
         description="班级名单变更申请提交后会显示在这里，需教师确认后才会执行。"
       />
@@ -89,6 +90,7 @@ function TeacherCaseQueue({ status }: { status: string }) {
   if (items.length === 0) {
     return (
       <EmptyState
+        embedded
         title={status === "pending" ? "暂无待处理工单" : "暂无已处理工单"}
         description="本人负责课程内的问题、回答和评论处置会显示在这里。"
       />
@@ -176,7 +178,7 @@ function TeacherMetricCards({ userId, isAssistant }: { userId: number; isAssista
             {card.label}
             <span aria-hidden="true" className="text-ink-subtle transition-colors group-hover:text-brand">→</span>
           </span>
-          <span className="text-3xl font-semibold leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
+          <span className="font-editorial text-3xl font-medium leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
             {card.value}
           </span>
         </Link>
@@ -229,9 +231,9 @@ export function TeacherWorkspaceView() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
         <div>
           <p className="co-kicker text-brand">{isAssistant ? "助教工作区" : "教学管理"}</p>
-          <h2 className="co-heading mt-1 text-[clamp(24px,3vw,32px)] text-ink">教师工作台</h2>
+          <h2 className="co-display mt-1 text-[clamp(26px,3vw,36px)] text-ink">教师工作台</h2>
         </div>
-        <p className="max-w-[40ch] text-sm leading-relaxed text-ink-subtle">
+        <p className="max-w-[46ch] text-pretty text-sm leading-relaxed text-ink-subtle">
           {isAssistant ? "查看已获批协助的课程和你的回答。" : "查看课程动态，处理工单、回答认证和班级名单变更。"}
         </p>
       </div>
@@ -246,13 +248,13 @@ export function TeacherWorkspaceView() {
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           <section className="flex flex-col min-w-0 gap-4 co-surface p-4 sm:p-5 lg:col-span-7">
-            <h3 className="co-heading text-[17px] text-ink">工单区</h3>
+            <h3 className="co-heading border-b border-line pb-3 text-lg text-ink">工单区</h3>
             <TabNav tabs={CASE_TABS} active={caseTab} onChange={setCaseTab} />
             <TeacherCaseQueue status={caseTab === "pending" ? "pending" : "resolved"} />
           </section>
 
           <section className="flex flex-col min-w-0 gap-4 co-surface p-4 sm:p-5 lg:col-span-5">
-            <h3 className="co-heading text-[17px] text-ink">动态调课信息</h3>
+            <h3 className="co-heading border-b border-line pb-3 text-lg text-ink">动态调课信息</h3>
             <ClassChangeNotices />
           </section>
         </div>

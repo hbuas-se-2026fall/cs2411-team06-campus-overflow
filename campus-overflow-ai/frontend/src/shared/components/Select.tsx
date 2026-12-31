@@ -34,7 +34,7 @@ export function Select({
       <select
         id={selectId}
         aria-invalid={hasError || undefined}
-        className={`co-field h-11 cursor-pointer ${className}`}
+        className={`co-field h-10 cursor-pointer ${className}`}
         {...rest}
       >
         {options

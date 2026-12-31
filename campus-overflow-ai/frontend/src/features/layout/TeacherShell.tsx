@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { BookMark } from "@/shared/components/BookMark";
+
 import { TeacherBackLink } from "./TeacherBackLink";
 import { TeacherTopTabs } from "./TeacherTopTabs";
 import { TeacherUserInfo } from "./TeacherUserInfo";
@@ -20,14 +22,14 @@ export function TeacherShell({
 }) {
   return (
     <div className="flex min-h-dvh min-w-0 flex-col bg-canvas">
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
-        <div className="mx-auto flex min-h-[68px] flex-wrap py-2 w-full max-w-[1320px] items-center justify-between gap-1 px-3 sm:px-8">
-          <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
-            <span aria-hidden="true" className="co-bookmark hidden text-brand sm:inline-flex" />
+      <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/95 text-ink backdrop-blur-md">
+        <div className="mx-auto flex h-full w-full max-w-[1320px] items-center justify-between gap-1 px-3 sm:px-8">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <BookMark className="hidden h-7 w-8 sm:block" />
             <TeacherBackLink />
             <TeacherTopTabs />
           </div>
-          <div className="ml-auto flex min-w-0 max-w-full items-center gap-3 sm:gap-4">
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-4">
             <TeacherUserInfo />
             <LogoutButton />
           </div>

@@ -38,7 +38,7 @@ function ApprovalDraftForm({ draft, change, busy, preview }: {
     <label className="text-sm sm:col-span-2">治理原因<textarea aria-label="治理原因" maxLength={500} value={draft.reason}
       onChange={event => change({ ...draft, reason: event.target.value })} className="co-field mt-1 block py-2" /></label>
     <button type="button" onClick={preview} disabled={busy || !Number.isInteger(draft.target_id) || draft.target_id < 1 || !draft.reason.trim()}
-      className="co-focusable cursor-pointer rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-ink transition-colors duration-150 ease-standard hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50">读取现状并预览</button>
+      className="co-focusable cursor-pointer rounded-md border border-line bg-canvas px-3 py-2 text-sm font-medium text-ink transition-colors duration-150 ease-standard hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50">读取现状并预览</button>
   </div>;
 }
 
@@ -47,11 +47,11 @@ function ApprovalPanel({ userId }: { userId: number }) {
   return <section aria-label="治理申请" className="space-y-3 rounded-lg border border-line bg-canvas p-4 text-ink tabular-nums">
     <p className="text-sm">先核对后端现状，再提交待审核工单；实际处置需在原审批中心由管理员确认。</p>
     <ApprovalDraftForm draft={flow.draft} change={flow.updateDraft} busy={flow.busy} preview={() => void flow.loadPreview()} />
-    {flow.preview ? <div className="space-y-2 rounded-md border border-line bg-white p-3 text-sm">
+    {flow.preview ? <div className="space-y-2 rounded-md border border-line bg-canvas p-3 text-sm">
       <p>后端现状：{currentLabels[flow.preview.current_state] ?? flow.preview.current_state}</p><p>{flow.preview.effect}</p>
       {flow.preview.blocked_reason ? <p>{flow.preview.blocked_reason}</p> : null}
       <button type="button" disabled={flow.busy || !flow.preview.can_request_approval} onClick={() => void flow.submit()}
-        className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-3 py-2 text-[13px] font-semibold text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50">提交待审核</button>
+        className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-3 py-2 text-[13px] font-medium text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50">提交待审核</button>
     </div> : null}
     {flow.record ? <div className="space-y-2 text-sm">
       <p>{flow.record.case_id ? `工单 #${flow.record.case_id}；` : "申请已记录；"}默认最多等待 7 天。</p>
@@ -64,7 +64,7 @@ function ApprovalPanel({ userId }: { userId: number }) {
       {flow.record.contract_version !== 2 ? <><p>取消等待不会撤销工单或已执行的治理；过期仅停止助手续接。</p>
       <div className="flex flex-wrap gap-2">{[[undefined, "核对结果"], ["resume", "恢复反馈"], ["cancel", "取消等待"]].map(([action, text]) =>
         <button key={text} type="button" disabled={flow.busy || (action !== undefined && flow.wait != null && flow.wait.state !== "waiting")} onClick={() => void flow.refresh(action as "resume" | "cancel" | undefined)}
-          className="co-focusable cursor-pointer rounded-md border border-line bg-white px-3 py-2 text-ink transition-colors duration-150 ease-standard hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50">{text}</button>)}</div></> : null}
+          className="co-focusable cursor-pointer rounded-md border border-line bg-canvas px-3 py-2 text-ink transition-colors duration-150 ease-standard hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50">{text}</button>)}</div></> : null}
     </div> : null}
     {flow.error ? <p role="alert" className="text-sm text-danger-ink">{flow.error}</p> : null}
     {flow.busy ? <p role="status" className="text-sm text-ink-subtle">正在核对…</p> : null}

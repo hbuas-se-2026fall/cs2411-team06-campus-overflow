@@ -14,7 +14,7 @@ export function SandboxCards({
   const items = sandbox?.items ?? [];
   const busyCount = items.reduce((count, item) => count + (busyKeys?.has(item.key) ? 1 : 0), 0);
   return (
-    <section aria-label="沙箱" className="overflow-hidden rounded-lg border border-line bg-white tabular-nums">
+    <section aria-label="沙箱" className="overflow-hidden co-surface tabular-nums">
       <div className="flex items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2">
         <h3 className="co-heading text-[13px] text-ink">沙箱</h3>
         <span className="text-[11px] text-ink-subtle">

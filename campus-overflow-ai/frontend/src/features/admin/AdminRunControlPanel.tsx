@@ -129,7 +129,7 @@ export function AdminRunControlPanel({
   if (!supported) {
     return (
       <Card className="flex flex-col gap-2 p-5">
-        <h3 className="text-[15px] font-semibold text-ink">运行控制</h3>
+        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
         <p className="text-[13px] text-ink-subtle">
           该任务类型不支持运行中人工控制（仅治理扫描与管理员聊天）。
         </p>
@@ -140,7 +140,7 @@ export function AdminRunControlPanel({
   if (isLoading) {
     return (
       <Card className="flex flex-col gap-3 p-5" aria-busy="true">
-        <h3 className="text-[15px] font-semibold text-ink">运行控制</h3>
+        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
         <div className="h-4 w-40 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
         <div className="h-9 w-56 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
         <p className="text-[12px] text-ink-subtle">控制状态加载中…</p>
@@ -151,7 +151,7 @@ export function AdminRunControlPanel({
   if (loadError && !control) {
     return (
       <Card className="flex flex-col gap-2 p-5">
-        <h3 className="text-[15px] font-semibold text-ink">运行控制</h3>
+        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
         <p className="text-[13px] text-danger-ink">{loadError}</p>
         <div>
           <Button variant="ghost" size="sm" onClick={() => { setIsLoading(true); void load(); }}>
@@ -167,7 +167,7 @@ export function AdminRunControlPanel({
   if (!isRunActive) {
     return (
       <Card className="flex flex-col gap-2 p-5">
-        <h3 className="text-[15px] font-semibold text-ink">运行控制</h3>
+        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
         <p className="text-[13px] text-ink-subtle">运行已结束，无需控制。</p>
       </Card>
     );
@@ -180,7 +180,7 @@ export function AdminRunControlPanel({
   return (
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[15px] font-semibold text-ink">运行控制</h3>
+        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
         <span className="text-[12px] text-ink-subtle">版本 v{control.revision}</span>
       </div>
       <p className="text-[13px] text-ink-muted">

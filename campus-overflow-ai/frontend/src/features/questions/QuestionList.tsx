@@ -101,9 +101,9 @@ export function QuestionList({
             }}
             placeholder="搜索问题标题"
             aria-label="搜索问题标题"
-            className="co-focusable h-10 w-[220px] rounded-[8px] border border-line bg-white shadow-card px-3 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="co-focusable h-10 w-[220px] rounded-[8px] border border-line bg-canvas px-3 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
-          <div className="flex items-center gap-1 rounded-[8px] border border-line bg-white shadow-card p-1">
+          <div className="flex items-center gap-1 rounded-[8px] border border-line bg-canvas p-1">
             {(["latest", "hot"] as QuestionSort[]).map((value) => (
               <button
                 key={value}
@@ -130,10 +130,10 @@ export function QuestionList({
               setPage(1);
             }}
             aria-pressed={unresolvedOnly}
-            className={`co-focusable cursor-pointer rounded-[8px] border border-line px-3 py-1.5 text-[13px] font-bold shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-y-0.5 active:shadow-none ${
+            className={`co-focusable cursor-pointer rounded-[8px] border border-line px-3 py-1.5 text-[13px] font-bold transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-y-0.5 active:shadow-none ${
               unresolvedOnly
                 ? "bg-highlight text-ink"
-                : "bg-white text-ink-muted hover:bg-highlight-soft"
+                : "bg-canvas text-ink-muted hover:bg-highlight-soft"
             }`}
           >
             只看未解决
@@ -180,7 +180,7 @@ export function QuestionList({
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
-                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-white shadow-card px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:bg-highlight disabled:cursor-not-allowed disabled:text-ink-subtle disabled:shadow-none"
+                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-canvas px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:bg-highlight disabled:cursor-not-allowed disabled:text-ink-subtle disabled:shadow-none"
               >
                 上一页
               </button>
@@ -191,7 +191,7 @@ export function QuestionList({
                 type="button"
                 disabled={page >= pageCount}
                 onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-white shadow-card px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:bg-highlight disabled:cursor-not-allowed disabled:text-ink-subtle disabled:shadow-none"
+                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-canvas px-3 py-1.5 text-[13px] font-bold text-ink transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:bg-highlight disabled:cursor-not-allowed disabled:text-ink-subtle disabled:shadow-none"
               >
                 下一页
               </button>

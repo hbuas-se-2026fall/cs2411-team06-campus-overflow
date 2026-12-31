@@ -55,7 +55,7 @@ export function Switch({
       >
         <span
           aria-hidden="true"
-          className={`absolute top-1/2 block h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-card transition-[left,background-color] duration-150 ease-standard motion-reduce:transition-none ${
+          className={`absolute top-1/2 block h-5 w-5 -translate-y-1/2 rounded-full bg-canvas transition-[left,background-color] duration-150 ease-standard motion-reduce:transition-none ${
             checked ? "left-[calc(100%-23px)]" : "left-[3px]"
           }`}
         />

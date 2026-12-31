@@ -28,8 +28,8 @@ export function TeacherTopTabs() {
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`co-focusable relative flex h-11 cursor-pointer items-center whitespace-nowrap rounded-md px-2 text-sm font-medium sm:px-3.5 transition-colors duration-150 ease-standard ${
-              active ? "text-brand" : "text-ink-muted hover:text-ink"
+            className={`co-focusable relative flex h-11 cursor-pointer items-center whitespace-nowrap rounded-md px-1.5 font-editorial text-sm sm:px-3.5 sm:text-base transition-colors duration-150 ease-standard ${
+              active ? "bg-panel font-semibold text-brand" : "font-medium text-ink-muted hover:bg-panel hover:text-ink"
             }`}
           >
             {tab.label}

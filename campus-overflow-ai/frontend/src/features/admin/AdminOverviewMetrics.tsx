@@ -31,7 +31,10 @@ export function AdminOverviewMetrics() {
       .then((overview) => {
         if (cancelled) return;
         const next: Partial<Record<keyof AdminOverview, string>> = {};
-        for (const metric of METRICS) next[metric.key] = String(overview[metric.key]);
+        for (const metric of METRICS) {
+          const val = overview[metric.key];
+          next[metric.key] = val != null ? String(val) : "-";
+        }
         setValues(next);
       })
       .catch(() => {
@@ -58,7 +61,7 @@ export function AdminOverviewMetrics() {
             {metric.label}
             <span aria-hidden="true" className="text-ink-subtle transition-colors group-hover:text-brand">→</span>
           </span>
-          <span className="text-3xl font-semibold leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
+          <span className="font-editorial text-3xl font-medium leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
             {values[metric.key] ?? "-"}
           </span>
         </Link>

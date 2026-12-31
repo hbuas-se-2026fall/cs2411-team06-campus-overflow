@@ -73,13 +73,9 @@ export function ActionResultView({ type, title, message, returnTo }: ActionResul
       className="mx-auto flex w-full max-w-[460px] flex-col items-center gap-5 overflow-hidden px-6 py-12 text-center"
     >
       <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-2.5 border-b border-line bg-highlight"
-      />
-      <span
         role="img"
         aria-label={meta.label}
-        className={`flex h-16 w-16 items-center justify-center rounded-[14px] border border-line text-[32px] font-black shadow-card ${meta.iconClass}`}
+        className={`flex h-16 w-16 items-center justify-center rounded-[12px] border border-line text-[32px] font-medium ${meta.iconClass}`}
       >
         {meta.icon}
       </span>
@@ -95,14 +91,14 @@ export function ActionResultView({ type, title, message, returnTo }: ActionResul
       <div className="mt-1 flex flex-wrap justify-center gap-3">
         <Link
           href="/questions/new"
-          className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border border-line bg-brand px-4 text-[14px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none"
+          className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border border-line bg-brand px-4 text-[14px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none"
         >
           继续提问
         </Link>
         {returnTo !== null ? (
           <Link
             href={returnTo}
-            className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border border-line bg-white shadow-card px-4 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+            className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border border-line bg-canvas px-4 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
           >
             返回来源页
           </Link>

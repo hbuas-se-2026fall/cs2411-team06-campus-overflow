@@ -39,11 +39,11 @@ export function AiSuggestionCard({
   return (
     <section
       aria-label={title}
-      className="rounded-[14px] border border-brand-line bg-brand-soft p-4"
+      className="rounded-[12px] border border-brand-line bg-brand-soft p-4"
     >
       <header className="flex flex-wrap items-center gap-2">
         <h3 className="co-heading text-[15px] text-brand-strong">{title}</h3>
-        <span className="rounded-full border border-brand-line bg-white px-2 py-0.5 text-xs text-brand-strong">
+        <span className="rounded-full border border-brand-line bg-canvas px-2 py-0.5 text-xs text-brand-strong">
           智能辅助参考
         </span>
       </header>

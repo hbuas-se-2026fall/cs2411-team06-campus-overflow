@@ -78,7 +78,7 @@ function BrowserMemoryPanel() {
   }
 
   return (
-    <section id="memory" className="rounded-[14px] border border-line bg-white shadow-card p-4" aria-label="个人记忆">
+    <section id="memory" className="rounded-[14px] border border-line bg-canvas p-4" aria-label="个人记忆">
       <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
         <h3 className="co-heading text-[17px] text-ink">个人记忆</h3>
         {entries !== null && entries.length > 0 ? (
@@ -111,7 +111,7 @@ function BrowserMemoryPanel() {
               <span className="min-w-0 flex-1 text-ink">{entry.content}</span>
               <button
                 type="button"
-                className="co-focusable shrink-0 rounded-[4px] border border-line bg-white px-1.5 py-0.5 text-[11px] font-bold text-danger-ink hover:bg-danger-soft"
+                className="co-focusable shrink-0 rounded-[4px] border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-danger-ink hover:bg-danger-soft"
                 onClick={() => handleRemove(entry.id)}
               >
                 删除
@@ -133,7 +133,7 @@ function BrowserMemoryPanel() {
             setError(null);
           }}
           placeholder="新增记忆（如：我偏好简洁的回答）"
-          className="co-focusable min-w-0 flex-1 rounded-[8px] border border-line bg-white shadow-card px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle"
+          className="co-focusable min-w-0 flex-1 rounded-[8px] border border-line bg-canvas px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle"
           aria-label="新增记忆内容"
         />
         <Button variant="ghost" onClick={() => handleAdd()} disabled={!draft.trim()}>

@@ -242,7 +242,7 @@ export function CommentList({
       {status === "ready" && items.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {items.map((comment) => (
-            <li key={comment.id} id={`comment-${comment.id}`} className="scroll-mt-24 target:ring-2 target:ring-brand rounded-[14px] border border-line bg-white shadow-card p-4">
+            <li key={comment.id} id={`comment-${comment.id}`} className="scroll-mt-24 target:ring-2 target:ring-brand rounded-[14px] border border-line bg-canvas p-4">
               <CommentBody
                 author={comment.author}
                 body={comment.body}
@@ -286,7 +286,7 @@ export function CommentList({
                     maxLength={COMMENT_MAX_LEN}
                     placeholder={`回复 ${comment.author}`}
                     aria-label={`回复 ${comment.author}`}
-                    className="co-focusable w-full resize-y rounded-[8px] border border-line bg-white shadow-card px-3 py-2 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+                    className="co-focusable w-full resize-y rounded-[8px] border border-line bg-canvas px-3 py-2 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
                   />
                   <div className="flex justify-end gap-2">
                     <button
@@ -299,7 +299,7 @@ export function CommentList({
                     <button
                       type="submit"
                       disabled={pending}
-                      className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-3 py-1.5 text-[13px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+                      className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-3 py-1.5 text-[13px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
                     >
                       发布回复
                     </button>
@@ -322,7 +322,7 @@ export function CommentList({
       ) : null}
 
       <form
-        className="flex flex-col gap-2 rounded-[14px] border border-line bg-white shadow-card p-4"
+        className="flex flex-col gap-2 rounded-[14px] border border-line bg-canvas p-4"
         onSubmit={(event) => {
           event.preventDefault();
           void submitComment(body);
@@ -336,7 +336,7 @@ export function CommentList({
             rows={3}
             maxLength={COMMENT_MAX_LEN}
             placeholder={variant === "followup" ? "继续向 AI 提问，AI 会基于站内资料续答（最多 1000 字）" : "补充说明，或询问细节（最多 1000 字）"}
-            className="co-focusable w-full resize-y rounded-[8px] border border-line bg-white shadow-card px-3 py-2 text-[13px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="co-focusable w-full resize-y rounded-[8px] border border-line bg-canvas px-3 py-2 text-[13px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         {waitingAiReply ? (
@@ -346,7 +346,7 @@ export function CommentList({
           <button
             type="submit"
             disabled={pending}
-            className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-4 py-2 text-[14px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+            className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-4 py-2 text-[14px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
           >
             {pending ? "提交中…" : variant === "followup" ? "发出追问" : "发表评论"}
           </button>

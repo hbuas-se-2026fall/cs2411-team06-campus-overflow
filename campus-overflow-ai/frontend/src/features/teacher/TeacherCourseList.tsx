@@ -67,7 +67,7 @@ export function TeacherCourseList() {
             <button
               type="button"
               onClick={() => setCreating(true)}
-              className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-4 py-2 text-[14px] font-semibold text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong"
+              className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-4 py-2 text-[14px] font-medium text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong"
             >
               ＋ 新建课程
             </button>
@@ -128,7 +128,7 @@ export function TeacherCourseList() {
                 </p>
                 <Link
                   href={detailHref}
-                  className="co-focusable mt-3 inline-flex min-h-[40px] items-center rounded-md border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft"
+                  className="co-focusable mt-3 inline-flex min-h-[40px] items-center rounded-md border border-line bg-canvas px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft"
                 >
                   {isAssistant ? "查看课程" : "课程管理"}
                 </Link>

@@ -54,8 +54,8 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   }
 
   return (
-    <div className="co-surface w-full px-5 py-7 sm:p-9">
-      <h1 className="co-display text-[clamp(24px,7.5vw,30px)] text-ink">
+    <div className="co-paper-card w-full px-5 py-7 sm:p-9">
+      <h1 className="co-display text-[clamp(26px,8vw,34px)] text-ink">
         欢迎回到校园问答
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">用邮箱或用户名登录，继续你的提问与回答。</p>
@@ -89,7 +89,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
             type="button"
             aria-label={isPasswordVisible ? "隐藏密码" : "显示密码"}
             onClick={() => setIsPasswordVisible((visible) => !visible)}
-            className="co-focusable absolute right-2 top-[31px] h-8 cursor-pointer rounded-md px-2 text-xs font-medium text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
+            className="co-focusable absolute right-2 top-[29px] h-8 cursor-pointer rounded-md px-2 text-xs font-medium text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
           >
             {isPasswordVisible ? "隐藏" : "显示"}
           </button>
@@ -111,7 +111,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
 
       <p className="mt-7 border-t border-line pt-5 text-[13px] text-ink-muted">
         没有账号？
-        <Link href="/auth/register" className="co-focusable ml-1 rounded-sm font-semibold text-brand underline decoration-brand-line underline-offset-4 hover:text-brand-strong">
+        <Link href="/auth/register" className="co-focusable ml-1 rounded-sm font-medium text-brand underline decoration-brand-line underline-offset-4 hover:text-brand-strong">
           去注册
         </Link>
       </p>

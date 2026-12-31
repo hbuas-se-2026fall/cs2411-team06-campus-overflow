@@ -40,7 +40,7 @@ export function Toast({
           type="button"
           onClick={onClose}
           aria-label="关闭提示"
-          className="co-focusable shrink-0 cursor-pointer rounded-md border border-current/20 bg-white/60 px-2 py-1 text-xs transition-colors hover:bg-white"
+          className="co-focusable shrink-0 cursor-pointer rounded-md border border-current/20 bg-canvas/60 px-2 py-1 text-xs transition-colors hover:bg-canvas"
         >
           关闭
         </button>

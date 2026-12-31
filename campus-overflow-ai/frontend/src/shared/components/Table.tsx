@@ -12,7 +12,7 @@ export function Table({ children, className = "" }: { children: ReactNode; class
     <div
       className={`w-full overflow-x-auto co-surface ${className}`}
     >
-      <table className="w-full border-collapse text-left text-[13px] text-ink">{children}</table>
+      <table className="w-full border-collapse tabular-nums text-left text-[13px] text-ink">{children}</table>
     </div>
   );
 }
