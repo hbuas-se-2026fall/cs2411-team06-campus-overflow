@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token, token_version_of
@@ -41,21 +42,26 @@ class UserPrincipal:
 
 
 def _load_principal(db: Session, user_id: int) -> UserPrincipal:
-    """按 id 读取用户并校验状态；缺失/封禁照常抛 401/403，不进缓存。"""
+    """按 id 仅查鉴权必需 5 列（免 ORM 全表水合与 Session 跟踪），保持 P0-3 实时真值。"""
     try:
-        user = db.get(User, user_id)
+        row = db.execute(
+            select(
+                User.id, User.role, User.status, User.identity_type, User.token_version
+            ).where(User.id == user_id)
+        ).first()
     except (TypeError, ValueError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
-    if not user:
+    if not row:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在")
-    if user.status == "banned":
+    uid, role, user_status, identity_type, token_version = row
+    if user_status == "banned":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="账号已被封禁")
     return UserPrincipal(
-        id=user.id,
-        role=user.role,
-        status=user.status,
-        identity_type=user.identity_type,
-        token_version=user.token_version,
+        id=uid,
+        role=role,
+        status=user_status,
+        identity_type=identity_type,
+        token_version=token_version,
     )
 
 
@@ -121,18 +127,23 @@ def get_current_user_allow_banned(
     """
     user_id, version = _token_claims(token)
     try:
-        user = db.get(User, user_id)
+        row = db.execute(
+            select(
+                User.id, User.role, User.status, User.identity_type, User.token_version
+            ).where(User.id == user_id)
+        ).first()
     except (TypeError, ValueError):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="登录凭证无效")
-    if not user:
+    if not row:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在")
+    uid, role, user_status, identity_type, token_version = row
     return _ensure_token_version(
         UserPrincipal(
-            id=user.id,
-            role=user.role,
-            status=user.status,
-            identity_type=user.identity_type,
-            token_version=user.token_version,
+            id=uid,
+            role=role,
+            status=user_status,
+            identity_type=identity_type,
+            token_version=token_version,
         ),
         version,
     )

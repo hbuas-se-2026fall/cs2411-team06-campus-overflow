@@ -40,6 +40,10 @@ from app.modules.qa.schemas import (
 tag_list_cache: TTLCache = TTLCache(
     ttl_seconds=settings.tag_cache_ttl_seconds, max_entries=256
 )
+# 课程问题数缓存（ADR-014 同口径 30s TTL）：免每次 /api/courses 重复 GROUP BY questions
+course_question_count_cache: TTLCache = TTLCache(
+    ttl_seconds=settings.course_cache_ttl_seconds, max_entries=256
+)
 
 
 def list_recent_question_contents(
@@ -176,6 +180,7 @@ def publish_question(
         domain.ensure_tag_count_within_limit(0, len(resolved))
         repository.bind_tags(db, question.id, resolved)
     db.commit()
+    course_question_count_cache.clear()
     # TODO(agent): QuestionPosted 事件发布点（治理订阅，一期仅注释，见架构说明 4.A）
     return question, truncated
 
@@ -204,10 +209,15 @@ def list_questions(
 def assemble_question_cards(
     db: Session, questions: list[QuestionResponse]
 ) -> list[QuestionListItemResponse]:
-    names = identity_service.get_usernames_by_ids(db, [q.author_id for q in questions])
-    course_names = courses_service.get_course_names_by_ids(db, [q.course_id for q in questions])
-    counts = repository.count_answers_by_question_ids(db, [q.id for q in questions])
-    tags_map = repository.get_tags_by_question_ids(db, [q.id for q in questions])
+    if not questions:
+        return []
+    author_ids = list(dict.fromkeys(q.author_id for q in questions))
+    course_ids = list(dict.fromkeys(q.course_id for q in questions))
+    question_ids = [q.id for q in questions]
+    names = identity_service.get_usernames_by_ids(db, author_ids)
+    course_names = courses_service.get_course_names_by_ids(db, course_ids)
+    counts = repository.count_answers_by_question_ids(db, question_ids)
+    tags_map = repository.get_tags_by_question_ids(db, question_ids)
     items = [
         QuestionListItemResponse(
             id=q.id,
@@ -306,6 +316,7 @@ def delete_question(db: Session, user_role: str, user_id: int, question_id: int)
         domain.ensure_can_delete(user_role, question.author_id, user_id)
         repository.soft_delete(db, question_id)
         db.commit()
+        course_question_count_cache.clear()
     except Exception:
         db.rollback()
         raise
@@ -722,7 +733,13 @@ def list_related_questions(db: Session, question_id: int) -> list[QuestionListIt
 
 
 def count_questions_by_course_ids(db: Session, course_ids: list[int]) -> dict[int, int]:
-    return repository.count_questions_by_course_ids(db, course_ids)
+    unique_ids = sorted(set(course_ids))
+    if not unique_ids:
+        return {}
+    return course_question_count_cache.get_or_set(
+        tuple(unique_ids),
+        lambda: repository.count_questions_by_course_ids(db, unique_ids),
+    )
 
 
 def list_course_tags(db: Session, course_id: int) -> list[TagResponse]:

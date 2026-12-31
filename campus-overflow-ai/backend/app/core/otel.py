@@ -16,9 +16,7 @@ import urllib.request
 from typing import Any
 from uuid import uuid4
 
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger(__name__)
 
@@ -191,27 +189,50 @@ def record_http_span(
     ))
 
 
-class OtelTraceMiddleware(BaseHTTPMiddleware):
-    """按请求导出 span；未配置端点时直接透传。"""
+def _header_value(scope: Scope, target: bytes) -> str | None:
+    for key, value in scope.get("headers") or ():
+        if key.lower() == target:
+            return value.decode("latin-1")
+    return None
 
-    async def dispatch(self, request: Request, call_next) -> Response:
-        if not is_enabled() or request.url.path in SKIP_PATHS:
-            return await call_next(request)
-        trace_id = request.headers.get("x-trace-id") or uuid4().hex
-        agent_run_id = request.headers.get("x-agent-run-id")
+
+class OtelTraceMiddleware:
+    """纯 ASGI 请求追踪中间件：未配置端点时直接透传，零 BaseHTTPMiddleware 协程开销。"""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not is_enabled():
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        if path in SKIP_PATHS:
+            await self.app(scope, receive, send)
+            return
+        method = scope.get("method", "GET")
+        trace_id = _header_value(scope, b"x-trace-id") or uuid4().hex
+        agent_run_id = _header_value(scope, b"x-agent-run-id")
         started = time.perf_counter()
+        status_code = 500
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = int(message["status"])
+            await send(message)
+
         try:
-            response = await call_next(request)
+            await self.app(scope, receive, send_wrapper)
         except Exception:
             record_http_span(
-                method=request.method, path=request.url.path, status_code=500,
+                method=method, path=path, status_code=500,
                 duration_ms=int((time.perf_counter() - started) * 1000),
                 trace_id=trace_id, agent_run_id=agent_run_id, is_error=True,
             )
             raise
         record_http_span(
-            method=request.method, path=request.url.path, status_code=response.status_code,
+            method=method, path=path, status_code=status_code,
             duration_ms=int((time.perf_counter() - started) * 1000),
             trace_id=trace_id, agent_run_id=agent_run_id,
         )
-        return response

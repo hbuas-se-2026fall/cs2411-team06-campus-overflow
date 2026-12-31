@@ -172,15 +172,54 @@ def create_notification(
 def list_notifications(
     db: Session, recipient_id: int, unread_only: bool, page: int, page_size: int,
 ) -> tuple[list[NotificationItem], int, int]:
-    query = db.query(Notification).filter(Notification.recipient_id == recipient_id)
-    unread_count = query.filter(Notification.is_read.is_(False)).count()
+    """通知列表：单次聚合统计总数与未读数，按需分页仅取展示列，零结果提前短路。"""
+    if unread_only:
+        unread_count = int(
+            db.query(sa.func.count(Notification.id))
+            .filter(Notification.recipient_id == recipient_id, Notification.is_read.is_(False))
+            .scalar()
+            or 0
+        )
+        total = unread_count
+    else:
+        row = (
+            db.query(
+                sa.func.count(Notification.id),
+                sa.func.coalesce(
+                    sa.func.sum(sa.case((Notification.is_read.is_(False), 1), else_=0)), 0
+                ),
+            )
+            .filter(Notification.recipient_id == recipient_id)
+            .first()
+        )
+        total = int(row[0] or 0) if row else 0
+        unread_count = int(row[1] or 0) if row else 0
+    offset = (page - 1) * page_size
+    if total == 0 or offset >= total:
+        return [], total, unread_count
+    query = db.query(
+        Notification.id,
+        Notification.type,
+        Notification.title,
+        Notification.link,
+        Notification.is_read,
+        Notification.created_at,
+    ).filter(Notification.recipient_id == recipient_id)
     if unread_only:
         query = query.filter(Notification.is_read.is_(False))
-    total = query.count()
-    rows = query.order_by(Notification.created_at.desc(), Notification.id.desc()).offset(
-        (page - 1) * page_size
-    ).limit(page_size).all()
-    return [NotificationItem.model_validate(row) for row in rows], total, unread_count
+    rows = (
+        query.order_by(Notification.created_at.desc(), Notification.id.desc())
+        .offset(offset)
+        .limit(page_size)
+        .all()
+    )
+    return [
+        NotificationItem.model_construct(
+            id=r.id, type=r.type, title=r.title, link=r.link,
+            is_read=bool(r.is_read), created_at=r.created_at,
+        )
+        for r in rows
+    ], total, unread_count
 
 
 def mark_notification_read(db: Session, recipient_id: int, notification_id: int) -> bool:

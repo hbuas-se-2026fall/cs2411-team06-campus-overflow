@@ -202,9 +202,9 @@ def soft_delete(db: Session, question_id: int) -> None:
 
 
 def increment_view(db: Session, question_id: int) -> None:
-    """浏览数原子自增（详情接口每次 +1）。"""
+    """浏览数原子自增（详情接口每次 +1）；关闭 Session 同步扫描降低写开销。"""
     db.query(Question).filter(Question.id == question_id).update(
-        {Question.view_count: Question.view_count + 1}
+        {Question.view_count: Question.view_count + 1}, synchronize_session=False
     )
     db.flush()
 
@@ -264,6 +264,8 @@ def list_questions(
         ).where(Tag.name.in_(tag_names))
         query = query.filter(Question.id.in_(tagged_questions))
     total = query.count()
+    if total == 0:
+        return [], 0
     if sort == SORT_HOT:
         query = query.order_by(
             Question.vote_score.desc(), Question.created_at.desc(), Question.id.desc()
@@ -271,8 +273,44 @@ def list_questions(
     else:
         query = query.order_by(Question.created_at.desc(), Question.id.desc())
     offset = (page - 1) * page_size
-    questions = query.offset(offset).limit(page_size).all()
-    return [QuestionResponse.model_validate(q) for q in questions], total
+    if offset >= total:
+        return [], total
+    # 列表卡片不展示正文：仅查询轻量元数据列，跳过 TEXT body 传输与 ORM 全对象水合
+    rows = (
+        query.with_entities(
+            Question.id,
+            Question.title,
+            Question.course_id,
+            Question.author_id,
+            Question.status,
+            Question.view_count,
+            Question.vote_score,
+            Question.accepted_answer_id,
+            Question.created_at,
+            Question.updated_at,
+        )
+        .offset(offset)
+        .limit(page_size)
+        .all()
+    )
+    return [
+        QuestionResponse.model_construct(
+            id=row.id,
+            title=row.title,
+            body="",
+            course_id=row.course_id,
+            author_id=row.author_id,
+            status=row.status,
+            view_count=row.view_count,
+            vote_score=row.vote_score,
+            accepted_answer_id=row.accepted_answer_id,
+            deleted_at=None,
+            is_hidden=False,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+        )
+        for row in rows
+    ], total
 
 
 # ---------- 回答（T-05） ----------

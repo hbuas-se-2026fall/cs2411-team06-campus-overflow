@@ -1,11 +1,9 @@
 # 维护读模式（S2）：夜间构建知识快照期间只允许只读问答与浏览，业务写操作统一拒绝
-from collections.abc import Awaitable, Callable
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.config import settings
 
@@ -20,8 +18,6 @@ READ_ONLY_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # 放行路径前缀：服务间接口、认证与健康检查不受维护影响
 EXEMPT_PREFIXES = ("/internal/agent/", "/api/auth/", "/health")
 MAINTENANCE_MESSAGE = "系统维护中，当前仅支持浏览与问答"
-
-NextCall = Callable[[Request], Awaitable[Response]]
 
 
 def parse_hhmm(value: str) -> time | None:
@@ -55,22 +51,31 @@ def is_read_only_window(now: datetime, start: str, end: str) -> bool:
     return False
 
 
-class ReadOnlyMaintenanceMiddleware(BaseHTTPMiddleware):
-    """维护窗口内拦截业务写请求，返回统一 503 提示；不查询数据库。"""
+class ReadOnlyMaintenanceMiddleware:
+    """纯 ASGI 维护读模式中间件：关闭时零额外协程与流包装开销，不查询数据库。"""
 
-    async def dispatch(self, request: Request, call_next: NextCall) -> Response:
-        if not settings.maintenance_read_only_enabled:
-            return await call_next(request)
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not settings.maintenance_read_only_enabled:
+            await self.app(scope, receive, send)
+            return
+        method = scope.get("method", "GET")
+        path = scope.get("path", "")
+        if method in READ_ONLY_METHODS or path.startswith(EXEMPT_PREFIXES):
+            await self.app(scope, receive, send)
+            return
         now = datetime.now(MAINTENANCE_TZ)
         if not is_read_only_window(
             now,
             settings.maintenance_read_only_start,
             settings.maintenance_read_only_end,
         ):
-            return await call_next(request)
-        if request.method in READ_ONLY_METHODS or request.url.path.startswith(EXEMPT_PREFIXES):
-            return await call_next(request)
-        return JSONResponse(
+            await self.app(scope, receive, send)
+            return
+        response = JSONResponse(
             status_code=503,
             content={"code": 503, "data": None, "message": MAINTENANCE_MESSAGE},
         )
+        await response(scope, receive, send)
