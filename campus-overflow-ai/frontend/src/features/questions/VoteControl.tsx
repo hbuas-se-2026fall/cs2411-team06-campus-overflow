@@ -15,10 +15,17 @@ export function VoteControl({
   label?: string;
 }) {
   const base =
-    "co-focusable h-8 w-8 rounded-[6px] border border-line text-[13px] font-bold transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
+    "co-focusable h-8 w-8 rounded-[7px] border text-[13px] font-bold transition-[transform,background-color,border-color,box-shadow,color] duration-200 ease-pop active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
+
+  const dockClass =
+    myVote === 1
+      ? "border-brand-line bg-brand-soft/65 shadow-card"
+      : myVote === -1
+        ? "border-danger-line bg-danger-soft/55 shadow-card"
+        : "border-line bg-panel/85 shadow-card";
 
   return (
-    <div className="flex w-11 shrink-0 flex-col items-center gap-1 rounded-[8px] border border-line bg-panel px-1 py-1.5">
+    <div className={`flex w-11 shrink-0 flex-col items-center gap-1 rounded-[10px] border px-1 py-1.5 transition-colors duration-200 ${dockClass}`}>
       <button
         type="button"
         disabled={disabled}
@@ -27,13 +34,18 @@ export function VoteControl({
         aria-pressed={myVote === 1}
         className={`${base} cursor-pointer ${
           myVote === 1
-            ? "border-line bg-brand text-white shadow-none"
-            : "border-line bg-canvas text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
+            ? "co-vote-pop border-brand-strong/20 bg-brand text-white shadow-card"
+            : "border-line bg-canvas text-ink-muted hover:-translate-y-0.5 hover:border-brand-line hover:bg-highlight hover:text-brand"
         }`}
       >
         ▲
       </button>
-      <span className="font-display text-[15px] font-black tabular-nums text-ink" aria-live="polite">
+      <span
+        className={`co-number-rise font-display text-[15px] font-black tabular-nums ${
+          myVote === 1 ? "text-brand-strong" : myVote === -1 ? "text-danger-ink" : "text-ink"
+        }`}
+        aria-live="polite"
+      >
         {score}
       </span>
       <button
@@ -44,8 +56,8 @@ export function VoteControl({
         aria-pressed={myVote === -1}
         className={`${base} cursor-pointer ${
           myVote === -1
-            ? "border-line bg-danger text-white shadow-none"
-            : "border-line bg-canvas text-ink-muted hover:-translate-y-0.5 hover:bg-highlight"
+            ? "co-vote-pop border-danger/30 bg-danger text-white shadow-card"
+            : "border-line bg-canvas text-ink-muted hover:translate-y-0.5 hover:border-danger-line hover:bg-danger-soft/60 hover:text-danger-ink"
         }`}
       >
         ▼

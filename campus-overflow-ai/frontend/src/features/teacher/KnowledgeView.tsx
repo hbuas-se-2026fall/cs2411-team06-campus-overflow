@@ -3,7 +3,7 @@
 // 教师知识树工作台（KN-R01~03，K-05）：知识树（大纲分析建树/手动拓宽/删叶子）+
 // 教学计划（手动与周报来源）+ 周报（差距一键加入教学计划/拓宽知识树）。
 // AI 建议与周报差距均须教师确认才产生写入（E-17）。
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 
 import {
   addKnowledgeNodes,
@@ -24,6 +24,8 @@ import {
   Toast,
   type ToastTone,
 } from "@/shared/components";
+import { AiStarburstMark, OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import { MaterialsView } from "./MaterialsView";
 import type {
@@ -259,22 +261,24 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
       {/* 教材知识库置顶：先有教材与切片，知识树与教学计划的依据才是可检索的 */}
       <MaterialsView courseId={courseId} />
 
-      <section className="co-surface p-4 sm:p-5">
-        <h2 className="co-heading mb-3 border-b border-line pb-2 text-[20px] text-ink">课程知识树</h2>
-        <p className="mb-3 text-xs text-ink-subtle">
+      <OrnateRuleDivider className="-my-1" />
+
+      <SpotlightSurface as="section" ornateCorners className="co-surface co-ornate-frame p-4 sm:p-5">
+        <h2 className="co-heading relative z-10 mb-3 border-b border-line pb-2 text-[20px] text-ink">课程知识树</h2>
+        <p className="relative z-10 mb-3 text-xs text-ink-subtle">
           知识点按二叉搜索树组织（左小右大）；学生对本树可见。AI 建议与手动新增均需教师确认后写入。
         </p>
         {inorderNames.length > 0 && (
-          <p className="mb-3 text-xs text-ink-subtle">
+          <p className="relative z-10 mb-3 rounded-md border border-line/80 bg-panel/70 px-3 py-1.5 text-xs text-ink-muted">
             知识点序（中序）：{inorderNames.join(" → ")}
           </p>
         )}
-        <ul className="mb-4 overflow-x-auto">
+        <ul className="relative z-10 mb-4 overflow-x-auto rounded-lg border border-line/70 bg-canvas/85 p-3">
           {(treeState.data?.tree ?? []).map((root) => (
             <TreeNode key={root.id} node={root} depth={0} onDelete={handleDeleteNode} />
           ))}
         </ul>
-        <div className="mb-4 flex gap-2">
+        <div className="relative z-10 mb-4 flex gap-2">
           <input
             value={newNodeName}
             onChange={(event) => setNewNodeName(event.target.value)}
@@ -286,28 +290,36 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
             新增
           </Button>
         </div>
-        <div className="rounded-md border border-dashed border-line bg-panel/50 p-3">
-          <h3 className="co-heading mb-2 text-[15px] text-ink">从教材大纲建树（AI 分析）</h3>
+        <SpotlightSurface tone="gilded" ornateCorners className="co-ai-surface relative z-10 p-4">
+          <h3 className="co-heading relative z-10 mb-2 flex items-center gap-2 text-[15px] text-ink">
+            <AiStarburstMark className="size-4 text-brand" />
+            <span>从教材大纲建树（AI 分析）</span>
+          </h3>
           <textarea
             value={outline}
             onChange={(event) => setOutline(event.target.value.slice(0, OUTLINE_MAX))}
             placeholder="粘贴教材目录或章节大纲文本，AI 将提炼知识点建议"
             rows={4}
-            className="co-field mb-2 py-2"
+            className="co-field relative z-10 mb-2.5 py-2"
             disabled={analyzing || busy}
           />
-          <Button onClick={() => void handleAnalyze()} disabled={analyzing || busy}>
+          <Button className="co-btn-sheen relative z-10" onClick={() => void handleAnalyze()} disabled={analyzing || busy}>
             {analyzing ? "分析中…" : "分析大纲"}
           </Button>
           {suggestions !== null && (
-            <div className="mt-3">
+            <div className="relative z-10 mt-3 rounded-lg border border-brand-line/60 bg-canvas/90 p-3">
               <p className="mb-2 text-xs text-ink-subtle">{suggestions.notes}</p>
-              <ul className="mb-2 space-y-1">
-                {suggestions.nodes.map((node) => (
-                  <li key={node.name} className="flex items-start gap-2 text-sm">
-                    <label className="flex items-start gap-2">
+              <ul className="mb-3 space-y-1.5">
+                {suggestions.nodes.map((node, index) => (
+                  <li
+                    key={node.name}
+                    style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                    className="co-stagger-in flex items-start gap-2 text-sm"
+                  >
+                    <label className="flex cursor-pointer items-start gap-2">
                       <input
                         type="checkbox"
+                        className="mt-1 accent-brand"
                         checked={selected[node.name] === true}
                         onChange={(event) => setSelected((previous) => ({
                           ...previous, [node.name]: event.target.checked,
@@ -330,12 +342,14 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
               </Button>
             </div>
           )}
-        </div>
-      </section>
+        </SpotlightSurface>
+      </SpotlightSurface>
 
-      <section className="co-surface p-4 sm:p-5">
-        <h2 className="co-heading mb-3 border-b border-line pb-2 text-[20px] text-ink">教学计划</h2>
-        <div className="mb-3 flex gap-2">
+      <OrnateRuleDivider className="-my-1" />
+
+      <SpotlightSurface as="section" ornateCorners className="co-surface co-ornate-frame p-4 sm:p-5">
+        <h2 className="co-heading relative z-10 mb-3 border-b border-line pb-2 text-[20px] text-ink">教学计划</h2>
+        <div className="relative z-10 mb-3 flex gap-2">
           <input
             value={planTitle}
             onChange={(event) => setPlanTitle(event.target.value)}
@@ -358,24 +372,28 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
         {planState.error ? (
           <ErrorState message={planState.error} onRetry={planState.reload} />
         ) : planItems.length === 0 ? (
-          <p className="text-[14px] font-medium text-ink-subtle">暂无条目。</p>
+          <p className="relative z-10 text-[14px] font-medium text-ink-subtle">暂无条目。</p>
         ) : (
-          <ul className="space-y-2">
-            {planItems.map((item) => (
-              <li key={item.id} className="flex items-center gap-2 text-sm">
+          <ul className="relative z-10 space-y-2">
+            {planItems.map((item, index) => (
+              <li
+                key={item.id}
+                style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                className="co-stagger-in co-card-kinetic flex items-center gap-2 rounded-lg border border-line/85 bg-canvas/90 px-3 py-2 text-sm shadow-card"
+              >
                 <button
                   type="button"
                   onClick={() => void handleTogglePlan(item)}
-                  className={item.status === "done" ? "text-ink-subtle line-through" : "font-medium text-ink"}
+                  className={item.status === "done" ? "cursor-pointer text-ink-subtle line-through" : "cursor-pointer font-medium text-ink"}
                 >
                   {item.title}
                 </button>
                 {item.source === "report" && (
-                  <span className="rounded-full border border-line bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand-strong">周报</span>
+                  <span className="rounded-full border border-brand-line bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-strong">周报</span>
                 )}
                 <button
                   type="button"
-                  className="ml-auto co-focusable min-h-8 shrink-0 rounded-md border border-line bg-canvas px-2 py-1 text-xs font-medium text-danger-ink hover:bg-danger-soft"
+                  className="ml-auto co-focusable min-h-8 shrink-0 cursor-pointer rounded-md border border-line bg-canvas px-2 py-1 text-xs font-medium text-danger-ink hover:bg-danger-soft"
                   onClick={() => void handleDeletePlan(item)}
                 >
                   删除
@@ -384,21 +402,23 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
             ))}
           </ul>
         )}
-      </section>
+      </SpotlightSurface>
 
-      <section className="co-surface p-4 sm:p-5">
-        <h2 className="co-heading mb-3 border-b border-line pb-2 text-[20px] text-ink">教学周报</h2>
-        <p className="mb-3 text-xs text-ink-subtle">
+      <OrnateRuleDivider className="-my-1" />
+
+      <SpotlightSurface as="section" ornateCorners className="co-surface co-ornate-frame p-4 sm:p-5">
+        <h2 className="co-heading relative z-10 mb-3 border-b border-line pb-2 text-[20px] text-ink">教学周报</h2>
+        <p className="relative z-10 mb-3 text-xs text-ink-subtle">
           系统每周一自动对比近 7 天学生提问与知识树生成；仅您可见。CSV 导出不含学生身份与会话信息。
         </p>
         {reportState.error ? (
           <ErrorState message={reportState.error} onRetry={reportState.reload} />
         ) : latestReport === null ? (
-          <p className="text-[14px] font-medium text-ink-subtle">暂无周报。</p>
+          <p className="relative z-10 text-[14px] font-medium text-ink-subtle">暂无周报。</p>
         ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs text-ink-subtle">
+          <div className="relative z-10 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel/75 px-3.5 py-2.5">
+              <p className="text-xs font-medium text-ink-muted">
                 {latestReport.week_start} ~ {latestReport.week_end} · 本周提问 {latestReport.question_count} 个
               </p>
               <Button variant="ghost" onClick={() => void handleExportReport()} disabled={busy}>
@@ -406,57 +426,67 @@ export function KnowledgeView({ courseId }: { courseId: number }) {
               </Button>
             </div>
             <div>
-              <h3 className="co-heading mb-1 text-[15px] text-ink">未覆盖主题（建议拓宽）</h3>
+              <h3 className="co-heading mb-2 text-[15px] text-ink">未覆盖主题（建议拓宽）</h3>
               {latestReport.uncovered_topics.length === 0 ? (
                 <p className="text-[14px] font-medium text-ink-subtle">本周提问均命中知识树。</p>
               ) : (
-                <ul className="space-y-1">
-                  {latestReport.uncovered_topics.map((topic) => (
-                    <li key={topic.topic} className="flex flex-wrap items-center gap-2 text-sm">
+                <ul className="space-y-2">
+                  {latestReport.uncovered_topics.map((topic, index) => (
+                    <li
+                      key={topic.topic}
+                      style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                      className="co-stagger-in co-card-kinetic flex flex-wrap items-center gap-2 rounded-lg border border-line/85 bg-canvas/90 px-3 py-2 text-sm shadow-card"
+                    >
                       <strong>{topic.topic}</strong>
                       <span className="text-xs text-ink-subtle">
                         {topic.question_count} 次提问 · {topic.suggestion}
                       </span>
-                      <Button
-                        variant="ghost"
-                        onClick={() => void handleAddPlan(`拓宽知识点：${topic.topic}`, latestReport.id)}
-                        disabled={busy}
-                      >
-                        加入教学计划
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        onClick={() => void handleWidenFromReport(topic.topic)}
-                        disabled={busy || inorderNames.includes(topic.topic)}
-                      >
-                        {inorderNames.includes(topic.topic) ? "已拓宽" : "拓宽知识树"}
-                      </Button>
+                      <span className="ml-auto flex flex-wrap gap-2">
+                        <Button
+                          variant="ghost"
+                          onClick={() => void handleAddPlan(`拓宽知识点：${topic.topic}`, latestReport.id)}
+                          disabled={busy}
+                        >
+                          加入教学计划
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          onClick={() => void handleWidenFromReport(topic.topic)}
+                          disabled={busy || inorderNames.includes(topic.topic)}
+                        >
+                          {inorderNames.includes(topic.topic) ? "已拓宽" : "拓宽知识树"}
+                        </Button>
+                      </span>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
             <div>
-              <h3 className="co-heading mb-1 text-[15px] text-ink">提问热力</h3>
+              <h3 className="co-heading mb-2 text-[15px] text-ink">提问热力</h3>
               {latestReport.heatmap.length === 0 ? (
                 <p className="text-[14px] font-medium text-ink-subtle">本周无命中知识点的提问。</p>
               ) : (
-                <ul className="space-y-1">
-                  {latestReport.heatmap.map((entry) => (
-                    <li key={entry.node_id} className="text-sm">
+                <ul className="flex flex-wrap gap-2">
+                  {latestReport.heatmap.map((entry, index) => (
+                    <li
+                      key={entry.node_id}
+                      style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                      className="co-stagger-in rounded-full border border-brand-line/60 bg-brand-soft/60 px-3 py-1 text-sm text-ink"
+                    >
                       {entry.node_name}
-                      <span className="ml-2 text-xs text-ink-subtle">{entry.question_count} 次</span>
+                      <span className="ml-2 font-mono text-xs text-brand-strong">{entry.question_count} 次</span>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
-            <div className="whitespace-pre-wrap rounded-md border border-line bg-panel p-3 text-[14px] font-medium text-ink">
+            <div className="whitespace-pre-wrap rounded-lg border border-line bg-panel/80 p-3.5 text-[14px] font-medium leading-relaxed text-ink">
               {latestReport.content}
             </div>
           </div>
         )}
-      </section>
+      </SpotlightSurface>
     </div>
   );
 }

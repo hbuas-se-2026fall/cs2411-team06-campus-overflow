@@ -1,7 +1,7 @@
 "use client";
 
 import { RISK_LABELS, SOURCE_LABELS, TARGET_LABELS } from "@/features/agent-assist/moderationLabels";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { listCourses } from "@/api/courses";
 import {
@@ -11,7 +11,6 @@ import {
 } from "@/api/governance";
 import {
   Button,
-  Card,
   ConfirmDialog,
   EmptyState,
   ErrorState,
@@ -24,6 +23,9 @@ import {
   Toast,
   type ToastTone,
 } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { ShieldCheckIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import type { TeacherModerationCaseItem } from "@/shared/types/governance";
 
@@ -144,21 +146,30 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
         description="仅展示本人负责课程中的内容；处置前仍需人工确认并写入审计。"
       />
 
+      <OrnateRuleDivider className="-my-1" />
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section aria-label="工单队列" className="flex flex-col gap-3 lg:col-span-5">
-          <TabNav tabs={QUEUE_TABS} active={activeTab} onChange={changeTab} />
-          <Select
-            label="课程"
-            value={courseId}
-            options={courseOptions}
-            className="max-w-xs"
-            disabled={coursesState.isLoading}
-            onChange={(event) => {
-              setCourseId(event.target.value);
-              setPage(1);
-              setSelectedId(null);
-            }}
-          />
+        <SpotlightSurface
+          as="section"
+          aria-label="工单队列"
+          ornateCorners
+          className="co-surface co-ornate-frame flex flex-col gap-3 p-4 lg:col-span-5"
+        >
+          <div className="relative z-10 space-y-3">
+            <TabNav tabs={QUEUE_TABS} active={activeTab} onChange={changeTab} />
+            <Select
+              label="课程"
+              value={courseId}
+              options={courseOptions}
+              className="max-w-xs"
+              disabled={coursesState.isLoading}
+              onChange={(event) => {
+                setCourseId(event.target.value);
+                setPage(1);
+                setSelectedId(null);
+              }}
+            />
+          </div>
 
           {listState.isLoading ? <LoadingSkeleton variant="list" count={4} /> : null}
           {listState.error !== null ? (
@@ -166,85 +177,113 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
           ) : null}
           {!listState.isLoading && listState.error === null && cases.length === 0 ? (
             <EmptyState
+              embedded
               title={activeTab === "pending" ? "暂无待处理工单" : "暂无已处理工单"}
               description="课程问题、回答或评论发起处置后会显示在这里。"
             />
           ) : null}
           {cases.length > 0 ? (
-            <ul className="flex flex-col gap-2">
-              {cases.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => selectCase(item)}
-                    className={`co-focusable w-full rounded-md border border-line px-3 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
-                      effectiveSelectedId === item.id
-                        ? "bg-brand-soft ring-1 ring-inset ring-brand-line"
-                        : "bg-canvas hover:bg-panel"
-                    }`}
+            <ul className="relative z-10 flex flex-col gap-2.5">
+              {cases.map((item, index) => {
+                const isPending = ["pending", "agent_proposed", "manager_directed"].includes(item.status);
+                return (
+                  <li
+                    key={item.id}
+                    style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                    className="co-stagger-in"
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 break-words text-[14px] font-medium text-ink">
-                        工单 #{item.id} · {item.course_name}
+                    <button
+                      type="button"
+                      onClick={() => selectCase(item)}
+                      className={`co-focusable co-card-kinetic w-full cursor-pointer rounded-lg border px-3.5 py-3 text-left ${
+                        effectiveSelectedId === item.id
+                          ? "border-brand-line bg-brand-soft shadow-card ring-1 ring-inset ring-brand-line"
+                          : "border-line bg-canvas/90 hover:bg-panel"
+                      }`}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-2 break-words text-[14px] font-medium text-ink">
+                          {isPending ? (
+                            <span aria-hidden="true" className="co-pulse-ring size-1.5 shrink-0 rounded-full bg-warning text-warning" />
+                          ) : null}
+                          <span>工单 #{item.id} · {item.course_name}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-panel px-2 py-0.5 text-[11px] text-ink-subtle">
+                          {STATUS_LABELS[item.status] ?? item.status}
+                        </span>
                       </span>
-                      <span className="shrink-0 text-[11px] text-ink-subtle">
-                        {STATUS_LABELS[item.status] ?? item.status}
+                      <span className="mt-1 block break-words text-[12px] text-ink-muted">
+                        {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id} · {item.reason}
                       </span>
-                    </span>
-                    <span className="mt-1 block break-words text-[12px] text-ink-muted">
-                      {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id} · {item.reason}
-                    </span>
-                  </button>
-                </li>
-              ))}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {total > PAGE_SIZE ? (
-            <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />
+            <div className="relative z-10">
+              <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />
+            </div>
           ) : null}
-        </section>
+        </SpotlightSurface>
 
         <section aria-label="工单详情" className="min-w-0 tabular-nums [overflow-wrap:anywhere] lg:col-span-7">
-          <Card className="flex h-full flex-col gap-4 p-5">
+          <SpotlightSurface
+            tone={detail?.risk_level === "high" ? "gilded" : "paper"}
+            filigree
+            className="co-surface co-filigree-card group flex h-full flex-col gap-4 p-5 sm:p-6"
+          >
             {effectiveSelectedId === null ? (
-              <EmptyState title="选择工单查看详情" description="从左侧队列选择一条工单。" />
+              <EmptyState embedded title="选择工单查看详情" description="从左侧队列选择一条工单。" />
             ) : detailState.isLoading ? (
               <LoadingSkeleton variant="detail" count={3} />
             ) : detailState.error !== null ? (
               <ErrorState message={detailState.error} onRetry={detailState.reload} />
             ) : detail === null ? (
-              <EmptyState title="工单不存在" />
+              <EmptyState embedded title="工单不存在" />
             ) : (
-              <>
+              <div className="relative z-10 flex flex-col gap-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="co-heading text-[17px] text-ink">
-                      工单 #{detail.id} · {TARGET_LABELS[detail.target_type] ?? detail.target_type} #{detail.target_id}
+                    <h3 className="co-heading flex items-center gap-2 text-[17px] text-ink">
+                      <ShieldCheckIcon className="size-4.5 shrink-0 text-brand" />
+                      <span>
+                        工单 #{detail.id} · {TARGET_LABELS[detail.target_type] ?? detail.target_type} #{detail.target_id}
+                      </span>
                     </h3>
                     <p className="mt-1 text-[12px] text-ink-subtle">
                       来源 {SOURCE_LABELS[detail.source] ?? detail.source} · 风险 {RISK_LABELS[detail.risk_level] ?? detail.risk_level} · 追踪号 {detail.trace_id ?? "—"}
                     </p>
                   </div>
-                  <span className="rounded-full border border-line bg-panel px-2 py-1 text-[11px] font-semibold text-ink">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold text-ink">
+                    {["pending", "agent_proposed", "manager_directed"].includes(detail.status) ? (
+                      <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-warning text-warning" />
+                    ) : null}
                     {STATUS_LABELS[detail.status] ?? detail.status}
                   </span>
                 </div>
-                <div>
+                <OrnateRuleDivider className="-my-1" />
+                <div className="rounded-lg border border-line bg-panel/75 p-3.5">
                   <p className="text-[13px] font-medium text-ink-muted">处置原因</p>
                   <p className="mt-1 whitespace-pre-wrap break-words text-[14px] text-ink">{detail.reason}</p>
                 </div>
                 {detail.snapshot ? (
                   <div>
                     <p className="text-[13px] font-medium text-ink-muted">内容快照</p>
-                    <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-panel p-3 text-[12px] text-ink-muted">
+                    <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-panel p-3 font-mono text-[12px] text-ink-muted">
                       {detail.snapshot}
                     </pre>
                   </div>
                 ) : null}
                 {detail.decision_trace ? (
-                  <div>
+                  <div className="relative rounded-lg border border-dashed border-line bg-panel/70 py-3 pl-5 pr-3">
+                    <span
+                      aria-hidden="true"
+                      className="co-timeline-track pointer-events-none absolute bottom-3 left-2.5 top-3 w-0.5 rounded-full bg-brand-line"
+                    />
                     <p className="text-[13px] font-medium text-ink-muted">决策时间线</p>
-                    <pre className="mt-1 whitespace-pre-wrap break-words text-[12px] text-ink-muted">
+                    <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-[12px] text-ink-muted">
                       {detail.decision_trace}
                     </pre>
                   </div>
@@ -267,6 +306,7 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
                     <div className="flex justify-end">
                       <Button
                         variant="danger"
+                        className="co-btn-sheen"
                         disabled={feedback.trim() === ""}
                         onClick={() => setConfirming(true)}
                       >
@@ -275,9 +315,9 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
                     </div>
                   </div>
                 ) : null}
-              </>
+              </div>
             )}
-          </Card>
+          </SpotlightSurface>
         </section>
       </div>
 

@@ -10,7 +10,7 @@
 - **项目名称**: CampusOverflow AI（高校课程智能问答平台）
 - **设计更新**: 2026-12-31
 - **参考设计**: Claude (`awesome-design-md/design-md/claude/DESIGN.md`) + Anthropic (`awesome-design-md/design-md/anthropic/DESIGN.md`) + `Z_SKILL/视觉设计系统.md`
-- **视觉气质**: 印刷精良的人文学术研究年刊。通篇以**暖象牙纸（`#FAF9F5`）**为画布，**深炭墨（`#141413`）**为主字色，**温润暖石发丝线（`#E2DCD0`）**构筑层级，克制使用**深陶土赤陶（`#B44B28`）**作为主操作强调色，并借**暖炭黑反色展卡（`#181715`）**与**展开书页几何线稿**形成明暗节奏；主标题全部使用人文衬线宋体，**彻底摒弃廉价 SaaS 塑料蓝按钮、刺眼纯白方块、厚重投影与花哨噱头动效**。
+- **视觉气质**: 印刷精良且富于精密机械律动的**藏书阁天文仪 × 人文学术研究年刊（繁复动力学美学）**。通篇以**暖象牙纸（`#FAF9F5`）**为画布，**深炭墨（`#141413`）**为主字色，**温润暖石发丝线（`#E2DCD0`）**构筑层级，克制使用**深陶土赤陶（`#B44B28`）**作为主操作强调色，并借**暖炭黑反色展卡（`#181715`）**、**双轨交错缓转天文仪**、**雕版卷草角饰**、**指针追随暖光与 3D 纸面微倾**、**旋转学术蜡封印章**及**时间轴流动光束**构筑明暗与动静节奏。中文标题用清晰、略收紧的现代黑体，品牌名与大号指标数字用衬线体。
 - **使用者与首屏任务**:
   - 学生端（`/`）：首屏一眼理解平台定位与课程讨论规模，直接发问或按规整单行/双行筛选条浏览问题；未登录游客看到优雅的登录引导而非刺眼红色报错。
   - 教师端（`/teacher`）：首屏直达负责课程、待处理工单、动态调课与助教审核。
@@ -72,41 +72,63 @@
 --color-danger-soft: #faeaea;
 --color-danger-ink: #7f2121;
 --color-danger-line: #e5b4b4;
+--color-slate-accent: #44627a; /* 黛青蓝：用户、回答与追踪信息 */
+--color-slate-soft: #edf2f6;
+--color-slate-ink: #2c465c;
 ```
 
 ---
 
 ## 字体系统
 
-### 字体族（人文衬线标题 + 清晰无衬线正文 + 等宽数字代码）
+### 中文标题与正文
 
-```css
---font-editorial: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "Georgia", serif;
---font-display: var(--font-editorial);
---font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
---font-mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
-```
+`--font-display` 与 `--font-sans` 使用同一套现代无衬线字体。macOS 优先使用苹方或冬青黑体，Windows 优先使用 Microsoft YaHei UI 或微软雅黑，其他平台回退到 Noto Sans SC 和系统无衬线字体。
 
-**核心规则**：
-- **所有页面主标题（`.co-display`）与区块标题（`.co-heading`）采用人文衬线宋体**，字重克制在 `500 / 600`（严禁笨重 `900` 黑体压迫感），靠字号落差、留白与暖炭墨质感建立书卷高级感。
-- **正文、按钮、导航、表格**使用 `--font-sans`，行高 `1.6`；数值、计数、编号、追踪号统一启用 `tabular-nums`。
+| 信息层次 | 样式 | 用法 |
+| --- | --- | --- |
+| 页面标题 | `.co-display` | 字重 700，行高 1.24，字距 −0.025em。认证页在 320px 和 375px 宽度均保留单行标题。 |
+| 区块标题 | `.co-heading` | 字重 600，行高 1.38，字距 −0.015em。适用于工单区、快捷入口和事件标题。 |
+| 栏目标记 | `.co-kicker` | 12px，字重 600，用于页面标题上方的短分类名。 |
+| 正文与控件 | `font-sans` | 正文行高 1.6，按钮和导航用中等字重。 |
+
+### 品牌、指标与追踪号
+
+- `font-editorial` 仅用于英文品牌名 **CampusOverflow** 和大号纯数字指标，优先使用 Georgia、Cambria。中文标题统一使用 `co-display` 或 `co-heading`，不叠加衬线字体。
+- 计数和时间使用 `tabular-nums`。无数据时保留原有占位符，追踪号使用 `font-mono` 并允许长串换行。
 
 ---
 
-## 表面、圆角与阴影（Flat Editorial Elevation）
+## 表面、圆角与阴影
 
-```css
---radius-sm: 4px;
---radius-md: 8px;
---radius-lg: 12px;
---shadow-card: 0 1px 0 rgb(20 20 19 / 3%);                       /* 几乎无阴影，靠暖石纸面与 1px 发丝线分层 */
---shadow-hover: 0 4px 16px -8px rgb(20 20 19 / 10%);             /* 仅悬停极轻抬升 */
---shadow-floating: 0 12px 36px -12px rgb(20 20 19 / 16%);        /* 仅弹窗/抽屉/下拉浮层 */
-```
+圆角与阴影取自 `src/app/globals.css`。小、中、大圆角依次为 6px、10px、14px。常规卡片用 `shadow-card`，悬停时用 `shadow-hover`，表单、弹窗和抽屉用 `shadow-floating`。
 
-- **原则**：禁止给普通卡片堆叠厚重蓝/黑投影；卡片背景优先 `#fdfcf9`（极柔和暖白，用 `bg-canvas` 或自定义暖卡表面类 `.co-paper-card`）配 1px `border-line`，与 `#faf9f5` 画布形成细腻纸张叠层。
-- **顶栏（学生端 & 教师端）**：采用 Claude/Anthropic 标志性**暖象牙纸通透顶栏**（`bg-canvas/95 backdrop-blur-md border-b border-line text-ink`），高 `64px`，底部 1px 暖发丝线，选中项用燕麦暖石柔胶囊（`bg-panel text-ink`），主行动按钮用深炭墨或深陶土。
-- **管理端侧栏 & 重点展卡**：采用 Anthropic **深炭墨反色块（`bg-night text-night-ink`）**形成庄重明暗节拍。
+| 层级 | 样式 | 使用位置 |
+| --- | --- | --- |
+| 画布 | `bg-canvas co-grid-bg` | 认证页表单区、教师和管理工作区。56px 网格叠加顶部暖光。 |
+| 内容 | `co-surface` | 指标、工单、快捷入口和事件面板。暖石细边配轻微内高光。 |
+| 浮层 | `co-surface-elevated` | 登录与注册共用一张表单卡，内边距为 `p-7 sm:p-9`。 |
+| 深色展板 | `co-night-surface` | 管理侧栏和认证页左侧。书页线稿用赤陶与暖象牙色，图标使用当前文字色。 |
+
+### 繁复美学与编排动效体系
+
+动效使用语义 CSS 变量，由 CSS、SVG 和 WebGL 绘制。三种 WebGL 画布共用帧调度，标签页隐藏或画布离开预留的 80px 可视边距后停止调度。开启系统“减少动态效果”时，画布只绘制静态帧。改变窗口大小后，绘图缓冲区尺寸变化的可见画布补绘一帧，离屏画布在重新可见时补绘。切换系统偏好无需刷新页面。
+
+| 原语 / 组件 | 用途 | 使用位置 |
+| --- | --- | --- |
+| `WebGLPageCanvas` / `WebGLArmillaryCanvas` / `WebGLGildedBackdrop`（`src/shared/webgl/`） | 零依赖 WebGL2/WebGL1 3D 实体曲面与着色器引擎（启用 `DEPTH_TEST` 与解析法线光照）：运行时从 CSS token 取色（零硬编码色值），提供全屏 3D 立体曲面绸带高光、4 层斜切倒角 3D 金属浑天仪圆环 + 切面晶核 + 起伏鎏金波浪曲面 + 360 颗螺旋星尘，以及卡片 3D 动态丝绸波浪网格；`prefers-reduced-motion` 下渲染单帧静止，标签页不可见自动休眠 | 三端全屏画布、首页深色天文仪展卡、登录左侧展台、AI 观象台、AI 回答卡、三甲冠军领奖台、课程详情展幅、管理端侧栏及全部异常/404/403 展台 |
+| `SpotlightSurface`（`ornateCorners` / `filigree` / `tilt`） | CSS 自定义属性 `--co-mx/--co-my/--co-rx/--co-ry` 零重渲染指针追随暖光、雕版卷草四角纹饰与 ±2.4° 纸面 3D 微倾（表单输入卡片不启用 `tilt`） | 首页天文仪 Hero、游客展卡、课程卡、三甲领奖台、AI 回答与观象台、管理/教师指标与审批队列 |
+| `HeroEditorialArtwork` / `AuthAstrolabeArtwork` / `ObservatoryOrbArt` / `PageAtmosphereBackdrop` | 双轨逆向缓转天文仪星盘、描边展开典籍、AI 观象台旋转星核与三端环境天光底纹 | 首页、登录注册、三端壳层、AI 助手与 Agent 观测台 |
+| `ScholarSealMark` / `CourseDisciplinePattern` / `OrnateRuleDivider` / `OrnateSectionCrest` | 28s 旋转学术蜡封印章、悬停放旋四色学科几何纹章与页头/区块菱星分隔饰带 | 采纳回答、官方助教认证、榜单前三甲、课程卡与 `PageHeader` |
+| `.co-stagger-in` / `.co-card-kinetic` / `.co-filigree-card` / `.co-btn-sheen` / `.co-ribbon-shine` | 55ms 错峰弹性浮现、卡片轻抬阴影扩散、顶部赤陶流光发丝、按钮斜向扫光与徽标丝带流光 | 全站列表、网格卡片、主操作按钮与荣誉徽章 |
+| `.co-timeline-track` / `.co-pulse-ring` / `.co-number-rise` / `.co-vote-pop` / `.co-tab-active` | 竖向时间轴流动暖金光束、活体同心脉动环（未读/活跃沙箱/流式推理/待审）、数字跃动与投票/页签弹性反馈 | Agent 运行步骤、最近事件、声望流水、调课记录、通知中心、8 槽沙箱与投票控件 |
+
+### 导航与反馈
+
+- 顶栏高 64px，使用通透暖纸底、背景模糊和下沿微阴影。学生端当前项使用 `bg-highlight`，教师端页签配赤陶下划线，管理端当前项在深色侧栏左侧显示赤陶竖线。
+- 主按钮用 `bg-brand` 配内高光，次按钮用暖纸底与发丝边。危险操作保留 `bg-danger`。标签的井号和状态圆点均为装饰，状态含义始终有文字说明。
+- 教师与管理指标配语义色图标，悬停时轻抬。工单用琥珀和松绿区分待处理与历史。最近事件用细线串联，时间与追踪号分开排版。
+- 保留可见的键盘焦点与可访问名称。尊重用户的减少动态效果设置，关闭装饰性位移和过渡。
 
 ---
 
@@ -132,3 +154,4 @@
 2. `npm run check:rules`（0 提示、0 硬编码色值）
 3. `npx tsc --noEmit`、`npm run lint`、全量 `npm test`、`npm run build`
 4. 线上/浏览器实景截图核对：学生端首屏（登录态 + 游客态）、筛选栏对齐、课程目录、问题详情、登录页、教师工作台、管理总览、375px 手机端零溢出。
+5. 在 WebGL 1 和 WebGL 2 中分别验证曲面着色器链接成功。开启“减少动态效果”，缩放窗口后确认天光、浑天仪和游客卡片的曲面均按新尺寸绘制，静止后绘制次数不再增长。恢复动态效果后，确认浑天仪滚出视口时停帧，滚回后继续绘制。

@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 
 import { getUser, getUserReputation } from "@/api/users";
@@ -9,6 +10,12 @@ import {
   LoadingSkeleton,
   TabNav,
 } from "@/shared/components";
+import {
+  CourseDisciplinePattern,
+  OrnateRuleDivider,
+  ScholarSealMark,
+} from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import type { UserRole } from "@/shared/types/auth";
 import { ProfileContent } from "./ProfileContent";
@@ -25,11 +32,29 @@ function isProfileTab(value: string): value is ProfileTab {
   return value === "questions" || value === "answers" || value === "hot";
 }
 
-// 角色中文徽标（与 UserLine 的角色徽标同款样式；头卡非链接场景单独渲染）
-const ROLE_BADGE: Record<UserRole, { label: string; className: string }> = {
-  student: { label: "学生", className: "bg-panel text-ink" },
-  teacher: { label: "教师", className: "bg-brand-soft text-brand-strong" },
-  admin: { label: "管理员", className: "bg-danger-soft text-danger-ink" },
+// 角色中文徽标与印章（与 UserLine 的角色徽标同款样式；头卡非链接场景单独渲染）
+const ROLE_BADGE: Record<
+  UserRole,
+  { label: string; className: string; sealTone: "slate" | "brand" | "warning"; sealLabel: string }
+> = {
+  student: {
+    label: "学生",
+    className: "border-line bg-panel text-ink",
+    sealTone: "slate",
+    sealLabel: "学",
+  },
+  teacher: {
+    label: "教师",
+    className: "border-brand-line bg-brand-soft text-brand-strong",
+    sealTone: "brand",
+    sealLabel: "师",
+  },
+  admin: {
+    label: "管理员",
+    className: "border-danger-line bg-danger-soft text-danger-ink",
+    sealTone: "warning",
+    sealLabel: "管",
+  },
 };
 
 // "加入于 YYYY-MM"：直接截取 ISO 日期前 7 位，避免时区换算导致月份漂移
@@ -42,7 +67,7 @@ function ProfileTabContent({ tab, userId }: { tab: ProfileTab; userId: number })
   return <ProfileContent key={`${userId}-${tab}`} userId={userId} tab={tab} />;
 }
 
-// 用户公开主页（§2.11）：头卡（大头像/昵称/角色徽标/加入时间/声望摘要）+ 页内 Tab
+// 用户公开主页（§2.11）：学者档案名片（大头像/昵称/旋转印章/加入时间/声望摘要）+ 页内 Tab
 // 公开接口不含邮箱/手机号，本组件不渲染任何联系方式字段
 export function UserProfileView({ userId, initialTab }: { userId: number; initialTab: ProfileTab }) {
   const router = useRouter();
@@ -80,17 +105,43 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
   const roleBadge = ROLE_BADGE[user.role];
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* 头卡：大头像 64px + 昵称 + 角色徽标 + 加入时间 + 声望摘要块（§2.11） */}
-      <section className="relative overflow-hidden rounded-[12px] border border-line bg-canvas p-6">
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={user.username} src={user.avatar_url ?? undefined} size="lg" />
-          <div className="min-w-0">
-            <p className="co-kicker text-brand">公开主页</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h1 className="co-heading text-[32px] text-ink">{user.username}</h1>
+    <div className="flex flex-col gap-6">
+      {/* 学者档案名片：卷草雕花 + 3D 微倾 + 旋转学术印章 + 跃动声望指标 */}
+      <SpotlightSurface
+        as="section"
+        tone="paper"
+        filigree
+        tilt
+        className="co-surface co-filigree-card co-stagger-in group relative overflow-hidden p-6 sm:p-7"
+      >
+        <CourseDisciplinePattern
+          variant={user.id}
+          className="absolute -right-8 -top-2 h-36 w-64 text-brand-line/30"
+        />
+
+        <div className="relative flex flex-wrap items-center gap-5">
+          <div className="relative">
+            <div className="rounded-full border border-brand-line/70 bg-canvas p-1 shadow-card">
+              <Avatar name={user.username} src={user.avatar_url ?? undefined} size="lg" />
+            </div>
+            <div className="absolute -bottom-2 -right-2 rounded-full bg-canvas/95 p-0.5 shadow-card">
+              <ScholarSealMark
+                tone={roleBadge.sealTone}
+                label={roleBadge.sealLabel}
+                className="size-8"
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="co-kicker inline-flex items-center gap-1.5 text-brand">
+              <span aria-hidden="true" className="inline-block size-1.5 rotate-45 bg-pop-orange" />
+              公开主页
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <h1 className="co-display text-[clamp(26px,3.2vw,34px)] text-ink">{user.username}</h1>
               <span
-                className={`inline-flex items-center rounded-[4px] border border-line px-2 py-0.5 text-[11px] font-bold ${roleBadge.className}`}
+                className={`co-ribbon-shine inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${roleBadge.className}`}
               >
                 {roleBadge.label}
               </span>
@@ -106,16 +157,22 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
           </div>
 
           {/* 声望摘要块：周变动与采纳率均来自公开声誉接口 */}
-          <div className="ml-auto flex flex-wrap gap-2 text-center">
-            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-highlight-soft px-3 py-2">
-              <span className="font-display text-[26px] font-black leading-none text-ink">
+          <div className="ml-auto flex flex-wrap gap-2.5 text-center">
+            <div
+              style={{ "--co-stagger": 0 } as CSSProperties}
+              className="co-stagger-in co-card-kinetic flex min-w-[94px] flex-col rounded-[12px] border border-brand-line/65 bg-highlight-soft/90 px-3.5 py-2.5 shadow-card"
+            >
+              <span className="co-number-rise font-display text-[26px] font-black leading-none tabular-nums text-brand-strong">
                 {reputation?.reputation_score ?? user.reputation_score}
               </span>
               <span className="mt-1.5 text-[11px] font-bold text-ink-muted">当前声望</span>
             </div>
-            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-brand-soft px-3 py-2">
+            <div
+              style={{ "--co-stagger": 1 } as CSSProperties}
+              className="co-stagger-in co-card-kinetic flex min-w-[94px] flex-col rounded-[12px] border border-line bg-brand-soft/80 px-3.5 py-2.5 shadow-card"
+            >
               <span
-                className={`font-display text-[26px] font-black leading-none ${
+                className={`co-number-rise font-display text-[26px] font-black leading-none tabular-nums ${
                   (reputation?.week_delta ?? 0) > 0
                     ? "text-success-ink"
                     : (reputation?.week_delta ?? 0) < 0
@@ -129,8 +186,11 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
               </span>
               <span className="mt-1.5 text-[11px] font-bold text-ink-muted">周变动</span>
             </div>
-            <div className="flex min-w-[88px] flex-col rounded-[8px] border border-line bg-canvas px-3 py-2">
-              <span className="font-display text-[26px] font-black leading-none text-ink">
+            <div
+              style={{ "--co-stagger": 2 } as CSSProperties}
+              className="co-stagger-in co-card-kinetic flex min-w-[94px] flex-col rounded-[12px] border border-line bg-canvas/90 px-3.5 py-2.5 shadow-card"
+            >
+              <span className="co-number-rise font-display text-[26px] font-black leading-none tabular-nums text-ink">
                 {reputation ? `${reputation.acceptance_rate.toFixed(1)}%` : "—"}
               </span>
               <span className="mt-1.5 text-[11px] font-bold text-ink-muted">采纳率</span>
@@ -139,15 +199,18 @@ export function UserProfileView({ userId, initialTab }: { userId: number; initia
         </div>
 
         {reputation ? (
-          <p className="mt-4 inline-block rounded-[4px] border border-line bg-panel px-2 py-1 font-mono text-[11px] font-bold text-ink-muted">
-            提问 {reputation.question_count} · 回答 {reputation.answer_count} ·
-            被采纳 {reputation.accepted_answer_count}
-          </p>
+          <>
+            <OrnateRuleDivider className="relative mt-5" />
+            <p className="relative mt-3 inline-flex items-center gap-2 rounded-full border border-line bg-panel/85 px-3 py-1 font-mono text-[11px] font-bold text-ink-muted">
+              提问 {reputation.question_count} · 回答 {reputation.answer_count} ·
+              被采纳 {reputation.accepted_answer_count}
+            </p>
+          </>
         ) : null}
-      </section>
+      </SpotlightSurface>
 
       {/* TODO(AI 二期)：用户画像/相似用户推荐槽位，随 Agent 服务开放 */}
-      <div>
+      <div style={{ "--co-stagger": 1 } as CSSProperties} className="co-stagger-in">
         <TabNav tabs={PROFILE_TABS} active={initialTab} onChange={handleTabChange} />
         <div className="pt-4">
           <ProfileTabContent tab={initialTab} userId={userId} />

@@ -4,6 +4,7 @@ import { AdminShell } from "@/features/layout/AdminShell";
 import { TeacherShell } from "@/features/layout/TeacherShell";
 import { TopNav } from "@/features/layout/TopNav";
 import { shellKindFor } from "@/features/layout/shell-kind";
+import { PageAtmosphereBackdrop } from "@/shared/components/EditorialArt";
 import { getServerMe } from "@/shared/utils/server-auth";
 
 // 公开 / 角色中性页面的共享布局（route group 不改变 URL）：
@@ -22,9 +23,10 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   if (kind === "teacher") return <TeacherShell bareContent>{children}</TeacherShell>;
 
   return (
-    <div className="co-grid-bg flex min-h-[100dvh] flex-col bg-canvas">
+    <div className="co-grid-bg relative flex min-h-[100dvh] flex-col bg-canvas">
+      <PageAtmosphereBackdrop variant="student" />
       <TopNav />
-      <div className="flex-1">{children}</div>
+      <div className="relative z-10 flex-1">{children}</div>
     </div>
   );
 }

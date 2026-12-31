@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -8,6 +8,14 @@ import { listQuestions } from "@/api/questions";
 import { usePagedList } from "@/shared/hooks/usePagedList";
 import { useSessionStore } from "@/shared/stores/session-store";
 import { Button, EmptyState, ErrorState, LoadingSkeleton, Pagination } from "@/shared/components";
+import {
+  GuestEditorialArtwork,
+  HeroEditorialArtwork,
+  OrnateRuleDivider,
+} from "@/shared/components/EditorialArt";
+import { ArrowRightIcon, CompassIcon, PlusIcon, SparklesIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
+import { WebGLArmillaryCanvas, WebGLGildedBackdrop } from "@/shared/components/WebGLScenes";
 import type { QuestionListParams } from "@/shared/types/question";
 
 import { QuestionCard } from "@/features/questions/QuestionCard";
@@ -28,6 +36,8 @@ const PLATFORM_PRINCIPLES = [
   { index: "02", label: "真实来源核验引用" },
   { index: "03", label: "教师与助教人工认证" },
 ] as const;
+
+const CAPABILITY_TAGS = ["教材溯源", "来源核验", "师资认证"] as const;
 
 // URL 持有的全部筛选条件（course_id/tag_id/sort/unresolved/page）
 interface BoardFilters extends QuestionFilters {
@@ -90,89 +100,161 @@ function filtersSignature(filters: BoardFilters): string {
   ].join("|");
 }
 
-/** 展开书页弧线：低透明度暖象牙线 + 一抹陶土底线，呼应登录页图腾。 */
-function BookIndexArt() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 280 160"
-      fill="none"
-      stroke="currentColor"
-      className="pointer-events-none absolute -right-6 -top-4 h-[148px] w-[220px] text-night-ink/25"
-    >
-      <path d="M12 128H268M36 28V148M140 8V152M244 28V148" stroke="var(--color-night-line)" strokeOpacity=".9" />
-      <path d="M12 56H268M12 100H268" strokeDasharray="2 6" strokeOpacity=".45" />
-      {[1, -1].map((side) => (
-        <g key={side} transform={`translate(140 128) scale(${side} 1)`}>
-          {Array.from({ length: 9 }, (_, i) => (
-            <path
-              key={i}
-              d={`M0 0 Q${42 + i * 3} ${-92 + i * 8} ${78 + i * 6} ${-70 + i * 5}`}
-              strokeOpacity={i === 0 ? 0.85 : 0.38}
-            />
-          ))}
-        </g>
-      ))}
-      <path d="M28 138 H252" stroke="var(--color-brand)" strokeWidth="1.5" strokeOpacity=".85" />
-    </svg>
-  );
-}
-
-function GuestBookMark() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 72 40"
-      fill="none"
-      stroke="currentColor"
-      className="h-10 w-[72px] text-brand-line"
-    >
-      <path d="M4 32H68M12 8V36M36 2V38M60 8V36" strokeOpacity=".4" />
-      {[1, -1].map((side) => (
-        <g key={side} transform={`translate(36 32) scale(${side} 1)`}>
-          {Array.from({ length: 6 }, (_, i) => (
-            <path
-              key={i}
-              d={`M0 0 Q${16 + i * 2} ${-26 + i * 3} ${28 + i * 3} ${-20 + i * 2}`}
-              strokeOpacity={i === 0 ? 0.9 : 0.4}
-            />
-          ))}
-        </g>
-      ))}
-      <path d="M8 34 H64" stroke="var(--color-brand)" strokeWidth="1.25" />
-    </svg>
-  );
-}
-
 function GuestLoginCard() {
   return (
-    <section
+    <SpotlightSurface
+      as="section"
+      tone="gilded"
+      filigree
       aria-labelledby="guest-login-title"
-      className="co-surface flex flex-col justify-between gap-6 bg-canvas px-6 py-8 sm:flex-row sm:items-center sm:px-9 sm:py-10"
+      className="co-surface co-filigree-card group relative overflow-hidden bg-gradient-to-br from-highlight-soft via-canvas to-brand-soft/45 px-6 py-8 sm:px-9 sm:py-10"
     >
-      <div className="flex flex-col items-start gap-3">
-        <GuestBookMark />
-        <h2 id="guest-login-title" className="co-heading font-editorial text-[26px] font-medium text-ink sm:text-[28px]">
-          登录后浏览课程问答
-        </h2>
-        <p className="max-w-[46ch] text-[15px] leading-relaxed text-ink-muted">
-          登录校园账号即可浏览全校课程讨论、检索教材问答与发起提问。
+      <WebGLGildedBackdrop tone="gilded" />
+      <div className="relative z-[1] grid items-center gap-8 lg:grid-cols-12">
+        <div className="flex flex-col items-start gap-3 lg:col-span-8">
+          <GuestEditorialArtwork className="h-20 w-32 transition-transform duration-500 ease-pop group-hover:scale-105" />
+          <h2 id="guest-login-title" className="co-heading text-[26px] text-ink sm:text-[28px]">
+            登录后浏览课程问答
+          </h2>
+          <p className="max-w-[46ch] text-[15px] leading-relaxed text-ink-muted">
+            登录校园账号即可浏览全校课程讨论、检索教材问答与发起提问。
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-3 lg:col-span-4 lg:justify-end">
+          <Link
+            href="/auth/login"
+            className="co-focusable co-btn-sheen group/login inline-flex h-11 items-center gap-2 rounded-md bg-brand px-6 text-[14px] font-medium text-white shadow-[0_2px_8px_-2px] shadow-brand/45 transition-all duration-200 ease-pop hover:bg-brand-strong hover:shadow-[0_6px_16px_-4px] hover:shadow-brand/50 active:scale-[0.98]"
+          >
+            去登录
+            <ArrowRightIcon
+              aria-hidden="true"
+              className="size-4 transition-transform duration-200 ease-pop group-hover/login:translate-x-0.5"
+            />
+          </Link>
+          <Link
+            href="/auth/register"
+            className="co-focusable inline-flex h-11 items-center rounded-md border border-line bg-canvas px-5 text-[14px] font-medium text-ink-muted shadow-card transition-all duration-200 ease-pop motion-safe:hover:-translate-y-0.5 hover:border-brand-line hover:bg-highlight-soft hover:text-brand-strong hover:shadow-hover"
+          >
+            注册账号
+          </Link>
+        </div>
+      </div>
+    </SpotlightSurface>
+  );
+}
+
+function BoardHero({
+  guestAuthError,
+  total,
+  onAsk,
+}: {
+  guestAuthError: boolean;
+  total: number;
+  onAsk: () => void;
+}) {
+  return (
+    <section className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)] lg:items-center lg:gap-16">
+      <div className="min-w-0">
+        <p
+          className="co-stagger-in co-ribbon-shine inline-flex items-center gap-1.5 rounded-full border border-brand-line bg-brand-soft/95 px-3.5 py-1 text-[12px] font-medium text-brand-strong shadow-xs"
+          style={{ "--co-stagger": 0 } as CSSProperties}
+        >
+          <SparklesIcon className="co-star-pulse size-3.5 text-brand" />
+          高校课程问答与知识沉淀
+        </p>
+        <h1
+          className="co-display co-stagger-in mt-4 text-[clamp(40px,5.2vw,60px)] leading-[1.08] text-ink"
+          style={{ "--co-stagger": 1 } as CSSProperties}
+        >
+          问题广场
+        </h1>
+        <p
+          className="co-stagger-in mt-5 max-w-[44ch] text-pretty text-[17px] leading-relaxed text-ink-muted"
+          style={{ "--co-stagger": 2 } as CSSProperties}
+        >
+          把模糊的困惑，变成可讨论、可验证、可沉淀的答案。
+        </p>
+        <div
+          className="co-stagger-in mt-8 flex flex-wrap items-center gap-3"
+          style={{ "--co-stagger": 3 } as CSSProperties}
+        >
+          <Button onClick={onAsk} className="group/ask h-11 shrink-0 px-6">
+            <PlusIcon className="size-4 transition-transform duration-200 ease-pop group-hover/ask:rotate-90" />
+            写下问题
+          </Button>
+          <a
+            href="#board"
+            className="co-focusable group/browse inline-flex h-11 shrink-0 items-center gap-2 rounded-md border border-line bg-canvas px-5 text-[14px] font-medium text-ink-muted shadow-card transition-all duration-200 ease-pop motion-safe:hover:-translate-y-0.5 hover:border-brand-line hover:bg-brand-soft hover:text-brand-strong hover:shadow-hover"
+          >
+            <CompassIcon className="size-4 transition-transform duration-300 ease-pop group-hover/browse:rotate-45 group-hover/browse:scale-110" />
+            浏览讨论
+          </a>
+        </div>
+        <p
+          className="co-stagger-in mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] text-ink-subtle"
+          style={{ "--co-stagger": 4 } as CSSProperties}
+        >
+          {CAPABILITY_TAGS.map((tag, index) => (
+            <span key={tag} className="inline-flex items-center gap-2.5">
+              {index > 0 ? (
+                <span aria-hidden="true" className="size-1.5 rotate-45 bg-brand/60" />
+              ) : null}
+              <span className="transition-colors duration-150 hover:text-ink-muted">{tag}</span>
+            </span>
+          ))}
         </p>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <Link
-          href="/auth/login"
-          className="co-focusable inline-flex h-11 items-center rounded-md bg-brand px-6 text-[14px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong"
-        >
-          去登录
-        </Link>
-        <Link
-          href="/auth/register"
-          className="co-focusable inline-flex h-11 items-center rounded-md border border-line bg-canvas px-5 text-[14px] font-medium text-ink-muted transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-panel hover:text-ink"
-        >
-          注册账号
-        </Link>
-      </div>
+
+      <SpotlightSurface
+        as="aside"
+        tone="night"
+        filigree
+        tilt
+        aria-label="平台索引"
+        className="co-night-surface co-filigree-card co-curved-bevel group relative overflow-hidden rounded-[24px] p-7 text-night-ink"
+      >
+        <div
+          aria-hidden="true"
+          className="co-dots-dark pointer-events-none absolute inset-0 opacity-45"
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-100">
+          <WebGLArmillaryCanvas mode="hero" offsetX={0.44} />
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-night/85 via-night/45 to-transparent"
+        />
+        <HeroEditorialArtwork className="absolute -right-6 -top-5 z-0 h-[228px] w-[340px] opacity-35 transition-transform duration-500 ease-pop group-hover:scale-[1.03]" />
+        <div className="relative z-[1]">
+          <p className="co-ribbon-shine inline-flex items-center gap-2 rounded-full border border-night-line bg-night-soft/85 px-3 py-1 text-[11px] font-medium text-highlight backdrop-blur-xs">
+            <span
+              aria-hidden="true"
+              className="co-pulse-ring inline-block size-2 rounded-full bg-pop-orange text-pop-orange"
+            />
+            {guestAuthError ? "学术索引" : "实时收录"}
+          </p>
+          <p className="co-number-rise mt-4 font-editorial text-[48px] font-medium leading-none tracking-[-0.04em] tabular-nums text-night-ink sm:text-[56px]">
+            {guestAuthError ? "—" : total}
+          </p>
+          <p className="mt-2 border-b border-night-line/80 pb-4 text-[13px] text-night-muted">
+            道课程讨论
+          </p>
+          <ol className="mt-5 flex flex-col gap-2">
+            {PLATFORM_PRINCIPLES.map((item, idx) => (
+              <li
+                key={item.index}
+                className="co-stagger-in group/principle flex items-center gap-3 rounded-[10px] px-2 py-1.5 text-[13px] text-night-muted transition-all duration-200 ease-pop hover:translate-x-1 hover:bg-night-soft/65 hover:text-night-ink"
+                style={{ "--co-stagger": idx + 2 } as CSSProperties}
+              >
+                <span className="inline-flex h-6 min-w-8 items-center justify-center rounded-full border border-highlight/30 bg-highlight/10 px-2 font-mono text-[11px] tabular-nums text-highlight transition-all duration-200 ease-pop group-hover/principle:scale-105 group-hover/principle:border-pop-orange group-hover/principle:bg-pop-orange/25 group-hover/principle:text-night-ink">
+                  {item.index}
+                </span>
+                <span>{item.label}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </SpotlightSurface>
     </section>
   );
 }
@@ -246,50 +328,7 @@ export function QuestionBoard() {
 
   return (
     <div className="flex flex-col gap-10">
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)] lg:items-center lg:gap-16">
-        <div className="min-w-0">
-          <p className="co-kicker text-brand">高校课程问答与知识沉淀</p>
-          <h1 className="co-display mt-3 font-editorial text-[clamp(40px,5.2vw,60px)] font-medium leading-[1.08] text-ink">
-            问题广场
-          </h1>
-          <p className="mt-5 max-w-[36ch] text-[17px] leading-relaxed text-ink-muted">
-            把模糊的困惑，变成可讨论、可验证、可沉淀的答案。
-          </p>
-          <div className="mt-8 flex flex-nowrap items-center gap-3">
-            <Button onClick={handleAsk} className="h-11 shrink-0 px-6">
-              写下问题
-            </Button>
-            <a
-              href="#board"
-              className="co-focusable inline-flex h-11 shrink-0 items-center rounded-md border border-line bg-canvas px-5 text-[14px] font-medium text-ink-muted transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft hover:text-brand-strong"
-            >
-              浏览讨论
-            </a>
-          </div>
-        </div>
-
-        <aside
-          aria-label="平台索引"
-          className="relative overflow-hidden rounded-[16px] border border-night-line bg-night p-7 text-night-ink"
-        >
-          <BookIndexArt />
-          <p className="relative font-mono text-[48px] font-medium leading-none tracking-[-0.04em] tabular-nums text-night-ink sm:text-[56px]">
-            {guestAuthError ? "—" : total}
-          </p>
-          <p className="relative mt-2 text-[13px] text-night-muted">道课程讨论</p>
-          <ol className="relative mt-6 flex flex-col">
-            {PLATFORM_PRINCIPLES.map((item) => (
-              <li
-                key={item.index}
-                className="flex items-baseline gap-3 border-t border-night-line py-3 text-[13px] text-night-muted"
-              >
-                <span className="font-mono text-[12px] tabular-nums text-highlight">{item.index}</span>
-                <span>{item.label}</span>
-              </li>
-            ))}
-          </ol>
-        </aside>
-      </section>
+      <BoardHero guestAuthError={guestAuthError} total={total} onAsk={handleAsk} />
 
       {guestAuthError ? null : (
         <QuestionFilterBar
@@ -306,14 +345,20 @@ export function QuestionBoard() {
             <GuestLoginCard />
           ) : (
             <>
-              <div className="mb-5 flex items-end justify-between gap-3 border-b border-line pb-3">
-                <div>
-                  <p className="co-kicker text-brand">讨论列表</p>
-                  <h2 className="co-heading mt-1 font-editorial text-[26px] font-medium text-ink">正在发生</h2>
+              <div className="mb-5 flex flex-col gap-2.5">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <p className="co-kicker inline-flex items-center gap-1.5 text-brand">
+                      <span aria-hidden="true" className="size-1.5 rotate-45 bg-pop-orange" />
+                      讨论列表
+                    </p>
+                    <h2 className="co-heading mt-1 text-[26px] text-ink">正在发生</h2>
+                  </div>
+                  <span className="co-ribbon-shine hidden rounded-full border border-brand-line/70 bg-panel px-3 py-1 text-[12px] font-medium text-ink-muted sm:inline-flex">
+                    {currentFilters.sort === "hot" ? "按热度" : "按时间"}
+                  </span>
                 </div>
-                <span className="hidden rounded-full border border-line bg-panel px-3 py-1 text-[12px] text-ink-muted sm:inline-flex">
-                  {currentFilters.sort === "hot" ? "按热度" : "按时间"}
-                </span>
+                <OrnateRuleDivider />
               </div>
               {/* 列表三态（§2.3）：骨架 / 错误重试 / 空态，就绪后卡片 + 分页。 */}
               {isLoading ? <LoadingSkeleton variant="list" count={5} /> : null}
@@ -346,8 +391,12 @@ export function QuestionBoard() {
               {!isLoading && error === null && items.length > 0 ? (
                 <>
                   <ul className="flex flex-col gap-4">
-                    {items.map((question) => (
-                      <li key={question.id}>
+                    {items.map((question, index) => (
+                      <li
+                        key={question.id}
+                        className="co-stagger-in"
+                        style={{ "--co-stagger": Math.min(index, 10) } as CSSProperties}
+                      >
                         <QuestionCard question={question} />
                       </li>
                     ))}
@@ -368,9 +417,15 @@ export function QuestionBoard() {
         </div>
         {guestAuthError ? null : (
           <aside className="min-w-0 lg:col-span-4">
-            <div className="mb-5 border-b border-line pb-3">
-              <p className="co-kicker text-brand">侧栏索引</p>
-              <h2 className="co-heading mt-1 font-editorial text-[26px] font-medium text-ink">热度侧写</h2>
+            <div className="mb-5 flex flex-col gap-2.5">
+              <div>
+                <p className="co-kicker inline-flex items-center gap-1.5 text-brand">
+                  <span aria-hidden="true" className="size-1.5 rotate-45 bg-pop-orange" />
+                  侧栏索引
+                </p>
+                <h2 className="co-heading mt-1 text-[26px] text-ink">热度侧写</h2>
+              </div>
+              <OrnateRuleDivider />
             </div>
             <RightRail />
           </aside>

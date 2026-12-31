@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // 生产部署：输出 standalone 自包含产物，便于托管平台直接运行 server.js
   output: "standalone",
+  // 隐藏框架指纹头并显式启用响应压缩
+  poweredByHeader: false,
+  compress: true,
   // 禁止 next dev 自动生成 frontend/AGENTS.md 与 CLAUDE.md（AI 指引统一由根目录 AGENTS.md 提供）
   agentRules: false,
   // 注意：不要再加 /api/backend/** 与 /api/agent/** 的 rewrites。

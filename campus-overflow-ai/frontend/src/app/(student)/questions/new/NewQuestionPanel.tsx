@@ -4,13 +4,16 @@
 // → 跳转问题详情；未登录访问已由 src/proxy.ts 拦截
 // 标签两段式提交（E-09 两个写入点）：发布接口 tag_ids 仅收已有标签 id（int），
 // 新自定义标签名（str）在发布成功后走绑定接口内联创建（后端 QuestionTagBindRequest 二态）
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 
 import { JUST_CREATED_QUESTION_KEY } from "@/api/agent-assist";
 import { bindQuestionTags, createQuestion } from "@/api/questions";
 import { useSessionStore } from "@/shared/stores/session-store";
-import { Button, Card } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { BookOpenIcon, SparklesIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { SimilarQuestionsCard } from "@/features/agent-assist/SimilarQuestionsCard";
 import { QuestionForm } from "@/features/questions/QuestionForm";
 import {
@@ -51,17 +54,35 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
       {tagBindFailed && publishedId !== null ? (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-[14px] border border-warning bg-warning-soft p-4 text-[13px] text-warning-ink"
+          className="co-stagger-in flex flex-col gap-3 rounded-[14px] border border-warning bg-warning-soft p-4 text-[13px] text-warning-ink shadow-card"
         >
           <p>问题已发布，但部分新标签未能保存。请稍后在问题详情中检查标签，无需重新发布。</p>
           <div>
-            <Button onClick={() => router.push(`/questions/${publishedId}`)}>查看问题详情</Button>
+            <Button onClick={() => router.push(`/questions/${publishedId}`)} className="co-btn-sheen">
+              查看问题详情
+            </Button>
           </div>
         </div>
       ) : null}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <Card isPadded={false} className="p-5">
+          <SpotlightSurface
+            as="section"
+            tone="paper"
+            ornateCorners
+            className="co-surface co-ornate-frame co-stagger-in group relative overflow-hidden p-5 sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="co-kicker inline-flex items-center gap-1.5 text-brand">
+                <BookOpenIcon className="size-3.5" />
+                学术撰稿台
+              </span>
+              <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[11px] font-medium text-ink-subtle">
+                支持 Markdown
+              </span>
+            </div>
+            <OrnateRuleDivider className="mb-5 mt-3" />
+
             <QuestionForm<QuestionCreated & { tagBindFailed?: boolean }>
               key={draftKey}
               draftKey={draftKey}
@@ -101,7 +122,7 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
               }}
               onDraftChange={setDraft}
             />
-          </Card>
+          </SpotlightSurface>
         </div>
 
         <aside
@@ -123,23 +144,36 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
                 } satisfies QuestionDraftValues);
               }}
             />
-            <Card className="flex flex-col gap-3">
-              <h2 className="co-heading text-[17px] text-ink">好问题更容易被解答</h2>
-              <ul className="flex flex-col gap-2">
-                {TIPS.map((tip) => (
+            <SpotlightSurface
+              as="section"
+              tone="paper"
+              ornateCorners
+              style={{ "--co-stagger": 1 } as CSSProperties}
+              className="co-surface co-ornate-frame co-stagger-in group flex flex-col gap-3 p-5"
+            >
+              <div className="flex items-center gap-2">
+                <span className="inline-flex size-7 items-center justify-center rounded-[8px] border border-brand-line/60 bg-brand-soft text-brand">
+                  <SparklesIcon className="size-3.5" />
+                </span>
+                <h2 className="co-heading text-[16px] text-ink">好问题更容易被解答</h2>
+              </div>
+              <OrnateRuleDivider />
+              <ul className="flex flex-col gap-2.5">
+                {TIPS.map((tip, index) => (
                   <li
                     key={tip}
-                    className="flex items-start gap-2 text-[13px] leading-relaxed text-ink-muted"
+                    style={{ "--co-stagger": index + 1 } as CSSProperties}
+                    className="co-stagger-in flex items-start gap-2.5 text-[13px] leading-relaxed text-ink-muted"
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-[5px] h-2.5 w-2.5 shrink-0 border border-line bg-highlight"
+                      className="mt-[7px] size-2 shrink-0 rotate-45 border border-brand-line bg-brand-soft"
                     />
                     {tip}
                   </li>
                 ))}
               </ul>
-            </Card>
+            </SpotlightSurface>
           </div>
         </aside>
       </div>

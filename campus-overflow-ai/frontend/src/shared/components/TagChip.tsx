@@ -1,4 +1,4 @@
-// 标签：选中状态使用实色胶囊
+// 装饰前缀不参与标签的无障碍名称
 export function TagChip({
   label,
   selected = false,
@@ -8,9 +8,12 @@ export function TagChip({
   selected?: boolean;
   onClick?: () => void;
 }) {
-  const base = "inline-flex items-center rounded-full border px-2.5 py-1 text-[12px] font-medium";
+  const base =
+    "inline-flex max-w-full items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium [overflow-wrap:anywhere]";
+  const paper = "border-line bg-panel text-ink-muted";
+  const prefix = <span aria-hidden="true" className="font-mono opacity-50">#</span>;
   if (!onClick) {
-    return <span className={`${base} border-line bg-panel text-ink-muted`}>{label}</span>;
+    return <span className={`${base} ${paper}`}>{prefix}{label}</span>;
   }
   return (
     <button
@@ -20,10 +23,10 @@ export function TagChip({
       className={`${base} co-focusable cursor-pointer transition-colors duration-150 ease-standard ${
         selected
           ? "border-brand-line bg-brand-soft text-brand-strong"
-          : "border-line bg-canvas text-ink-muted hover:border-brand-line hover:bg-brand-soft"
+          : `${paper} hover:border-brand-line hover:bg-brand-soft hover:text-brand-strong`
       }`}
     >
-      {label}
+      {prefix}{label}
     </button>
   );
 }

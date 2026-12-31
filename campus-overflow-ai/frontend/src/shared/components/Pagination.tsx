@@ -16,8 +16,9 @@ function buildPageItems(current: number, totalPages: number): (number | "ellipsi
 }
 
 const ITEM_BASE =
-  "co-focusable inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-md border px-2.5 text-[13px] font-medium tabular-nums transition-colors duration-150 ease-standard disabled:cursor-not-allowed";
-const ITEM_DEFAULT = "border-line bg-canvas text-ink disabled:opacity-50 enabled:hover:border-brand-line enabled:hover:bg-brand-soft";
+  "co-focusable inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-md border px-2.5 text-[13px] font-medium tabular-nums transition-all duration-200 ease-pop motion-safe:enabled:hover:-translate-y-0.5 motion-safe:enabled:active:scale-95 disabled:cursor-not-allowed";
+const ITEM_DEFAULT =
+  "border-line bg-canvas text-ink shadow-card disabled:opacity-50 enabled:hover:border-brand-line enabled:hover:bg-brand-soft enabled:hover:text-brand-strong enabled:hover:shadow-hover";
 
 export function Pagination({
   page,
@@ -69,7 +70,7 @@ export function Pagination({
             onClick={() => onChange(item)}
             className={`${ITEM_BASE} ${
               isCurrent
-                ? "border-brand bg-brand text-white disabled:cursor-default"
+                ? "co-btn-sheen border-brand bg-brand text-white shadow-[0_2px_8px_-2px] shadow-brand/50 disabled:cursor-default"
                 : ITEM_DEFAULT
             }`}
           >

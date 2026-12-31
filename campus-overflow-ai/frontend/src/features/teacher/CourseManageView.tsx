@@ -13,6 +13,8 @@ import {
   Toast,
   type ToastTone,
 } from "@/shared/components";
+import { CourseDisciplinePattern, OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { USER_ROLE } from "@/shared/constants/domain";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import { useSessionStore } from "@/shared/stores/session-store";
@@ -108,48 +110,60 @@ export function CourseManageView({ courseId }: { courseId: number }) {
         <span>{detail.name}</span>
       </nav>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
-        <div className="min-w-0">
-          <p className="co-kicker text-brand">课程管理</p>
-          <h1 className="co-display mt-1 text-[clamp(26px,3vw,36px)] [overflow-wrap:anywhere] text-ink">{detail.name}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] font-medium text-ink-subtle">
-            <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
-              {detail.code}
-            </span>
-            <span>授课：{detail.teacher_name}</span>
-            {detail.semester ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{detail.semester}</span>
-              </>
-            ) : null}
-          </p>
+      <SpotlightSurface
+        tone="gilded"
+        filigree
+        className="co-ai-surface co-filigree-card group relative overflow-hidden p-5 sm:p-6"
+      >
+        <CourseDisciplinePattern
+          variant={courseId}
+          className="pointer-events-none absolute -right-4 -top-2 h-28 w-64 text-brand/35 opacity-60"
+        />
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="co-kicker text-brand">课程管理</p>
+            <h1 className="co-display mt-1 text-[clamp(26px,3vw,36px)] [overflow-wrap:anywhere] text-ink">{detail.name}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] font-medium text-ink-subtle">
+              <span className="rounded-full border border-brand-line bg-canvas/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-strong">
+                {detail.code}
+              </span>
+              <span>授课：{detail.teacher_name}</span>
+              {detail.semester ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{detail.semester}</span>
+                </>
+              ) : null}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(detail.is_owner || role === USER_ROLE.admin) && <>
+              <Link href={`/teacher/courses/${courseId}/experiences`} className="co-focusable co-card-kinetic rounded-md border border-line bg-canvas/95 px-3 py-2 text-[13px] font-medium text-ink hover:border-brand-line hover:bg-brand-soft">回答经验审核</Link>
+              <Link href={`/teacher/courses/${courseId}/trusted-tags`} className="co-focusable co-card-kinetic rounded-md border border-line bg-canvas/95 px-3 py-2 text-[13px] font-medium text-ink hover:border-brand-line hover:bg-brand-soft">可信标签</Link>
+              <Link href="/teacher/assistant" className="co-focusable co-card-kinetic rounded-md border border-line bg-canvas/95 px-3 py-2 text-[13px] font-medium text-ink hover:border-brand-line hover:bg-brand-soft">班级助手</Link>
+            </>}
+            <Link
+              href={`/teacher/courses/${courseId}/knowledge`}
+              className="co-focusable co-card-kinetic inline-flex h-9 items-center justify-center rounded-md border border-line bg-canvas/95 px-3 text-[13px] font-medium text-ink hover:border-brand-line hover:bg-brand-soft"
+            >
+              知识树与周报
+            </Link>
+            <Button variant="ghost" onClick={() => setIsEditOpen(true)}>
+              编辑课程
+            </Button>
+            <Link
+              href={`/courses/${courseId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="co-focusable co-card-kinetic inline-flex h-9 items-center justify-center rounded-md border border-line bg-canvas/95 px-3 text-[13px] font-medium text-ink hover:border-brand-line hover:bg-brand-soft"
+            >
+              跨端查看
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {(detail.is_owner || role === USER_ROLE.admin) && <>
-            <Link href={`/teacher/courses/${courseId}/experiences`} className="co-focusable rounded-md border border-line bg-canvas px-3 py-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft">回答经验审核</Link>
-            <Link href={`/teacher/courses/${courseId}/trusted-tags`} className="co-focusable rounded-md border border-line bg-canvas px-3 py-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft">可信标签</Link>
-            <Link href="/teacher/assistant" className="co-focusable rounded-md border border-line bg-canvas px-3 py-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft">班级助手</Link>
-          </>}
-          <Link
-            href={`/teacher/courses/${courseId}/knowledge`}
-            className="co-focusable inline-flex h-9 items-center justify-center rounded-md border border-line bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft"
-          >
-            知识树与周报
-          </Link>
-          <Button variant="ghost" onClick={() => setIsEditOpen(true)}>
-            编辑课程
-          </Button>
-          <Link
-            href={`/courses/${courseId}`}
-            target="_blank"
-            rel="noreferrer"
-            className="co-focusable inline-flex h-9 items-center justify-center rounded-md border border-line bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft"
-          >
-            跨端查看
-          </Link>
-        </div>
-      </div>
+      </SpotlightSurface>
+
+      <OrnateRuleDivider className="-my-2" />
 
       <TabNav tabs={TABS} active={tab} onChange={setTab} />
 

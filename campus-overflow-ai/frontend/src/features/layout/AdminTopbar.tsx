@@ -50,13 +50,11 @@ export function AdminTopbar() {
   const current = activeAdminMenuItem(pathname);
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/95 text-ink backdrop-blur-md">
+    <header className="sticky top-0 z-40 h-16 border-b border-line/90 bg-canvas/90 text-ink shadow-[0_2px_12px_-6px_var(--color-line)] backdrop-blur-xl">
       <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-8 lg:px-10">
         <nav aria-label="当前菜单" className="flex min-w-0 items-center gap-2.5 text-[13px]">
-          <span className="co-kicker hidden sm:block shrink-0 text-ink-subtle">管理端</span>
-          <span aria-hidden="true" className="hidden sm:block font-mono text-ink-subtle">
-            /
-          </span>
+          <span className="co-kicker hidden shrink-0 items-center gap-2 text-ink-muted before:size-1.5 before:rounded-full before:bg-pop-orange sm:flex">管理端</span>
+          <span aria-hidden="true" className="hidden size-1.5 -rotate-45 border-b border-r border-ink-subtle/70 sm:block" />
           <span aria-current="page" className="truncate text-[13px] font-semibold sm:text-sm text-ink">
             {current?.label ?? pageLabelFor(pathname)}
           </span>
@@ -64,7 +62,7 @@ export function AdminTopbar() {
         {status === "authed" && me ? (
           <div className="flex min-w-0 max-w-[64%] items-center gap-1.5 sm:gap-4">
             <UserLine
-              className="py-1"
+              className="py-1 [&>:first-child]:ring-2 [&>:first-child]:ring-highlight max-sm:[&>span:last-child]:sr-only"
               userId={me.id}
               nickname={me.username}
               role={me.role}

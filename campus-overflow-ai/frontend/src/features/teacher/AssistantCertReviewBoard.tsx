@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { listAssistantApplications, reviewCourseAssistant } from "@/api/courses";
 import type { AssistantInboxItem } from "@/shared/types/course";
@@ -17,6 +17,8 @@ import {
   UserLine,
   type ToastTone,
 } from "@/shared/components";
+import { OrnateRuleDivider, ScholarSealMark } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import {
   ASSISTANT_CERT_COMMENT_MAX_LEN,
   CERT_STATUS,
@@ -102,28 +104,55 @@ export function AssistantCertReviewBoard() {
   }
 
   const emptyText = EMPTY_TEXT[tab];
+  const pendingCount = tab === CERT_STATUS.pending ? (state.data?.total ?? 0) : 0;
 
   return (
-    <section className="mt-2 flex flex-col gap-3 co-surface p-4 sm:p-5">
-      <div>
-        <h2 className="co-heading text-[17px] text-ink">助教板块 · 认证审核</h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
-          研究生提交助教认证申请后在此审核；
-          <span className="text-ink">通过后仅授予该课程的助教能力</span>
-          （学生端按课程出现入口），驳回后该用户可重新申请。
-        </p>
+    <SpotlightSurface
+      as="section"
+      tone={tab === CERT_STATUS.pending ? "gilded" : "paper"}
+      filigree
+      className="co-surface co-filigree-card group mt-2 flex flex-col gap-4 p-4 sm:p-5"
+    >
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <ScholarSealMark
+            tone={tab === CERT_STATUS.approved ? "success" : "brand"}
+            label={tab === CERT_STATUS.approved ? "授" : "审"}
+            className="size-12"
+          />
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="co-heading text-[17px] text-ink">助教板块 · 认证审核</h2>
+              {pendingCount > 0 ? (
+                <span className="co-ribbon-shine inline-flex items-center gap-1.5 rounded-full border border-warning/35 bg-warning-soft px-2.5 py-0.5 text-[11px] font-semibold text-warning-ink">
+                  <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-warning text-warning" />
+                  {pendingCount} 份待审
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+              研究生提交助教认证申请后在此审核；
+              <span className="text-ink">通过后仅授予该课程的助教能力</span>
+              （学生端按课程出现入口），驳回后该用户可重新申请。
+            </p>
+          </div>
+        </div>
       </div>
+
+      <OrnateRuleDivider className="relative z-10 -my-1" />
 
       {toast ? <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} /> : null}
 
-      <TabNav
-        tabs={TABS}
-        active={tab}
-        onChange={(key) => {
-          setTab(key as CertStatus);
-          setPage(1);
-        }}
-      />
+      <div className="relative z-10">
+        <TabNav
+          tabs={TABS}
+          active={tab}
+          onChange={(key) => {
+            setTab(key as CertStatus);
+            setPage(1);
+          }}
+        />
+      </div>
 
       {state.isLoading ? <LoadingSkeleton variant="list" count={3} /> : null}
 
@@ -136,28 +165,36 @@ export function AssistantCertReviewBoard() {
           <EmptyState embedded title={emptyText.title} description={emptyText.description} />
         ) : (
           <>
-            <ul className="flex flex-col">
-              {state.data.items.map((item) => (
+            <ul className="relative z-10 flex flex-col gap-2.5">
+              {state.data.items.map((item, index) => (
                 <li
                   key={`${item.course_id}-${item.user_id}`}
-                  className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 border-b border-line py-3 last:border-b-0"
+                  style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                  className="co-stagger-in co-card-kinetic flex min-h-[64px] flex-wrap items-center justify-between gap-3 rounded-lg border border-line/90 bg-canvas/90 px-4 py-3 shadow-card"
                 >
-                  <div className="flex min-w-0 flex-col gap-1">
-                    {/* 申请列表接口不含角色字段；能进入本表的人必为学生（后端限学生申请） */}
-                    <UserLine userId={item.user_id} nickname={item.username} role="student" />
-                    <span className="text-[12px] text-ink-muted">
-                      申请课程：{item.course_name}
-                    </span>
-                    <span className="text-[12px] text-ink-subtle">
-                      {item.applied_at ? `申请于 ${formatRelativeTime(item.applied_at)}` : "申请时间未知"}
-                    </span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {tab === CERT_STATUS.approved ? (
+                      <ScholarSealMark tone="success" label="✓" className="hidden size-9 sm:inline-grid" />
+                    ) : tab === CERT_STATUS.pending ? (
+                      <span aria-hidden="true" className="co-pulse-ring size-2 shrink-0 rounded-full bg-warning text-warning" />
+                    ) : null}
+                    <div className="flex min-w-0 flex-col gap-1">
+                      {/* 申请列表接口不含角色字段；能进入本表的人必为学生（后端限学生申请） */}
+                      <UserLine userId={item.user_id} nickname={item.username} role="student" />
+                      <span className="text-[12px] text-ink-muted">
+                        申请课程：{item.course_name}
+                      </span>
+                      <span className="text-[12px] text-ink-subtle">
+                        {item.applied_at ? `申请于 ${formatRelativeTime(item.applied_at)}` : "申请时间未知"}
+                      </span>
+                    </div>
                   </div>
                   {tab === CERT_STATUS.pending ? (
                     <div className="flex shrink-0 items-center gap-2">
                       <Button variant="ghost" onClick={() => setConfirm({ item, action: "reject" })}>
                         驳回
                       </Button>
-                      <Button onClick={() => setConfirm({ item, action: "approve" })}>通过</Button>
+                      <Button className="co-btn-sheen" onClick={() => setConfirm({ item, action: "approve" })}>通过</Button>
                     </div>
                   ) : null}
                 </li>
@@ -168,7 +205,7 @@ export function AssistantCertReviewBoard() {
               pageSize={state.data.page_size}
               total={state.data.total}
               onChange={setPage}
-              className="mt-1"
+              className="relative z-10 mt-1"
             />
           </>
         )
@@ -218,6 +255,6 @@ export function AssistantCertReviewBoard() {
           正在提交审核结果
         </span>
       ) : null}
-    </section>
+    </SpotlightSurface>
   );
 }

@@ -20,7 +20,7 @@ export function TeacherUserInfo() {
 
   return (
     <UserLine
-      className="py-1 max-sm:[&>span:last-child]:sr-only"
+      className="py-1 transition-colors hover:bg-panel sm:px-2 [&>:first-child]:ring-2 [&>:first-child]:ring-brand-soft [&>:first-child]:shadow-card [&>span:last-child]:border-brand-line/70 [&>span:last-child]:px-2.5 max-sm:[&>span:last-child]:sr-only"
       userId={me.id}
       nickname={me.username}
       role={me.role}

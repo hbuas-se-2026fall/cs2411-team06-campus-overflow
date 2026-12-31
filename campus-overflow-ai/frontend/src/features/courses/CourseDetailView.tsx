@@ -1,13 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { ApiError } from "@/api/client";
 import { fetchCourseDetail, joinCourse, leaveCourse } from "@/api/courses";
 import { KnowledgeTreeAside } from "@/features/courses/KnowledgeTreeAside";
 import { QuestionList } from "@/features/questions/QuestionList";
 import { ConfirmDialog, ErrorState, LoadingSkeleton, TagChip } from "@/shared/components";
+import { CourseDisciplinePattern, OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import {
+  ArrowRightIcon,
+  BookOpenIcon,
+  GraduationCapIcon,
+  MessageSquareIcon,
+  TagIcon,
+  UsersIcon,
+} from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
+import { WebGLGildedBackdrop } from "@/shared/components/WebGLScenes";
 import { USER_ROLE } from "@/shared/constants/domain";
 import { useSessionStore } from "@/shared/stores/session-store";
 import type { CourseAggregates, CourseDetail } from "@/shared/types/course";
@@ -15,13 +26,42 @@ import type { QuestionSort } from "@/shared/types/question";
 
 type LoadStatus = "loading" | "ready" | "error";
 
-/** 四聚合区块用的折叠卡片 */
-function AggBlock({ title, children }: { title: string; children: React.ReactNode }) {
+const DISCIPLINE_TONES = [
+  "bg-brand-soft/75 text-brand",
+  "bg-success-soft/75 text-success",
+  "bg-slate-soft/85 text-slate-accent",
+  "bg-warning-soft/80 text-warning",
+] as const;
+
+/** 四聚合区块用的雕花展卡 */
+function AggBlock({
+  title,
+  stagger = 0,
+  icon,
+  children,
+}: {
+  title: string;
+  stagger?: number;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="rounded-[14px] border border-line bg-canvas p-4">
-      <h2 className="co-heading text-[15px] text-ink">{title}</h2>
+    <SpotlightSurface
+      as="section"
+      tone="paper"
+      ornateCorners
+      style={{ "--co-stagger": stagger } as CSSProperties}
+      className="co-surface co-ornate-frame co-stagger-in group relative overflow-hidden p-4 sm:p-5"
+    >
+      <div className="flex items-center gap-2">
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-[8px] border border-brand-line/60 bg-brand-soft/70 text-brand">
+          {icon}
+        </span>
+        <h2 className="co-heading text-[15px] text-ink">{title}</h2>
+      </div>
+      <OrnateRuleDivider className="mt-2.5" />
       <div className="mt-3">{children}</div>
-    </section>
+    </SpotlightSurface>
   );
 }
 
@@ -31,14 +71,24 @@ function QuestionLinks({ items }: { items: CourseAggregates["hot_questions"] }) 
   }
 
   return (
-    <ol className="flex flex-col gap-2">
-      {items.slice(0, 5).map((item) => (
-        <li key={item.id}>
+    <ol className="flex flex-col gap-1.5">
+      {items.slice(0, 5).map((item, index) => (
+        <li
+          key={item.id}
+          style={{ "--co-stagger": index } as CSSProperties}
+          className="co-stagger-in"
+        >
           <Link
             href={`/questions/${item.id}`}
-            className="co-focusable line-clamp-2 text-[13px] text-ink hover:text-brand"
+            className="co-focusable group/link flex items-start gap-2 rounded-[10px] border border-transparent px-2.5 py-2 text-[13px] text-ink transition-[transform,background-color,border-color,color] duration-200 ease-pop hover:-translate-y-0.5 hover:border-brand-line/60 hover:bg-highlight-soft/85 hover:text-brand"
           >
-            {item.title}
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[5px] border border-line bg-panel font-mono text-[10px] font-bold text-ink-muted transition-colors group-hover/link:border-brand-line group-hover/link:bg-brand-soft group-hover/link:text-brand-strong"
+            >
+              {index + 1}
+            </span>
+            <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{item.title}</span>
           </Link>
         </li>
       ))}
@@ -46,7 +96,7 @@ function QuestionLinks({ items }: { items: CourseAggregates["hot_questions"] }) 
   );
 }
 
-/** 课程详情（P-S03）：四聚合区块 + 课程问答区 + 加入/退出课程 */
+/** 课程详情（P-S03）：学科典籍展幅 + 四聚合区块 + 课程问答区 + 加入/退出课程 */
 export function CourseDetailView({
   courseId,
   initialKeyword = "",
@@ -142,83 +192,151 @@ export function CourseDetailView({
   // 加入/退出接口只允许学生角色（courses/router.py require_roles("student")），其他角色不渲染入口
   const canJoin = role === USER_ROLE.student;
   const canPost = detail.can_post === true;
+  const disciplineTone = DISCIPLINE_TONES[Math.abs(detail.id) % 4];
 
   return (
     <div className="flex flex-col gap-6">
-      <nav className="text-[12px] text-ink-subtle" aria-label="面包屑">
-        <Link href="/courses" className="co-focusable hover:text-brand">
+      <nav className="flex items-center gap-1.5 text-[12px] text-ink-subtle" aria-label="面包屑">
+        <Link href="/courses" className="co-focusable transition-colors hover:text-brand">
           课程列表
         </Link>
-        <span className="mx-1.5" aria-hidden="true">
-          /
-        </span>
-        <span>{detail.name}</span>
+        <span aria-hidden="true">/</span>
+        <span className="font-medium text-ink-muted">{detail.name}</span>
       </nav>
 
-      <section className="rounded-[14px] border border-line bg-canvas p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="co-heading text-[28px] text-ink">{detail.name}</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
-              <span className="text-ink-muted">{detail.code}</span>
-              <span aria-hidden="true">·</span>
-              <span>授课：{detail.teacher_name}</span>
-              {detail.semester ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{detail.semester}</span>
-                </>
-              ) : null}
-            </p>
-            {detail.description ? (
-              <p className="mt-3 max-w-[720px] text-[14px] leading-[1.75] text-ink-muted">
-                {detail.description}
-              </p>
+      {/* 学科典籍展幅：鎏金卷草四角 + 学科几何纹章 + 编辑级指标跃动 */}
+      <SpotlightSurface
+        as="section"
+        tone="paper"
+        filigree
+        className="co-surface co-filigree-card co-curved-bevel co-stagger-in group relative overflow-hidden rounded-[18px]"
+      >
+        <WebGLGildedBackdrop tone="gilded" />
+        <div className={`relative z-[1] h-16 overflow-hidden px-6 pb-3 ${disciplineTone}`}>
+          <CourseDisciplinePattern
+            variant={detail.id}
+            className="absolute inset-y-0 right-0 h-full w-[280px]"
+          />
+          <div className="relative flex h-full flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-current/25 bg-canvas/85 px-2.5 py-0.5 font-mono text-[12px] font-bold tabular-nums">
+              <BookOpenIcon className="size-3.5" />
+              {detail.code}
+            </span>
+            {detail.semester ? (
+              <span className="rounded-full border border-current/20 bg-canvas/75 px-2.5 py-0.5 text-[11px] font-semibold">
+                {detail.semester}
+              </span>
+            ) : null}
+            {detail.joined ? (
+              <span className="co-ribbon-shine rounded-full border border-success/35 bg-success-soft px-2.5 py-0.5 text-[11px] font-bold text-success-ink">
+                已加入课程
+              </span>
             ) : null}
           </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {canPost ? (
-              <Link
-                href={`/questions/new?course_id=${courseId}`}
-                className="co-focusable rounded-[8px] border border-line bg-brand px-4 py-2 text-[13px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none"
-              >
-                我要提问
-              </Link>
-            ) : null}
-            {canJoin && detail.joined ? (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => setConfirmLeave(true)}
-                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-canvas px-4 py-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel disabled:cursor-not-allowed disabled:text-ink-subtle"
-              >
-                退出课程
-              </button>
-            ) : null}
-            {canJoin && !detail.joined ? (
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => void handleJoin()}
-                className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-4 py-2 text-[13px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
-              >
-                加入课程
-              </button>
-            ) : null}
-          </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 640 20"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 -bottom-px h-4 w-full"
+          >
+            <path
+              d="M0 14 Q180 0 360 11 T640 8 L640 20 L0 20 Z"
+              fill="color-mix(in srgb, white 78%, var(--color-canvas))"
+            />
+          </svg>
         </div>
 
-        {actionError ? <p className="mt-3 text-[13px] text-danger-ink">{actionError}</p> : null}
-        {!canPost ? (
-          <p className="mt-3 text-[12px] text-ink-subtle">
-            加入课程后可以在这门课程下提问。
-          </p>
-        ) : null}
-      </section>
+        <div className="relative z-[1] p-6 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="co-kicker inline-flex items-center gap-1.5 text-brand">
+                <span aria-hidden="true" className="inline-block size-1.5 rotate-45 bg-pop-orange" />
+                学科典籍专区
+              </p>
+              <h1 className="co-display mt-1 text-[clamp(26px,3vw,34px)] text-ink">{detail.name}</h1>
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-ink-subtle">
+                <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                  <GraduationCapIcon className="size-4 text-brand" />
+                  授课：{detail.teacher_name}
+                </span>
+              </p>
+              {detail.description ? (
+                <p className="mt-3 max-w-[720px] text-[14px] leading-[1.75] text-ink-muted">
+                  {detail.description}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              {canPost ? (
+                <Link
+                  href={`/questions/new?course_id=${courseId}`}
+                  className="co-focusable co-btn-sheen inline-flex items-center gap-1.5 rounded-[10px] border border-brand-strong/20 bg-brand px-4 py-2.5 text-[13px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-200 ease-pop hover:-translate-y-0.5 hover:bg-brand-strong hover:shadow-hover active:translate-y-0.5 active:shadow-none"
+                >
+                  我要提问
+                  <ArrowRightIcon className="size-3.5" />
+                </Link>
+              ) : null}
+              {canJoin && detail.joined ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setConfirmLeave(true)}
+                  className="co-focusable cursor-pointer rounded-[10px] border border-line bg-canvas px-4 py-2.5 text-[13px] font-medium text-ink transition-[transform,background-color,border-color] duration-150 ease-standard hover:-translate-y-0.5 hover:border-brand-line hover:bg-panel disabled:cursor-not-allowed disabled:text-ink-subtle"
+                >
+                  退出课程
+                </button>
+              ) : null}
+              {canJoin && !detail.joined ? (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void handleJoin()}
+                  className="co-focusable co-btn-sheen cursor-pointer rounded-[10px] border border-brand-strong/20 bg-brand px-4 py-2.5 text-[13px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-200 ease-pop hover:-translate-y-0.5 hover:bg-brand-strong hover:shadow-hover active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+                >
+                  加入课程
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <OrnateRuleDivider className="mt-5" />
+
+          <dl className="mt-4 grid grid-cols-3 gap-2.5 sm:max-w-[440px]">
+            <div className="rounded-[10px] border border-line/80 bg-highlight-soft/75 px-3 py-2 text-center">
+              <dd className="co-number-rise font-display text-[22px] font-black leading-none tabular-nums text-ink">
+                {aggregates.hot_questions.length}
+              </dd>
+              <dt className="mt-1 text-[11px] font-medium text-ink-subtle">热门议题</dt>
+            </div>
+            <div className="rounded-[10px] border border-line/80 bg-brand-soft/65 px-3 py-2 text-center">
+              <dd className="co-number-rise font-display text-[22px] font-black leading-none tabular-nums text-brand-strong">
+                {aggregates.tags.length}
+              </dd>
+              <dt className="mt-1 text-[11px] font-medium text-ink-subtle">知识标签</dt>
+            </div>
+            <div className="rounded-[10px] border border-line/80 bg-panel/75 px-3 py-2 text-center">
+              <dd className="co-number-rise font-display text-[22px] font-black leading-none tabular-nums text-ink">
+                {aggregates.active_users.length}
+              </dd>
+              <dt className="mt-1 text-[11px] font-medium text-ink-subtle">活跃学者</dt>
+            </div>
+          </dl>
+
+          {actionError ? <p className="mt-3 text-[13px] text-danger-ink">{actionError}</p> : null}
+          {!canPost ? (
+            <p className="mt-3 text-[12px] text-ink-subtle">
+              加入课程后可以在这门课程下提问。
+            </p>
+          ) : null}
+        </div>
+      </SpotlightSurface>
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="min-w-0 flex-1">
+        <div
+          style={{ "--co-stagger": 1 } as CSSProperties}
+          className="co-stagger-in min-w-0 flex-1"
+        >
           <QuestionList
             courseId={courseId}
             initialKeyword={initialKeyword}
@@ -232,23 +350,28 @@ export function CourseDetailView({
         </div>
 
         <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[320px]">
-          <AggBlock title="热门问题">
+          <AggBlock title="热门问题" stagger={1} icon={<MessageSquareIcon className="size-3.5" />}>
             <QuestionLinks items={aggregates.hot_questions} />
           </AggBlock>
 
           {frequentDistinct ? (
-            <AggBlock title="高频问题">
+            <AggBlock title="高频问题" stagger={2} icon={<BookOpenIcon className="size-3.5" />}>
               <QuestionLinks items={aggregates.frequent_questions} />
             </AggBlock>
           ) : null}
 
-          <AggBlock title="课程标签">
+          <AggBlock title="课程标签" stagger={3} icon={<TagIcon className="size-3.5" />}>
             {aggregates.tags.length === 0 ? (
               <p className="text-[12px] text-ink-subtle">暂无</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
-                {aggregates.tags.slice(0, 8).map((tag) => (
-                  <Link key={tag.id} href={`/tags/${tag.id}`} className="co-focusable">
+                {aggregates.tags.slice(0, 8).map((tag, index) => (
+                  <Link
+                    key={tag.id}
+                    href={`/tags/${tag.id}`}
+                    style={{ "--co-stagger": index } as CSSProperties}
+                    className="co-focusable co-stagger-in inline-block rounded-full transition-transform duration-200 ease-pop hover:-translate-y-0.5"
+                  >
                     <TagChip label={tag.name} />
                   </Link>
                 ))}
@@ -256,20 +379,24 @@ export function CourseDetailView({
             )}
           </AggBlock>
 
-          <AggBlock title="活跃用户">
+          <AggBlock title="活跃用户" stagger={4} icon={<UsersIcon className="size-3.5" />}>
             {aggregates.active_users.length === 0 ? (
               <p className="text-[12px] text-ink-subtle">暂无</p>
             ) : (
-              <ol className="flex flex-col gap-2">
-                {aggregates.active_users.slice(0, 5).map((member) => (
-                  <li key={member.user_id} className="flex items-center justify-between gap-2">
+              <ol className="flex flex-col gap-1.5">
+                {aggregates.active_users.slice(0, 5).map((member, index) => (
+                  <li
+                    key={member.user_id}
+                    style={{ "--co-stagger": index } as CSSProperties}
+                    className="co-stagger-in flex items-center justify-between gap-2 rounded-[8px] border border-transparent px-2 py-1.5 transition-[background-color,border-color,transform] duration-200 ease-pop hover:-translate-y-0.5 hover:border-brand-line/50 hover:bg-highlight-soft/80"
+                  >
                     <Link
                       href={`/users/${member.user_id}`}
-                      className="co-focusable min-w-0 flex-1 truncate text-[13px] text-ink hover:text-brand"
+                      className="co-focusable min-w-0 flex-1 truncate text-[13px] font-medium text-ink transition-colors hover:text-brand"
                     >
                       {member.username}
                     </Link>
-                    <span className="shrink-0 text-[12px] text-ink-subtle">
+                    <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 font-mono text-[11px] tabular-nums text-ink-muted">
                       {member.activity_count} 次参与
                     </span>
                   </li>

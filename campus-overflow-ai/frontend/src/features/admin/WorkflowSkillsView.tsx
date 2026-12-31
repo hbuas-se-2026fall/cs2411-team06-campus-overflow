@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import {
   archiveSkill,
@@ -22,12 +22,13 @@ import {
   ErrorState,
   Input,
   LoadingSkeleton,
-  PageHeader,
   Pagination,
   StatusBadge,
   Select,
   Textarea,
 } from "@/shared/components";
+import { AiStarburstMark, ObservatoryOrbArt } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { AGENT_TASK_TYPE_LABELS } from "./agentLabels";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 
@@ -256,16 +257,29 @@ export function WorkflowSkillsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        kicker="治理路径"
-        headingLevel="h2"
-        title="工作流技能"
-        description="管理可复用治理路径。草稿不会注入，发布并经开关启用后才会参与匹配。"
-        actions={<Button onClick={openCreate}>新建技能</Button>}
-      />
+      <SpotlightSurface
+        tone="gilded"
+        filigree
+        className="co-ai-surface co-filigree-card group flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5"
+      >
+        <div className="relative z-10 min-w-0 flex-1">
+          <p className="co-kicker inline-flex items-center gap-1.5 text-brand">
+            <AiStarburstMark className="size-3.5 text-brand" />
+            <span>治理路径</span>
+          </p>
+          <h2 className="co-display mt-1 text-[clamp(24px,2.8vw,32px)] text-ink">工作流技能</h2>
+          <p className="mt-1 text-[13px] text-ink-muted">
+            管理可复用治理路径。草稿不会注入，发布并经开关启用后才会参与匹配。
+          </p>
+        </div>
+        <div className="relative z-10 flex items-center gap-3">
+          <ObservatoryOrbArt active={items.some((item) => item.status === "active")} className="hidden size-14 sm:block" />
+          <Button className="co-btn-sheen" onClick={openCreate}>新建技能</Button>
+        </div>
+      </SpotlightSurface>
 
-      <div className="flex flex-wrap items-end gap-3 co-surface p-4">
-        <div className="w-full sm:w-[170px]">
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-wrap items-end gap-3 p-4">
+        <div className="relative z-10 w-full sm:w-[170px]">
           <Select
             label="状态"
             value={status}
@@ -279,7 +293,7 @@ export function WorkflowSkillsView() {
             ]}
           />
         </div>
-        <div className="w-full sm:w-[210px]">
+        <div className="relative z-10 w-full sm:w-[210px]">
           <Select
             label="任务类型"
             value={taskType}
@@ -293,7 +307,7 @@ export function WorkflowSkillsView() {
             ]}
           />
         </div>
-        <div className="w-full sm:w-[170px]">
+        <div className="relative z-10 w-full sm:w-[170px]">
           <Input
             label="课程编号筛选"
             type="number"
@@ -305,7 +319,7 @@ export function WorkflowSkillsView() {
             }}
           />
         </div>
-      </div>
+      </SpotlightSurface>
 
       {error && !editorOpen ? (
         <p role="alert" className="rounded-md border border-danger-line bg-danger-soft px-4 py-2 text-[13px] text-danger-ink">
@@ -326,10 +340,10 @@ export function WorkflowSkillsView() {
           />
         ) : (
           <>
-            <div className="co-surface min-w-0 overflow-x-auto">
-              <table className="w-full tabular-nums min-w-[720px] border-collapse text-left">
+            <SpotlightSurface ornateCorners className="co-surface co-ornate-frame min-w-0 overflow-x-auto">
+              <table className="relative z-10 w-full tabular-nums min-w-[720px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                  <tr className="border-b border-line bg-panel/85 text-[12px] font-semibold text-ink-muted">
                     <th scope="col" className="py-3 pl-5 pr-4 font-semibold">名称</th>
                     <th scope="col" className="py-3 pr-4 font-semibold">任务类型</th>
                     <th scope="col" className="py-3 pr-4 font-semibold">课程</th>
@@ -339,23 +353,32 @@ export function WorkflowSkillsView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => (
-                    <tr key={item.id} className="border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft">
-                      <td className="py-3 pl-5 pr-4 font-medium">{item.name}</td>
+                  {items.map((item, index) => (
+                    <tr
+                      key={item.id}
+                      style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                      className="co-stagger-in border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft/65"
+                    >
+                      <td className="py-3 pl-5 pr-4 font-medium text-ink">{item.name}</td>
                       <td className="py-3 pr-4">{AGENT_TASK_TYPE_LABELS[item.task_type] ?? item.task_type}</td>
                       <td className="py-3 pr-4">{item.course_id === null ? "全局" : `#${item.course_id}`}</td>
                       <td className="whitespace-nowrap py-3 pr-4">
-                        <StatusBadge
-                          tone={item.status === "active" ? "done" : item.status === "draft" ? "open" : "closed"}
-                          label={STATUS_LABELS[item.status] ?? item.status}
-                        />
+                        <span className="inline-flex items-center gap-1.5">
+                          {item.status === "active" ? (
+                            <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-success text-success" />
+                          ) : null}
+                          <StatusBadge
+                            tone={item.status === "active" ? "done" : item.status === "draft" ? "open" : "closed"}
+                            label={STATUS_LABELS[item.status] ?? item.status}
+                          />
+                        </span>
                       </td>
-                      <td className="py-3 pr-4">{item.current_version ? `v${item.current_version}` : "—"}</td>
+                      <td className="py-3 pr-4 font-mono">{item.current_version ? `v${item.current_version}` : "—"}</td>
                       <td className="py-3 pr-4">
                         <div className="flex flex-wrap gap-3">
                           <button
                             type="button"
-                            className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
+                            className="co-focusable inline-flex min-h-9 cursor-pointer items-center text-brand hover:underline"
                             onClick={() => { void openEdit(item); }}
                           >
                             编辑
@@ -363,7 +386,7 @@ export function WorkflowSkillsView() {
                           {item.status === "draft" ? (
                             <button
                               type="button"
-                              className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
+                              className="co-focusable inline-flex min-h-9 cursor-pointer items-center text-brand hover:underline"
                               disabled={busy}
                               onClick={() => { void runAction(() => publishSkill(item.id)); }}
                             >
@@ -373,7 +396,7 @@ export function WorkflowSkillsView() {
                           {item.status !== "archived" && item.current_version !== null ? (
                             <button
                               type="button"
-                              className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
+                              className="co-focusable inline-flex min-h-9 cursor-pointer items-center text-brand hover:underline"
                               disabled={busy}
                               onClick={() => {
                                 void runAction(() => setSkillStatus(
@@ -388,7 +411,7 @@ export function WorkflowSkillsView() {
                           {item.status !== "archived" ? (
                             <button
                               type="button"
-                              className="co-focusable inline-flex min-h-9 items-center text-danger-ink hover:underline"
+                              className="co-focusable inline-flex min-h-9 cursor-pointer items-center text-danger-ink hover:underline"
                               disabled={busy}
                               onClick={() => setArchiveTarget(item)}
                             >
@@ -401,7 +424,7 @@ export function WorkflowSkillsView() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </SpotlightSurface>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[12px] text-ink-subtle">共 {total} 条</p>
               {total > PAGE_SIZE ? (
@@ -500,9 +523,21 @@ export function WorkflowSkillsView() {
                     </Button>
                   ) : null}
                 </div>
-                <ul className="mt-2 flex flex-col gap-2">
-                  {editing.versions.map((version) => (
-                    <li key={version.version} className="rounded-md border border-line bg-panel px-3 py-2 text-[12px]">
+                <ul className="relative mt-2.5 flex flex-col gap-2 pl-5">
+                  <span
+                    aria-hidden="true"
+                    className="co-timeline-track pointer-events-none absolute bottom-3 left-[6px] top-3 w-0.5 rounded-full bg-line"
+                  />
+                  {editing.versions.map((version, index) => (
+                    <li
+                      key={version.version}
+                      style={{ "--co-stagger": index } as CSSProperties}
+                      className="co-stagger-in co-card-kinetic relative rounded-lg border border-line bg-panel px-3 py-2 text-[12px]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-[18px] top-3 size-2 rounded-full bg-brand ring-4 ring-brand-soft"
+                      />
                       <span className="font-medium">
                         v{version.version} · {VERSION_STATUS_LABELS[version.status] ?? version.status}
                       </span>
@@ -514,11 +549,11 @@ export function WorkflowSkillsView() {
                             : "未发布"}
                       </span>
                       {version.status !== "draft" && version.version === editing.current_version ? (
-                        <span className="ml-3 text-success-ink">当前版本</span>
+                        <span className="ml-3 rounded-full bg-success-soft px-2 py-0.5 font-medium text-success-ink">当前版本</span>
                       ) : version.status !== "draft" ? (
                         <button
                           type="button"
-                          className="co-focusable ml-3 text-brand hover:underline"
+                          className="co-focusable ml-3 cursor-pointer text-brand hover:underline"
                           disabled={busy}
                           onClick={() => { void publishFromEditor(version.version); }}
                         >

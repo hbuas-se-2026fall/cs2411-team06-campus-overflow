@@ -1,4 +1,4 @@
-// 状态徽标：色块 + 细线 + 文字（状态不能只靠颜色区分）
+// 状态徽标：圆点 + 底色 + 文字（状态不能只靠颜色区分）
 export type StatusTone =
   | "open"
   | "done"
@@ -22,8 +22,14 @@ export function StatusBadge({ tone, label }: { tone: StatusTone; label?: string 
   const item = TONE_MAP[tone];
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border border-current/15 px-2.5 py-0.5 text-xs font-medium ${item.className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border border-current/10 px-2.5 py-1 text-xs font-medium ${item.className}`}
     >
+      <span
+        aria-hidden="true"
+        className={`size-1.5 shrink-0 rounded-full ${
+          tone === "open" ? "bg-warning" : tone === "done" ? "bg-success" : "bg-current"
+        }`}
+      />
       {label ?? item.label}
     </span>
   );

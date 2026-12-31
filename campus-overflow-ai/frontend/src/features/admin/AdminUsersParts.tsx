@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   UserLine,
   type SelectOption,
 } from "@/shared/components";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import type { UserRole } from "@/shared/types/auth";
 import type { PublicUser } from "@/shared/types/user";
 
@@ -64,10 +65,10 @@ export function AdminUsersTable({
   onUnban: (user: AdminUserRow) => void;
 }) {
   return (
-    <div className="co-surface min-w-0 overflow-x-auto">
-      <table className="w-full tabular-nums min-w-[720px] border-collapse text-left">
+    <SpotlightSurface ornateCorners className="co-surface co-ornate-frame min-w-0 overflow-x-auto">
+      <table className="relative z-10 w-full tabular-nums min-w-[720px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+          <tr className="border-b border-line bg-panel/85 text-[12px] font-semibold text-ink-muted">
             <th scope="col" className="py-3 pl-5 pr-4 font-semibold">用户</th>
             <th scope="col" className="py-3 pr-4 font-semibold">角色</th>
             <th scope="col" className="py-3 pr-4 font-semibold">状态</th>
@@ -78,8 +79,12 @@ export function AdminUsersTable({
         </thead>
         <tbody>
           {/* 表行高度按控件设计 §0.2 取 64px 下限 */}
-          {users.map((user) => (
-            <tr key={user.id} className="h-16 border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-brand-soft">
+          {users.map((user, index) => (
+            <tr
+              key={user.id}
+              style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+              className="co-stagger-in h-16 border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-brand-soft/65"
+            >
               <td className="py-3 pl-5 pr-4">
                 <UserLine
                   userId={user.id}
@@ -91,7 +96,7 @@ export function AdminUsersTable({
               </td>
               <td className="py-3 pr-4">
                 <span
-                  className={`inline-flex items-center rounded-full border border-line px-1.5 py-0.5 text-[11px] font-semibold ${ROLE_BADGE_CLASS[user.role]}`}
+                  className={`inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold ${ROLE_BADGE_CLASS[user.role]}`}
                 >
                   {ROLE_LABELS[user.role]}
                 </span>
@@ -105,8 +110,8 @@ export function AdminUsersTable({
                   <p className="mt-1 text-[12px] text-danger-ink">{user.ban_reason}</p>
                 ) : null}
               </td>
-              <td className="py-3 pr-4 text-[13px] text-ink-muted">{user.reputation_score}</td>
-              <td className="py-3 pr-4 text-[13px] text-ink-muted">
+              <td className="py-3 pr-4 font-mono text-[13px] text-ink-muted">{user.reputation_score}</td>
+              <td className="py-3 pr-4 font-mono text-[13px] text-ink-muted">
                 {formatRegisteredDate(user.created_at)}
               </td>
               <td className="py-3 pr-4">
@@ -125,7 +130,7 @@ export function AdminUsersTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </SpotlightSurface>
   );
 }
 

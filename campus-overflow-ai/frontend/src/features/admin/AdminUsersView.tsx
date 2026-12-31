@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import { banUser, listUsers, unbanUser } from "@/api/users";
 import {
-  Button,
   ConfirmDialog,
   EmptyState,
   ErrorState,
@@ -17,6 +16,7 @@ import {
   type SelectOption,
   type ToastTone,
 } from "@/shared/components";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import type { UserRole, UserStatus } from "@/shared/types/auth";
 
@@ -129,16 +129,18 @@ export function AdminUsersView() {
         description="检索用户、查看角色与状态，封禁与解禁都会写入治理审计。"
       />
 
-      <div className="flex flex-wrap items-end gap-3">
-        <Input
-          label="搜索用户"
-          value={keyword}
-          placeholder="按用户名搜索"
-          maxLength={100}
-          className="w-full sm:w-[240px]"
-          onChange={(event) => { setKeyword(event.target.value); setPage(1); }}
-        />
-        <div className="w-full sm:w-[140px]">
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-wrap items-end gap-3 p-4">
+        <div className="relative z-10 w-full sm:w-[240px]">
+          <Input
+            label="搜索用户"
+            value={keyword}
+            placeholder="按用户名搜索"
+            maxLength={100}
+            className="w-full"
+            onChange={(event) => { setKeyword(event.target.value); setPage(1); }}
+          />
+        </div>
+        <div className="relative z-10 w-full sm:w-[150px]">
           <Select
             label="角色"
             value={roleFilter}
@@ -146,7 +148,7 @@ export function AdminUsersView() {
             onChange={(event) => { setRoleFilter(event.target.value as RoleFilter); setPage(1); }}
           />
         </div>
-        <div className="w-full sm:w-[140px]">
+        <div className="relative z-10 w-full sm:w-[150px]">
           <Select
             label="状态"
             value={statusFilter}
@@ -154,7 +156,7 @@ export function AdminUsersView() {
             onChange={(event) => { setStatusFilter(event.target.value as StatusFilter); setPage(1); }}
           />
         </div>
-      </div>
+      </SpotlightSurface>
 
       {listState.isLoading ? <LoadingSkeleton variant="list" count={5} /> : null}
 

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { applyCourseAssistant, fetchAllCourses } from "@/api/courses";
 import { Button, Select, Toast, type ToastTone } from "@/shared/components";
+import { OrnateRuleDivider, ScholarSealMark } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { CERT_STATUS, USER_ROLE, type CertStatus } from "@/shared/constants/domain";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import { useSessionStore } from "@/shared/stores/session-store";
@@ -14,10 +16,10 @@ import { useSessionStore } from "@/shared/stores/session-store";
  * 被驳回的课程可重新提交。
  */
 const STATUS_VIEW: Record<CertStatus, { label: string; className: string }> = {
-  none: { label: "未申请", className: "bg-panel text-ink-muted" },
-  pending: { label: "审核中", className: "bg-warning-soft text-warning-ink" },
-  approved: { label: "已通过", className: "bg-success-soft text-success-ink" },
-  rejected: { label: "已驳回", className: "bg-danger-soft text-danger-ink" },
+  none: { label: "未申请", className: "border-line bg-panel text-ink-muted" },
+  pending: { label: "审核中", className: "border-warning/35 bg-warning-soft text-warning-ink" },
+  approved: { label: "已通过", className: "border-success/35 bg-success-soft text-success-ink" },
+  rejected: { label: "已驳回", className: "border-danger-line bg-danger-soft text-danger-ink" },
 };
 
 export function AssistantCertCard() {
@@ -46,6 +48,7 @@ export function AssistantCertCard() {
       )
       .map((item) => item.course_id),
   );
+  const hasApproved = applications.some((item) => item.status === CERT_STATUS.approved);
   const courseOptions = (courses.data ?? [])
     .filter((course) => !lockedCourseIds.has(course.id))
     .map((course) => ({ value: String(course.id), label: `${course.name}（${course.code}）` }));
@@ -74,30 +77,51 @@ export function AssistantCertCard() {
   }
 
   return (
-    <section className="rounded-[14px] border border-line bg-canvas p-5">
-      <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
-        <h2 className="co-heading text-[17px] text-ink">助教认证</h2>
-        <span className="rounded-[4px] border border-line bg-highlight px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink">
+    <SpotlightSurface
+      as="section"
+      tone="paper"
+      ornateCorners
+      className="co-surface co-ornate-frame group relative overflow-hidden p-5 sm:p-6"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <ScholarSealMark
+            tone={hasApproved ? "success" : "brand"}
+            label="助"
+            className="size-10"
+          />
+          <div>
+            <p className="co-kicker text-brand">学术授衔</p>
+            <h2 className="co-heading text-[18px] text-ink">助教认证</h2>
+          </div>
+        </div>
+        <span className="co-ribbon-shine rounded-full border border-brand-line/70 bg-highlight px-2.5 py-0.5 font-mono text-[10px] font-bold text-ink">
           按课程授予
         </span>
       </div>
-      <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
+
+      <OrnateRuleDivider className="my-3.5" />
+
+      <p className="text-[13px] leading-relaxed text-ink-muted">
         选择课程提交认证申请；通过后仅在该课程获得助教能力（认证优质回答、标记推荐回答）。
         同一课程审核期间或通过后不可重复申请，被驳回后可重新申请。
       </p>
 
       {applications.length > 0 ? (
-        <ul className="mt-3 flex flex-col divide-y divide-line rounded-[8px] border border-line bg-canvas">
-          {applications.map((item) => {
+        <ul className="mt-3.5 flex flex-col gap-1.5">
+          {applications.map((item, index) => {
             const view = STATUS_VIEW[item.status];
             return (
               <li
                 key={item.course_id}
-                className="flex items-center justify-between gap-3 px-3 py-2"
+                style={{ "--co-stagger": index } as CSSProperties}
+                className="co-stagger-in flex items-center justify-between gap-3 rounded-[10px] border border-line/85 bg-panel/60 px-3 py-2 transition-colors duration-200 hover:border-brand-line/65 hover:bg-highlight-soft/80"
               >
-                <span className="min-w-0 truncate text-[13px] text-ink">{item.course_name}</span>
+                <span className="min-w-0 truncate text-[13px] font-medium text-ink">
+                  {item.course_name}
+                </span>
                 <span
-                  className={`inline-flex shrink-0 items-center rounded-[4px] border border-line px-2 py-0.5 text-[11px] font-bold ${view.className}`}
+                  className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${view.className}`}
                 >
                   {view.label}
                 </span>
@@ -130,6 +154,7 @@ export function AssistantCertCard() {
           onClick={() => void handleApply()}
           isLoading={isSubmitting}
           disabled={!selectedCourseId || isSubmitting}
+          className="co-btn-sheen shrink-0"
         >
           申请该课程
         </Button>
@@ -137,6 +162,6 @@ export function AssistantCertCard() {
       {courses.error !== null ? (
         <p className="mt-2 text-[12px] text-danger-ink">课程列表加载失败：{courses.error}</p>
       ) : null}
-    </section>
+    </SpotlightSurface>
   );
 }

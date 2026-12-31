@@ -54,11 +54,11 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   }
 
   return (
-    <div className="co-paper-card w-full px-5 py-7 sm:p-9">
-      <h1 className="co-display text-[clamp(26px,8vw,34px)] text-ink">
+    <div className="w-full min-w-0">
+      <h1 className="co-display text-[clamp(24px,7.8vw,34px)] text-ink">
         欢迎回到校园问答
       </h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-muted">用邮箱或用户名登录，继续你的提问与回答。</p>
+      <p className="mt-2 text-sm text-balance leading-relaxed text-ink-muted">用邮箱或用户名登录，继续你的提问与回答。</p>
 
       <form className="mt-7 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <Input
@@ -109,7 +109,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
         </Button>
       </form>
 
-      <p className="mt-7 border-t border-line pt-5 text-[13px] text-ink-muted">
+      <p className="mt-6 border-t border-line pt-5 text-center text-[13px] text-ink-muted">
         没有账号？
         <Link href="/auth/register" className="co-focusable ml-1 rounded-sm font-medium text-brand underline decoration-brand-line underline-offset-4 hover:text-brand-strong">
           去注册

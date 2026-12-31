@@ -19,6 +19,8 @@ import {
   Textarea,
   Toast,
 } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { ClockIcon } from "@/shared/components/Icons";
 import { TagPicker, type PickedTag } from "./TagPicker";
 import {
   clearDraft,
@@ -311,14 +313,17 @@ export function QuestionForm<T = unknown>({
       {draftBanner ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-line bg-brand-soft px-4 py-2.5 text-[13px] text-ink"
+          className="co-stagger-in flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-brand-line bg-brand-soft/85 px-4 py-3 text-[13px] text-ink shadow-card"
         >
-          <span>检测到未提交的草稿（保存于 {timeAgo(draftBanner.updatedAt)}）</span>
+          <span className="inline-flex items-center gap-2 font-medium">
+            <ClockIcon className="size-4 text-brand" />
+            检测到未提交的草稿（保存于 {timeAgo(draftBanner.updatedAt)}）
+          </span>
           <span className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={handleDiscardDraft}>
               丢弃
             </Button>
-            <Button size="sm" onClick={handleRestoreDraft}>
+            <Button size="sm" onClick={handleRestoreDraft} className="co-btn-sheen">
               恢复
             </Button>
           </span>
@@ -343,33 +348,39 @@ export function QuestionForm<T = unknown>({
             onBlur={handleTitleBlur}
           />
           <p
-            className={`mt-1 text-right text-[12px] ${isTitleOver ? "text-danger-ink" : "text-ink-subtle"}`}
+            className={`mt-1 text-right font-mono text-[12px] tabular-nums ${isTitleOver ? "font-bold text-danger-ink" : "text-ink-subtle"}`}
             aria-live="polite"
           >
             {title.length}/{TITLE_MAX}
           </p>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-ink-muted" id="question-body-label">
-            正文
-          </span>
-          {mode === "edit" ? (
-            <div className="flex gap-1" role="toolbar" aria-label="Markdown 工具条">
-              {TOOLBAR_ACTIONS.map((action) => (
-                <button
-                  key={action.key}
-                  type="button"
-                  aria-label={`插入${action.name}`}
-                  title={`插入${action.name}`}
-                  onClick={() => insertMarkdown(action.prefix, action.suffix, action.placeholder)}
-                  className="co-focusable h-8 min-w-8 cursor-pointer rounded-[8px] border border-line bg-canvas px-2 text-[12px] font-medium text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
-                >
-                  {action.glyph}
-                </button>
-              ))}
-            </div>
-          ) : null}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-ink-muted" id="question-body-label">
+              正文
+            </span>
+            {mode === "edit" ? (
+              <div
+                className="inline-flex items-center gap-1 rounded-[10px] border border-line bg-panel/75 p-1"
+                role="toolbar"
+                aria-label="Markdown 工具条"
+              >
+                {TOOLBAR_ACTIONS.map((action) => (
+                  <button
+                    key={action.key}
+                    type="button"
+                    aria-label={`插入${action.name}`}
+                    title={`插入${action.name}`}
+                    onClick={() => insertMarkdown(action.prefix, action.suffix, action.placeholder)}
+                    className="co-focusable h-7 min-w-7 cursor-pointer rounded-[7px] border border-transparent bg-canvas/85 px-2 text-[12px] font-semibold text-ink-muted transition-[transform,border-color,background-color,color] duration-150 ease-pop hover:-translate-y-0.5 hover:border-brand-line hover:bg-canvas hover:text-brand"
+                  >
+                    {action.glyph}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
           {mode === "edit" ? (
             <Textarea
               ref={textareaRef}
@@ -384,7 +395,7 @@ export function QuestionForm<T = unknown>({
             <div
               data-testid="preview-pane"
               aria-labelledby="question-body-label"
-              className="min-h-[152px] rounded-[8px] border border-line bg-canvas px-3 py-2"
+              className="co-stagger-in min-h-[152px] rounded-[10px] border border-brand-line/60 bg-highlight-soft/45 px-4 py-3"
             >
               {previewContent.trim() === "" ? (
                 <p className="text-[13px] text-ink-subtle">暂无内容可预览</p>
@@ -402,6 +413,8 @@ export function QuestionForm<T = unknown>({
             onChange={(key) => setMode(key === "preview" ? "preview" : "edit")}
           />
         </div>
+
+        <OrnateRuleDivider />
 
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-ink-muted">课程</span>
@@ -439,28 +452,34 @@ export function QuestionForm<T = unknown>({
           <TagPicker value={tags} onChange={setTags} maxCount={5} />
         )}
 
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            onClick={onCancel ?? (() => router.back())}
-            disabled={isSubmitting}
-          >
-            取消
-          </Button>
-          <Button type="submit" isLoading={isSubmitting}>
-            {isSubmitting ? pendingLabel : submitLabel}
-          </Button>
-        </div>
+        <OrnateRuleDivider />
 
-        {draftKey ? (
-          <p className="text-right text-[12px] text-ink-subtle" aria-live="polite">
-            {isDraftSaveFailed
-              ? "草稿保存失败，请手动复制备份"
-              : draftSavedAt !== null
-                ? `草稿已自动保存 · ${timeAgo(draftSavedAt)}`
-                : "草稿将每 30 秒自动保存"}
-          </p>
-        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {draftKey ? (
+            <p className="text-[12px] text-ink-subtle" aria-live="polite">
+              {isDraftSaveFailed
+                ? "草稿保存失败，请手动复制备份"
+                : draftSavedAt !== null
+                  ? `草稿已自动保存 · ${timeAgo(draftSavedAt)}`
+                  : "草稿将每 30 秒自动保存"}
+            </p>
+          ) : (
+            <span />
+          )}
+
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              onClick={onCancel ?? (() => router.back())}
+              disabled={isSubmitting}
+            >
+              取消
+            </Button>
+            <Button type="submit" isLoading={isSubmitting} className="co-btn-sheen">
+              {isSubmitting ? pendingLabel : submitLabel}
+            </Button>
+          </div>
+        </div>
       </form>
     </div>
   );

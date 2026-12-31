@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState, type CSSProperties, type FormEvent } from "react";
 
 import { listCourses } from "@/api/courses";
 import { ApiError } from "@/api/client";
@@ -13,6 +13,9 @@ import {
   Pagination,
   Select,
 } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { RefreshIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { COMMON_SEMESTER_OPTIONS } from "@/shared/constants/semester";
 import { usePagedList } from "@/shared/hooks/usePagedList";
 import { redirectToLogin } from "@/shared/utils/navigation";
@@ -100,35 +103,60 @@ export function CourseListView({
   const hasFilters = keywordDraft.trim().length > 0 || semester.length > 0;
 
   return (
-    <section className="flex flex-col gap-4">
-      <PageHeader
-        kicker="课程目录"
-        title="课程"
-        description="按学期与关键词检索课程，进入课程即可查看问答、热门问题与知识树。"
-        actions={
-          <div className="flex flex-wrap items-end gap-2">
-            {/* 学期筛选走后端 semester 精确参数；常见学期固定提供，未知后台值动态补入 */}
-            <div className="w-[150px]">
-              <Select
-                aria-label="按学期筛选"
-                options={semesterOptions}
-                value={semester}
-                onChange={(event) => handleSemesterChange(event.target.value)}
-                className="h-10"
-              />
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <PageHeader
+          kicker="课程目录"
+          title="课程"
+          description="按学期与关键词检索课程，进入课程即可查看问答、热门问题与知识树。"
+        />
+        <SpotlightSurface
+          as="div"
+          ornateCorners
+          className="co-surface group relative overflow-hidden bg-panel/75 px-5 py-4 backdrop-blur-sm"
+        >
+          <div className="relative z-[1] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {/* 学期筛选走后端 semester 精确参数；常见学期固定提供，未知后台值动态补入 */}
+              <div className="w-[150px]">
+                <Select
+                  aria-label="按学期筛选"
+                  options={semesterOptions}
+                  value={semester}
+                  onChange={(event) => handleSemesterChange(event.target.value)}
+                  className="h-10"
+                />
+              </div>
+              <form role="search" aria-label="课程搜索" onSubmit={applyKeyword} className="w-full sm:w-[260px]">
+                <Input
+                  value={keywordDraft}
+                  onChange={(event) => setKeywordDraft(event.target.value)}
+                  placeholder="搜索课程名 / 编码，回车触发"
+                  aria-label="搜索课程"
+                  className="h-10"
+                />
+              </form>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  title="重置学期与关键词"
+                  className="co-focusable group/reset inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] border border-brand-line/80 bg-canvas px-3 text-[13px] font-medium text-ink-muted shadow-card transition-all duration-200 ease-pop motion-safe:hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft hover:text-brand-strong hover:shadow-hover active:scale-[0.97]"
+                >
+                  <RefreshIcon className="size-3.5 text-brand transition-transform duration-300 ease-pop group-hover/reset:-rotate-180" />
+                  重置
+                </button>
+              ) : null}
             </div>
-            <form role="search" aria-label="课程搜索" onSubmit={applyKeyword} className="w-[240px]">
-              <Input
-                value={keywordDraft}
-                onChange={(event) => setKeywordDraft(event.target.value)}
-                placeholder="搜索课程名 / 编码，回车触发"
-                aria-label="搜索课程"
-                className="h-10"
-              />
-            </form>
+            {!list.isLoading && list.error === null ? (
+              <span className="co-ribbon-shine inline-flex h-8 items-center rounded-full border border-brand-line/70 bg-canvas/85 px-3 font-mono text-[12px] tabular-nums text-ink-muted">
+                共 {list.total} 门课程
+              </span>
+            ) : null}
           </div>
-        }
-      />
+        </SpotlightSurface>
+        <OrnateRuleDivider />
+      </div>
 
       {list.error === LOGIN_REQUIRED_MESSAGE ? (
         <EmptyState
@@ -165,8 +193,12 @@ export function CourseListView({
         <>
           {/* 3 列网格，≤1024 降 2 列 / 1 列（设计说明 §0.1 断点） */}
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 min-[1025px]:grid-cols-3">
-            {list.items.map((course) => (
-              <li key={course.id}>
+            {list.items.map((course, index) => (
+              <li
+                key={course.id}
+                className="co-stagger-in"
+                style={{ "--co-stagger": Math.min(index, 10) } as CSSProperties}
+              >
                 <CourseCard course={course} />
               </li>
             ))}

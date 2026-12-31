@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 
 import { EmptyState, PageHeader } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
 import { USER_ROLE } from "@/shared/constants/domain";
 import { useSessionStore } from "@/shared/stores/session-store";
 import { redirectToLogin } from "@/shared/utils/navigation";
@@ -49,7 +50,7 @@ export function MePanel() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         kicker="个人中心"
         title="个人中心"
@@ -58,17 +59,31 @@ export function MePanel() {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="flex flex-col gap-5">
-            <ProfileCard me={me} />
+            <div style={{ "--co-stagger": 0 } as CSSProperties} className="co-stagger-in">
+              <ProfileCard me={me} />
+            </div>
             {/* 助教认证申请入口（US-20 / T-02a）：学生本人可申请，pending/approved 禁重复 */}
-            {me.role === USER_ROLE.student ? <AssistantCertCard /> : null}
+            {me.role === USER_ROLE.student ? (
+              <div style={{ "--co-stagger": 1 } as CSSProperties} className="co-stagger-in">
+                <AssistantCertCard />
+              </div>
+            ) : null}
           </div>
         </div>
-        <div className="lg:col-span-7">
+        <div
+          style={{ "--co-stagger": 1 } as CSSProperties}
+          className="co-stagger-in lg:col-span-7"
+        >
           <ReputationLedger />
         </div>
       </div>
+
+      <OrnateRuleDivider />
+
       {/* 个人记忆（T-14，AG-R04）：浏览器按账号隔离，用户手动维护、AI 只读 */}
-      <MemoryPanel />
+      <div style={{ "--co-stagger": 2 } as CSSProperties} className="co-stagger-in">
+        <MemoryPanel />
+      </div>
     </div>
   );
 }

@@ -6,12 +6,13 @@
 // - 卡片可拖进对话输入框；也可点「带入对话」把工单转成分析请求
 // - 底部保留批量治理：选处置方式 + 写说明 + 二次确认后逐条执行
 import { TARGET_LABELS } from "@/features/agent-assist/moderationLabels";
-import { useCallback, useImperativeHandle, useMemo, useState, type Ref } from "react";
+import { useCallback, useImperativeHandle, useMemo, useState, type CSSProperties, type Ref } from "react";
 
 import { v2RequestId } from "@/api/governance-v2";
 import { fetchAdminOverview, fetchModerationCase, fetchModerationCases, resolveModerationCase } from "@/api/governance";
 import { reviewCasePrompt } from "@/features/agent-assist/AdminReviewPanel";
 import { ConfirmDialog } from "@/shared/components";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import type { AdminOverview, ModerationCaseList, ModerationCaseListItem } from "@/shared/types/governance";
 
@@ -153,7 +154,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
   }, [batch, decisions, reload]);
 
   const badge = pendingTotal > 0 ? (
-    <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-danger px-1 py-0.5 text-[10px] font-semibold leading-none text-white">
+    <span className="co-pulse-ring inline-flex min-w-4 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
       {pendingTotal > 99 ? "99+" : pendingTotal}
     </span>
   ) : null;
@@ -171,7 +172,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
             event.preventDefault();
             setOpen(true);
           }}
-          className="co-focusable group flex w-11 flex-col items-center gap-3 rounded-l-lg border border-r-0 border-line bg-canvas py-4 text-ink-muted transition-colors duration-150 ease-standard hover:border-brand/30 hover:bg-panel hover:text-ink"
+          className="co-focusable co-card-kinetic group flex w-11 flex-col items-center gap-3 rounded-l-lg border border-r-0 border-line bg-canvas py-4 text-ink-muted hover:border-brand-line hover:bg-panel hover:text-ink"
         >
           <span aria-hidden className="text-[12px] text-ink-subtle group-hover:text-brand">◧</span>
           <span className="text-[13px] font-medium tracking-wide [writing-mode:vertical-rl]">
@@ -184,14 +185,16 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
   }
 
   return (
-    <aside
+    <SpotlightSurface
+      as="aside"
       aria-label="治理工单报告"
-      className="flex h-full w-[clamp(320px,24vw,420px)] shrink-0 flex-col overflow-x-hidden overflow-y-auto tabular-nums co-surface max-lg:shadow-floating max-lg:absolute max-lg:inset-y-3 max-lg:right-4 max-lg:z-30 max-lg:h-auto max-lg:w-[min(340px,calc(100%-2rem))]"
+      ornateCorners
+      className="flex h-full w-[clamp(320px,24vw,420px)] shrink-0 flex-col overflow-x-hidden overflow-y-auto tabular-nums co-surface co-ornate-frame max-lg:shadow-floating max-lg:absolute max-lg:inset-y-3 max-lg:right-4 max-lg:z-30 max-lg:h-auto max-lg:w-[min(340px,calc(100%-2rem))]"
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("text/plain")) event.preventDefault();
       }}
     >
-      <header className="flex shrink-0 items-start justify-between gap-2 border-b border-line px-4 py-3">
+      <header className="relative z-10 flex shrink-0 items-start justify-between gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 co-heading text-[15px] text-ink">
             治理工单报告
@@ -222,13 +225,13 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
         </div>
       </header>
 
-      <div className="grid shrink-0 grid-cols-3 gap-2 px-4 py-3">
+      <div className="relative z-10 grid shrink-0 grid-cols-3 gap-2 px-4 py-3">
         <Stat label="待处理" value={overview?.pending_cases} tone="danger" />
         <Stat label="AI 提案" value={overview?.agent_proposed_cases} tone="brand" />
         <Stat label="待处理申诉" value={overview?.pending_appeals} tone="muted" />
       </div>
 
-      <div className="min-h-24 flex-1 overflow-y-auto px-4 pb-3">
+      <div className="relative z-10 min-h-24 flex-1 overflow-y-auto px-4 pb-3">
         {error !== null ? (
           <p role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[12px] font-semibold text-danger-ink">
             工单加载失败：{error}
@@ -243,20 +246,29 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
             </p>
           </div>
         ) : null}
-        <ul className="flex flex-col gap-2">
-          {(cases ?? []).map((item) => (
-            <li key={item.id}>
+        <ul className="flex flex-col gap-2.5">
+          {(cases ?? []).map((item, index) => (
+            <li
+              key={item.id}
+              style={{ "--co-stagger": index } as CSSProperties}
+              className="co-stagger-in"
+            >
               <article
                 draggable
                 onDragStart={(event) => {
                   event.dataTransfer.setData("text/plain", reviewCasePrompt(item));
                   event.dataTransfer.effectAllowed = "copy";
                 }}
-                className="group cursor-grab rounded-lg border border-line bg-canvas p-3 transition-[border-color,box-shadow] duration-150 ease-standard hover:border-brand/40 hover:shadow-hover active:cursor-grabbing"
+                className="co-card-kinetic group cursor-grab rounded-lg border border-line bg-canvas p-3 active:cursor-grabbing"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] text-ink-muted">
-                    <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${riskTone(item.risk_level).dot}`} />
+                    <span
+                      aria-hidden
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${riskTone(item.risk_level).dot} ${
+                        item.risk_level === "high" ? "co-pulse-ring text-danger" : ""
+                      }`}
+                    />
                     <span className="truncate">
                       #{item.id} · {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id}
                     </span>
@@ -269,7 +281,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
                   {item.reason}
                 </p>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className={`rounded-full border border-line px-1.5 py-0.5 text-[11px] font-semibold ${riskTone(item.risk_level).chip}`}>
+                  <span className={`rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold ${riskTone(item.risk_level).chip}`}>
                     {riskTone(item.risk_level).label}
                   </span>
                   <button
@@ -278,7 +290,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
                       onUseCase?.(reviewCasePrompt(item));
                       if (window.matchMedia?.("(max-width: 1023px)").matches) setOpen(false);
                     }}
-                    className="co-focusable min-h-8 rounded-md border border-brand-line bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand hover:underline"
+                    className="co-focusable min-h-8 cursor-pointer rounded-md border border-brand-line bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand hover:text-white"
                   >
                     带入对话
                   </button>
@@ -298,14 +310,14 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
         ) : null}
       </div>
 
-      <div className="shrink-0 border-t border-line px-4 py-2.5">
+      <div className="relative z-10 shrink-0 border-t border-line px-4 py-2.5">
         <p className="text-[11px] leading-relaxed text-ink-subtle">
           拖动卡片可预填问题。点击「全部治理」可复核首批最多 50 条工单，确认后才执行。
         </p>
       </div>
 
       {batch ? (
-        <section aria-label="批量治理" className="shrink-0 border-t border-line bg-panel px-4 py-3">
+        <section aria-label="批量治理" className="relative z-10 shrink-0 border-t border-line bg-panel px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="co-heading text-[13px] text-ink">
               批量治理 · {batch.cases.length} 条待审
@@ -353,7 +365,7 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
                 type="button"
                 disabled={batch.running || !!batch.result}
                 onClick={() => setConfirmOpen(true)}
-                className="co-focusable mt-2 w-full rounded-md border border-transparent bg-danger px-3 py-2 text-[13px] font-medium text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-60"
+                className="co-focusable co-btn-sheen mt-2 w-full rounded-md border border-transparent bg-danger px-3 py-2 text-[13px] font-medium text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-danger-ink disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {batch.running ? "执行中…" : `确认治理全部 ${batch.cases.length} 条`}
               </button>
@@ -377,15 +389,15 @@ export function GovernanceReportPanel({ onUseCase, ref }: {
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => void runBatch()}
       />
-    </aside>
+    </SpotlightSurface>
   );
 }
 
 function Stat({ label, value, tone }: { label: string; value?: number; tone: "danger" | "brand" | "muted" }) {
   const valueTone = tone === "danger" ? "text-danger-ink" : tone === "brand" ? "text-brand" : "text-ink";
   return (
-    <div className="rounded-md bg-panel px-2.5 py-2">
-      <p className={`text-[17px] font-semibold leading-tight tabular-nums ${valueTone}`}>
+    <div className="rounded-lg border border-line/80 bg-panel/85 px-2.5 py-2 shadow-card">
+      <p className={`co-number-rise font-editorial text-[18px] font-semibold leading-tight tabular-nums ${valueTone}`}>
         {value === undefined ? "—" : value}
       </p>
       <p className="mt-0.5 text-[11px] text-ink-subtle">{label}</p>

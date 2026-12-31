@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-import { Card } from "@/shared/components";
+import { OrnateRuleDivider, ScholarSealMark } from "@/shared/components/EditorialArt";
+import { ArrowRightIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { toInternalPath } from "@/shared/utils/redirect";
 
 // 操作结果页视图（补录页，页面控件级设计说明 §2.16）：
@@ -10,25 +12,34 @@ export type ActionResultType = "success" | "error" | "info";
 
 const TYPE_META: Record<
   ActionResultType,
-  { icon: string; label: string; defaultTitle: string; iconClass: string }
+  {
+    icon: string;
+    label: string;
+    defaultTitle: string;
+    iconClass: string;
+    sealTone: "success" | "warning" | "slate";
+  }
 > = {
   success: {
     icon: "✓",
     label: "成功",
     defaultTitle: "操作成功",
-    iconClass: "bg-success-soft text-success-ink",
+    iconClass: "border-success/35 bg-success-soft text-success-ink",
+    sealTone: "success",
   },
   error: {
     icon: "✗",
     label: "失败",
     defaultTitle: "操作失败",
-    iconClass: "bg-danger-soft text-danger-ink",
+    iconClass: "border-danger-line bg-danger-soft text-danger-ink",
+    sealTone: "warning",
   },
   info: {
     icon: "ℹ",
     label: "提示",
     defaultTitle: "温馨提示",
-    iconClass: "bg-panel text-ink",
+    iconClass: "border-slate-accent/35 bg-slate-soft text-slate-ink",
+    sealTone: "slate",
   },
 };
 
@@ -68,42 +79,58 @@ export function parseActionResultQuery(
 export function ActionResultView({ type, title, message, returnTo }: ActionResultData) {
   const meta = TYPE_META[type];
   return (
-    <Card
-      isPadded={false}
-      className="mx-auto flex w-full max-w-[460px] flex-col items-center gap-5 overflow-hidden px-6 py-12 text-center"
+    <SpotlightSurface
+      as="section"
+      tone="gilded"
+      filigree
+      tilt
+      className="co-ai-surface co-filigree-card co-stagger-in group mx-auto flex w-full max-w-[500px] flex-col items-center gap-5 overflow-hidden px-7 py-12 text-center"
     >
-      <span
-        role="img"
-        aria-label={meta.label}
-        className={`flex h-16 w-16 items-center justify-center rounded-[12px] border border-line text-[32px] font-medium ${meta.iconClass}`}
-      >
-        {meta.icon}
-      </span>
-      <div className="flex flex-col gap-2">
-        <span className="co-kicker block text-brand">操作结果</span>
-        <h1 className="co-display text-[32px] text-ink">{title}</h1>
+      {/* 旋转学术蜡封光环 + 无障碍状态徽章 */}
+      <div className="relative grid place-items-center">
+        <ScholarSealMark tone={meta.sealTone} label="" className="size-24 opacity-90" />
+        <span
+          role="img"
+          aria-label={meta.label}
+          className={`absolute flex h-14 w-14 items-center justify-center rounded-full border text-[28px] font-bold shadow-card ${meta.iconClass}`}
+        >
+          {meta.icon}
+        </span>
+      </div>
+
+      {/* 仅在 message 存在时渲染 p 元素，保持空摘要语义干净 */}
+      <div className="flex flex-col items-center gap-2">
+        <span className="co-kicker inline-flex items-center gap-1.5 text-brand">
+          <span aria-hidden="true" className="inline-block size-1.5 rotate-45 bg-pop-orange" />
+          操作结果
+        </span>
+        <h1 className="co-display text-[clamp(26px,3.2vw,32px)] text-ink">{title}</h1>
         {message ? (
           <p className="mx-auto max-w-[36ch] text-[13px] leading-relaxed text-ink-muted">
             {message}
           </p>
         ) : null}
       </div>
+
+      <OrnateRuleDivider className="w-full max-w-[260px]" />
+
       <div className="mt-1 flex flex-wrap justify-center gap-3">
         <Link
           href="/questions/new"
-          className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border border-line bg-brand px-4 text-[14px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none"
+          className="co-focusable co-btn-sheen inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-brand-strong/20 bg-brand px-5 text-[14px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-200 ease-pop hover:-translate-y-0.5 hover:bg-brand-strong hover:shadow-hover active:translate-y-0.5 active:shadow-none"
         >
           继续提问
+          <ArrowRightIcon className="size-3.5" />
         </Link>
         {returnTo !== null ? (
           <Link
             href={returnTo}
-            className="co-focusable inline-flex h-10 items-center justify-center rounded-[8px] border border-line bg-canvas px-4 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+            className="co-focusable inline-flex h-10 items-center justify-center rounded-[10px] border border-line bg-canvas px-4 text-[14px] font-medium text-ink transition-[transform,background-color,border-color] duration-150 ease-standard hover:-translate-y-0.5 hover:border-brand-line hover:bg-panel"
           >
             返回来源页
           </Link>
         ) : null}
       </div>
-    </Card>
+    </SpotlightSurface>
   );
 }

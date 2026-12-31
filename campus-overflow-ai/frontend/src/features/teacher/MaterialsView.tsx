@@ -1,7 +1,7 @@
 "use client";
 // 教师端教材知识库工作台（KB）：上传教材 → 自动解析切分 → 生成知识卡片
 // 学生端教学助手选择课程后即可检索这里导入的教材；删除教材会同步下架卡片。
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 
 import {
   deleteMaterial,
@@ -18,6 +18,9 @@ import {
   Toast,
   type ToastTone,
 } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { BookOpenIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import type {
   CourseMaterialChunk,
@@ -138,26 +141,31 @@ export function MaterialsView({ courseId }: { courseId: number }) {
   if (listing.error) return <ErrorState message={listing.error} onRetry={listing.reload} />;
 
   return (
-    <section className="space-y-4 co-surface p-4">
+    <SpotlightSurface as="section" ornateCorners className="co-surface co-ornate-frame space-y-4 p-4 sm:p-5">
       {toast !== null && (
         <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
       )}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
+      <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="co-kicker text-brand">课程资料</p>
+          <p className="co-kicker inline-flex items-center gap-1.5 text-brand">
+            <BookOpenIcon className="size-3.5" />
+            <span>课程资料</span>
+          </p>
           <h2 className="co-heading mt-1 text-[22px] text-ink">教材与知识库</h2>
           <p className="mt-2 max-w-[72ch] text-[13px] leading-relaxed text-ink-muted">
             上传教材后自动按章节切分（每段约 600–1000 字）并生成知识卡片；学生在教学助手里选择本课程即可检索。
             支持 Markdown、纯文本与 PDF（扫描件需 OCR，暂不支持）。
           </p>
         </div>
-        <div className="rounded-md border border-line bg-canvas px-3 py-2 text-right text-xs font-medium tabular-nums text-ink">
-          <p>教材 {stats?.material_count ?? 0} 篇 · 切片 {stats?.chunk_count ?? 0} 段</p>
-          <p className="text-ink-subtle">已建卡 {stats?.indexed_count ?? 0} 篇</p>
+        <div className="rounded-lg border border-brand-line/60 bg-brand-soft/45 px-3.5 py-2.5 text-right text-xs font-medium tabular-nums text-ink shadow-card">
+          <p className="co-number-rise">教材 {stats?.material_count ?? 0} 篇 · 切片 {stats?.chunk_count ?? 0} 段</p>
+          <p className="mt-0.5 text-ink-subtle">已建卡 {stats?.indexed_count ?? 0} 篇</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg bg-panel p-4">
+      <OrnateRuleDivider className="relative z-10 -my-1" />
+
+      <div className="relative z-10 flex flex-wrap items-end gap-3 rounded-lg border border-line/80 bg-panel/80 p-4">
         <label className="flex w-full min-w-0 flex-col gap-1 text-xs text-ink-muted sm:w-auto">
           教材名称（可选）
           <input
@@ -181,32 +189,41 @@ export function MaterialsView({ courseId }: { courseId: number }) {
             className="co-field h-10 max-w-full cursor-pointer py-2 file:mr-2 file:text-brand sm:w-72"
           />
         </label>
-        {busy && <span className="text-xs text-ink-subtle">正在处理，请稍候…</span>}
+        {busy && (
+          <span className="inline-flex items-center gap-1.5 text-xs text-ink-subtle">
+            <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-brand text-brand" />
+            正在处理，请稍候…
+          </span>
+        )}
       </div>
 
       {error !== "" && (
-        <p role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-ink">
+        <p role="alert" className="relative z-10 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-ink">
           {error}
         </p>
       )}
 
       {items.length === 0 ? (
-        <p className="rounded-md border border-dashed border-line bg-canvas px-3 py-8 text-center text-[13px] font-medium text-ink-subtle">
+        <p className="relative z-10 rounded-lg border border-dashed border-line bg-canvas/85 px-3 py-8 text-center text-[13px] font-medium text-ink-subtle">
           还没有教材。上传第一份教材后，本课程的知识库才会对教学助手生效。
         </p>
       ) : (
-        <ul className="space-y-3">
-          {items.map((item) => {
+        <ul className="relative z-10 space-y-3">
+          {items.map((item, index) => {
             const status = STATUS_TEXT[item.status] ?? {
               label: item.status,
               tone: "border border-line bg-panel text-ink-muted",
             };
             return (
-              <li key={item.id} className="co-surface p-4 tabular-nums">
+              <li
+                key={item.id}
+                style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                className="co-stagger-in co-card-kinetic rounded-lg border border-line bg-canvas/90 p-4 tabular-nums shadow-card"
+              >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="break-words text-[14px] font-semibold text-ink">{item.title}</span>
-                  <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${status.tone}`}>{status.label}</span>
-                  <span className="break-all text-xs text-ink-subtle">{item.filename}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${status.tone}`}>{status.label}</span>
+                  <span className="break-all font-mono text-xs text-ink-subtle">{item.filename}</span>
                   <span className="text-xs text-ink-subtle">
                     {formatSize(item.size_bytes)} · {item.chunk_count} 段 · {item.char_count} 字
                   </span>
@@ -226,10 +243,18 @@ export function MaterialsView({ courseId }: { courseId: number }) {
                   <p className="mt-1 break-words text-xs text-danger-ink">{item.error_message}</p>
                 )}
                 {preview?.material.id === item.id && (
-                  <ol className="mt-2 space-y-2 border-t border-line pt-2">
-                    {preview.chunks.map((chunk) => (
-                      <li key={chunk.id} className="rounded-md border border-line bg-panel p-2 text-xs text-ink-muted">
-                        <p className="mb-1 text-ink-subtle">
+                  <ol className="relative mt-3 space-y-2 border-t border-line pt-3 pl-5">
+                    <span
+                      aria-hidden="true"
+                      className="co-timeline-track pointer-events-none absolute bottom-2 left-1.5 top-4 w-0.5 rounded-full bg-brand-line"
+                    />
+                    {preview.chunks.map((chunk, chunkIndex) => (
+                      <li
+                        key={chunk.id}
+                        style={{ "--co-stagger": Math.min(chunkIndex, 10) } as CSSProperties}
+                        className="co-stagger-in rounded-md border border-line bg-panel/80 p-2.5 text-xs text-ink-muted"
+                      >
+                        <p className="mb-1 font-mono text-ink-subtle">
                           #{chunk.seq} {chunk.heading_path || "（无标题）"} · {chunk.char_count} 字
                         </p>
                         <p className="whitespace-pre-wrap break-words">{chunk.content.slice(0, 260)}
@@ -258,6 +283,6 @@ export function MaterialsView({ courseId }: { courseId: number }) {
         onConfirm={() => void confirmDelete()}
         onCancel={() => setPendingDelete(null)}
       />
-    </section>
+    </SpotlightSurface>
   );
 }

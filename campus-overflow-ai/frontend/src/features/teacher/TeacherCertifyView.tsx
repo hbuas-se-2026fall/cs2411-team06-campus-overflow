@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { fetchMyCourses } from "@/api/courses";
 import { QuestionList } from "@/features/questions/QuestionList";
-import { EmptyState, ErrorState, LoadingSkeleton, PageHeader } from "@/shared/components";
+import { EmptyState, ErrorState, LoadingSkeleton } from "@/shared/components";
+import { OrnateRuleDivider, ScholarSealMark } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useSessionStore } from "@/shared/stores/session-store";
 import type { CourseListItem } from "@/shared/types/course";
 
@@ -58,16 +60,25 @@ export function TeacherCertifyView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        kicker="教学管理"
-        title="优质内容认证"
-        description={
-          <>
+      <SpotlightSurface
+        tone="gilded"
+        filigree
+        className="co-ai-surface co-filigree-card group flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6"
+      >
+        <div className="relative z-10 min-w-0 flex-1">
+          <p className="co-kicker text-brand">教学管理</p>
+          <h1 className="co-display mt-1 text-[clamp(26px,3vw,36px)] text-ink">优质内容认证</h1>
+          <p className="mt-1.5 max-w-[64ch] text-[13px] leading-relaxed text-ink-muted">
             选择你任教的课程 → 打开一道问题 → 在回答上点「认证优质内容」。
             认证只影响展示（会打上「优质内容」标记），<span className="font-semibold text-ink">不影响采纳与问题状态</span>。
-          </>
-        }
-      />
+          </p>
+        </div>
+        <div className="relative z-10 flex items-center gap-2.5">
+          <ScholarSealMark tone="brand" label="优" className="size-14" />
+        </div>
+      </SpotlightSurface>
+
+      <OrnateRuleDivider className="-my-2" />
 
       {courses.length === 0 ? (
         <EmptyState
@@ -76,24 +87,30 @@ export function TeacherCertifyView() {
         />
       ) : (
         <>
-          <ul className="flex flex-wrap gap-2">
-            {courses.map((course) => (
-              <li key={course.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(course.id)}
-                  aria-pressed={selectedId === course.id}
-                  className={`co-focusable min-h-[40px] cursor-pointer rounded-md border border-line px-3 py-2 text-[13px] font-semibold transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
-                    selectedId === course.id
-                      ? "bg-brand-soft text-brand-strong"
-                      : "bg-canvas text-ink-muted hover:bg-panel"
-                  }`}
+          <SpotlightSurface ornateCorners className="co-surface co-ornate-frame p-4">
+            <ul className="relative z-10 flex flex-wrap gap-2.5">
+              {courses.map((course, index) => (
+                <li
+                  key={course.id}
+                  style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                  className="co-stagger-in"
                 >
-                  {course.name}（{course.code}）
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(course.id)}
+                    aria-pressed={selectedId === course.id}
+                    className={`co-focusable co-card-kinetic min-h-[40px] cursor-pointer rounded-lg border px-3.5 py-2 text-[13px] font-semibold ${
+                      selectedId === course.id
+                        ? "co-tab-active border-brand-line bg-brand-soft text-brand-strong shadow-card"
+                        : "border-line bg-canvas text-ink-muted hover:bg-panel hover:text-ink"
+                    }`}
+                  >
+                    {course.name}（{course.code}）
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </SpotlightSurface>
 
           {selectedId ? (
             <QuestionList
@@ -103,9 +120,13 @@ export function TeacherCertifyView() {
               basePath="/teacher/certify"
             />
           ) : (
-            <p className="co-surface px-5 py-6 text-[13px] text-ink-muted">
-              先选择一门课程，下面会显示它的问答列表。
-            </p>
+            <SpotlightSurface
+              ornateCorners
+              className="co-surface co-ornate-frame flex items-center gap-3 px-5 py-6 text-[13px] text-ink-muted"
+            >
+              <ScholarSealMark tone="success" label="鉴" className="relative z-10 size-10" />
+              <p className="relative z-10">先选择一门课程，下面会显示它的问答列表。</p>
+            </SpotlightSurface>
           )}
         </>
       )}

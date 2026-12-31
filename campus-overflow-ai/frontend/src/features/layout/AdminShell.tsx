@@ -1,5 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 
+import { PageAtmosphereBackdrop } from "@/shared/components/EditorialArt";
+
 import { AdminMain } from "./AdminMain";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
@@ -20,19 +22,22 @@ export function AdminShell({
   return (
     <div className="flex min-h-dvh min-w-0 flex-col bg-canvas lg:flex-row">
       <Suspense fallback={(
-        <aside aria-label="管理端导航" className="hidden lg:block w-[248px] shrink-0 border-r border-night-line bg-night p-4 text-night-ink">
+        <aside aria-label="管理端导航" className="co-night-surface hidden lg:block w-[248px] shrink-0 p-4 text-night-ink">
           <p className="co-kicker px-3 pb-3">管理后台</p>
         </aside>
       )}>
         <AdminSidebar />
       </Suspense>
-      <div className="flex min-w-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1">
+        <div className="co-grid-bg relative flex min-w-0 flex-1 flex-col">
+          <PageAtmosphereBackdrop variant="admin" />
           <AdminTopbar />
           {bareContent ? (
-            <div className="min-w-0 flex-1">{children}</div>
+            <div className="relative z-10 min-w-0 flex-1">{children}</div>
           ) : (
-            <AdminMain>{children}</AdminMain>
+            <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+              <AdminMain>{children}</AdminMain>
+            </div>
           )}
         </div>
       </div>

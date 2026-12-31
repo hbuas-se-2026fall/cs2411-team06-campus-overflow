@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 
 import {
   fetchMcpCalls,
@@ -17,6 +17,7 @@ import {
   StatusBadge,
   Select,
 } from "@/shared/components";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 
 const PAGE_SIZE = 20;
@@ -74,39 +75,41 @@ export function AdminMcpCallsView() {
         description="仅展示脱敏参数、结果摘要与追踪号，不展示外部凭证或业务原文。"
       />
 
-      <form
-        onSubmit={applyFilters}
-        className="flex flex-wrap items-end gap-3 co-surface p-4"
-      >
-        <div className="w-full sm:w-[180px]">
-          <Input
-            label="客户端"
-            value={clientDraft}
-            onChange={(event) => setClientDraft(event.target.value)}
-            placeholder="客户端名称"
-          />
-        </div>
-        <div className="w-full sm:w-[180px]">
-          <Input
-            label="工具"
-            value={toolDraft}
-            onChange={(event) => setToolDraft(event.target.value)}
-            placeholder="工具名称"
-          />
-        </div>
-        <div className="w-full sm:w-[180px]">
-          <Select
-            label="调用结果"
-            value={statusDraft}
-            onChange={(event) => setStatusDraft(event.target.value as "" | McpCallStatus)}
-            options={[
-              { value: "", label: "全部结果" },
-              ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })),
-            ]}
-          />
-        </div>
-        <Button type="submit">筛选</Button>
-      </form>
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame p-4">
+        <form
+          onSubmit={applyFilters}
+          className="relative z-10 flex flex-wrap items-end gap-3"
+        >
+          <div className="w-full sm:w-[180px]">
+            <Input
+              label="客户端"
+              value={clientDraft}
+              onChange={(event) => setClientDraft(event.target.value)}
+              placeholder="客户端名称"
+            />
+          </div>
+          <div className="w-full sm:w-[180px]">
+            <Input
+              label="工具"
+              value={toolDraft}
+              onChange={(event) => setToolDraft(event.target.value)}
+              placeholder="工具名称"
+            />
+          </div>
+          <div className="w-full sm:w-[180px]">
+            <Select
+              label="调用结果"
+              value={statusDraft}
+              onChange={(event) => setStatusDraft(event.target.value as "" | McpCallStatus)}
+              options={[
+                { value: "", label: "全部结果" },
+                ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label })),
+              ]}
+            />
+          </div>
+          <Button type="submit" className="co-btn-sheen">筛选</Button>
+        </form>
+      </SpotlightSurface>
 
       {state.isLoading ? <LoadingSkeleton variant="detail" count={3} /> : null}
       {state.error !== null ? (
@@ -121,10 +124,10 @@ export function AdminMcpCallsView() {
           />
         ) : (
           <>
-            <div className="co-surface min-w-0 overflow-x-auto">
-              <table className="w-full tabular-nums min-w-[880px] border-collapse text-left">
+            <SpotlightSurface ornateCorners className="co-surface co-ornate-frame min-w-0 overflow-x-auto">
+              <table className="relative z-10 w-full tabular-nums min-w-[880px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                  <tr className="border-b border-line bg-panel/85 text-[12px] font-semibold text-ink-muted">
                     <th scope="col" className="py-3 pl-5 pr-4 font-semibold">时间</th>
                     <th scope="col" className="py-3 pr-4 font-semibold">客户端</th>
                     <th scope="col" className="py-3 pr-4 font-semibold">工具</th>
@@ -135,13 +138,17 @@ export function AdminMcpCallsView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => (
-                    <tr key={item.id} className="border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft">
+                  {items.map((item, index) => (
+                    <tr
+                      key={item.id}
+                      style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                      className="co-stagger-in border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft/65"
+                    >
                       <td className="whitespace-nowrap py-3 pl-5 pr-4 text-[12px] text-ink-subtle">
                         {new Date(item.created_at).toLocaleString("zh-CN")}
                       </td>
-                      <td className="py-3 pr-4">{item.client_name}</td>
-                      <td className="py-3 pr-4 font-mono text-[12px]">{item.tool_name}</td>
+                      <td className="py-3 pr-4 font-medium text-ink">{item.client_name}</td>
+                      <td className="py-3 pr-4 font-mono text-[12px] text-brand-strong">{item.tool_name}</td>
                       <td className="whitespace-nowrap py-3 pr-4">
                         <StatusBadge tone={item.status === "succeeded" ? "done" : "risk"} label={STATUS_LABELS[item.status] ?? item.status} />
                       </td>
@@ -156,7 +163,7 @@ export function AdminMcpCallsView() {
                           {item.error_summary ? `错误：${item.error_summary}` : `结果：${item.result_summary ?? "—"}`}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap py-3 pr-4">{item.duration_ms}ms</td>
+                      <td className="whitespace-nowrap py-3 pr-4 font-mono text-[12px]">{item.duration_ms}ms</td>
                       <td className="max-w-[180px] truncate py-3 pr-4 font-mono text-[11px]" title={item.trace_id}>
                         {item.trace_id || "—"}
                       </td>
@@ -164,7 +171,7 @@ export function AdminMcpCallsView() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </SpotlightSurface>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[12px] text-ink-subtle">共 {total} 条</p>
               {total > PAGE_SIZE ? (

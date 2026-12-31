@@ -34,20 +34,23 @@
   --color-danger-soft: #faeaea;
   --color-danger-ink: #7f2121;
   --color-danger-line: #e5b4b4;
+  --color-slate-accent: #44627a;
+  --color-slate-soft: #edf2f6;
+  --color-slate-ink: #2c465c;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-card: 0 1px 0 rgb(20 20 19 / 3%);
-  --shadow-hover: 0 4px 16px -8px rgb(20 20 19 / 10%);
-  --shadow-floating: 0 12px 36px -12px rgb(20 20 19 / 16%);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 85%) inset, 0 1px 2px rgb(20 20 19 / 4%), 0 6px 20px -14px rgb(20 20 19 / 11%);
+  --shadow-hover: 0 1px 0 rgb(255 255 255 / 90%) inset, 0 4px 14px -4px rgb(20 20 19 / 8%), 0 14px 32px -18px rgb(180 75 40 / 20%);
+  --shadow-floating: 0 1px 0 rgb(255 255 255 / 80%) inset, 0 16px 40px -14px rgb(20 20 19 / 20%);
 
   --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
   --ease-pop: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-  --font-display: var(--font-editorial);
-  --font-editorial: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "Georgia", serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
+  --font-editorial: "Georgia", "Cambria", "Songti SC", "Noto Serif SC", "Times New Roman", serif;
   --font-mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 
@@ -80,29 +83,37 @@ body {
 
   .co-display,
   .co-heading {
-    font-family: var(--font-editorial);
-    font-weight: 500;
-    letter-spacing: -0.015em;
-    line-height: 1.32;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.24;
   }
 
   .co-heading {
     font-weight: 600;
-    letter-spacing: 0;
-    line-height: 1.45;
+    letter-spacing: -0.015em;
+    line-height: 1.38;
   }
 
   .co-grid-bg,
   .co-grid-dark {
-    --grid-line: color-mix(in srgb, var(--color-ink-subtle) 3%, transparent);
+    --grid-line: color-mix(in srgb, var(--color-ink-subtle) 4%, transparent);
     background-image:
+      radial-gradient(ellipse 72% 42% at 50% -6%, color-mix(in srgb, var(--color-pop-orange) 11%, transparent), transparent 72%),
+      radial-gradient(ellipse 48% 36% at 92% 8%, color-mix(in srgb, var(--color-highlight) 55%, transparent), transparent 70%),
       linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
       linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 48px 48px;
+    background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
   }
 
   .co-grid-dark {
     --grid-line: color-mix(in srgb, var(--color-brand-line) 6%, transparent);
+    background-image:
+      radial-gradient(ellipse 70% 50% at 80% 15%, color-mix(in srgb, var(--color-pop-orange) 16%, transparent), transparent 70%),
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 56px 56px, 56px 56px;
   }
 
   .co-dots-dark {
@@ -115,12 +126,144 @@ body {
   .co-surface-elevated {
     border: 1px solid var(--color-line);
     border-radius: var(--radius-lg);
-    background-color: color-mix(in srgb, white 65%, var(--color-canvas));
+    background-color: color-mix(in srgb, white 78%, var(--color-canvas));
     box-shadow: var(--shadow-card);
   }
 
   .co-surface-elevated {
     box-shadow: var(--shadow-floating);
+  }
+
+  .co-night-surface {
+    border: 1px solid var(--color-night-line);
+    background-color: var(--color-night);
+    background-image:
+      radial-gradient(ellipse 80% 65% at 72% 28%, color-mix(in srgb, var(--color-pop-orange) 16%, transparent), transparent 68%),
+      linear-gradient(165deg, color-mix(in srgb, var(--color-night-soft) 92%, var(--color-pop-orange) 8%) 0%, var(--color-night) 62%);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 11%) inset,
+      0 -1px 0 color-mix(in srgb, var(--color-pop-orange) 22%, transparent) inset,
+      0 22px 48px -18px rgb(20 20 19 / 62%);
+  }
+
+  .co-ai-surface {
+    position: relative;
+    border: 1px solid var(--color-brand-line);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-canvas);
+    background-image: linear-gradient(135deg, color-mix(in srgb, var(--color-highlight-soft) 92%, white) 0%, color-mix(in srgb, white 82%, var(--color-canvas)) 55%, color-mix(in srgb, var(--color-brand-soft) 65%, white) 100%);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 90%) inset, 0 10px 28px -18px rgb(180 75 40 / 26%);
+  }
+
+  .co-ai-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--color-brand-line) 20%,
+      var(--color-pop-orange) 50%,
+      var(--color-brand-line) 80%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: co-gilded-shimmer 4.8s linear infinite;
+  }
+
+  /* 繁复指针追随暖光层（零 React 重渲染） */
+  .co-spotlight {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .co-spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 280ms var(--ease-standard);
+  }
+
+  .co-spotlight:hover::after {
+    opacity: 1;
+  }
+
+  .co-spotlight-paper::after {
+    background: radial-gradient(
+      340px circle at var(--co-mx, 50%) var(--co-my, 35%),
+      color-mix(in srgb, var(--color-pop-orange) 11%, transparent),
+      color-mix(in srgb, var(--color-highlight) 18%, transparent) 42%,
+      transparent 72%
+    );
+  }
+
+  .co-spotlight-gilded::after {
+    background: radial-gradient(
+      380px circle at var(--co-mx, 50%) var(--co-my, 35%),
+      color-mix(in srgb, var(--color-pop-orange) 16%, transparent),
+      color-mix(in srgb, var(--color-highlight) 28%, transparent) 45%,
+      transparent 74%
+    );
+  }
+
+  .co-spotlight-night::after {
+    background: radial-gradient(
+      360px circle at var(--co-mx, 65%) var(--co-my, 35%),
+      color-mix(in srgb, var(--color-pop-orange) 22%, transparent),
+      color-mix(in srgb, var(--color-highlight) 8%, transparent) 45%,
+      transparent 72%
+    );
+  }
+
+  /* 繁复内嵌双层细框卡片 */
+  .co-ornate-frame {
+    position: relative;
+  }
+
+  .co-ornate-frame::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: calc(var(--radius-lg) - 4px);
+    border: 1px dashed color-mix(in srgb, var(--color-brand-line) 55%, transparent);
+    pointer-events: none;
+    opacity: 0.55;
+    transition: opacity 240ms var(--ease-standard), border-color 240ms var(--ease-standard);
+  }
+
+  .co-ornate-frame:hover::before {
+    opacity: 0.95;
+    border-color: color-mix(in srgb, var(--color-pop-orange) 60%, transparent);
+  }
+
+  /* 主按钮暖金流光扫光 */
+  .co-btn-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .co-btn-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgb(255 255 255 / 24%) 48%,
+      transparent 76%
+    );
+    transform: translateX(-120%);
+    transition: transform 620ms var(--ease-pop);
+    pointer-events: none;
+  }
+
+  .co-btn-sheen:hover::after {
+    transform: translateX(120%);
   }
 
   .co-editorial-rule {
@@ -189,7 +332,7 @@ body {
 @keyframes co-route-fade {
   from {
     opacity: 0;
-    transform: translateY(-3px);
+    transform: translateY(10px) scale(0.994);
   }
   to {
     opacity: 1;
@@ -198,7 +341,7 @@ body {
 }
 
 .co-route-in {
-  animation: co-route-fade 180ms var(--ease-standard);
+  animation: co-route-fade 320ms var(--ease-pop);
 }
 
 .co-kinetic-mask,
@@ -338,6 +481,354 @@ body {
   animation: co-sandbox-flow 2.2s linear infinite;
 }
 
+/* 繁复编排动效：天文仪轨道、错峰浮现、鎏金流光、描边绘制、呼吸星芒 */
+@keyframes co-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes co-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes co-float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes co-star-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes co-gilded-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes co-stagger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes co-draw-stroke {
+  from {
+    stroke-dasharray: 280;
+    stroke-dashoffset: 280;
+  }
+  to {
+    stroke-dasharray: 280;
+    stroke-dashoffset: 0;
+  }
+}
+
+.co-orbit-cw {
+  animation: co-orbit-cw 54s linear infinite;
+}
+
+.co-orbit-ccw {
+  animation: co-orbit-ccw 38s linear infinite;
+}
+
+.co-float-slow {
+  animation: co-float-slow 6.5s ease-in-out infinite;
+}
+
+.co-star-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: co-star-pulse 3.6s ease-in-out infinite;
+}
+
+.co-star-spin {
+  transform-origin: center;
+  animation: co-orbit-cw 16s linear infinite;
+}
+
+.co-draw-line {
+  animation: co-draw-stroke 1.4s var(--ease-pop) both;
+}
+
+  .co-stagger-in {
+    animation: co-stagger-rise 460ms var(--ease-pop) both;
+    animation-delay: calc(var(--co-stagger, 0) * 55ms);
+  }
+
+  /* 3D 纸面与雕塑曲面微倾斜（由 SpotlightSurface 指针 CSS 变量驱动，零 React 重渲染） */
+  .co-tilt-3d {
+    transform: perspective(960px) rotateX(var(--co-rx, 0deg)) rotateY(var(--co-ry, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 280ms var(--ease-pop), box-shadow 280ms var(--ease-standard), border-color 240ms var(--ease-standard);
+    will-change: transform;
+  }
+
+  /* 3D 曲面拱顶高光与双层鎏金倒角（用于旗舰展卡、领奖台、课程卡与异常舞台） */
+  .co-curved-bevel {
+    box-shadow:
+      0 1.5px 0 rgb(255 255 255 / 75%) inset,
+      0 -1px 0 color-mix(in srgb, var(--color-brand-line) 55%, transparent) inset,
+      0 14px 36px -18px rgb(20 20 19 / 24%),
+      0 4px 12px -6px color-mix(in srgb, var(--color-brand) 18%, transparent);
+  }
+
+  /* 繁复卡片动力学反馈：轻抬 + 暖光阴影扩散 */
+  .co-card-kinetic {
+    transition:
+      transform 280ms var(--ease-pop),
+      box-shadow 280ms var(--ease-standard),
+      border-color 220ms var(--ease-standard),
+      background-color 220ms var(--ease-standard);
+  }
+
+  .co-card-kinetic:hover {
+    transform: translateY(-3px);
+    border-color: var(--color-brand-line);
+    box-shadow: var(--shadow-hover);
+  }
+
+  /* 鎏金雕花双线框（上下流动赤陶暖金光丝） */
+  .co-filigree-card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .co-filigree-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--color-brand-line) 18%,
+      var(--color-pop-orange) 50%,
+      var(--color-brand-line) 82%,
+      transparent 100%
+    );
+    background-size: 220% 100%;
+    animation: co-gilded-shimmer 5.2s linear infinite;
+  }
+
+  /* 徽标 / 展带持续斜向暖金扫光 */
+  @keyframes co-ribbon-sweep {
+    0%,
+    62% {
+      transform: translateX(-140%) skewX(-18deg);
+    }
+    100% {
+      transform: translateX(240%) skewX(-18deg);
+    }
+  }
+
+  .co-ribbon-shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .co-ribbon-shine::after {
+    content: "";
+    position: absolute;
+    inset: -20% 0;
+    width: 42%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(255 255 255 / 34%) 50%,
+      transparent 100%
+    );
+    animation: co-ribbon-sweep 5.6s var(--ease-pop) infinite;
+  }
+
+  /* 同心印章脉冲环（未读通知 / 活跃沙箱 / 流式推理 / 紧急待审） */
+  @keyframes co-pulse-ring {
+    0% {
+      transform: scale(0.92);
+      opacity: 0.72;
+    }
+    70%,
+    100% {
+      transform: scale(1.85);
+      opacity: 0;
+    }
+  }
+
+  .co-pulse-ring {
+    position: relative;
+  }
+
+  .co-pulse-ring::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 1.5px solid currentColor;
+    pointer-events: none;
+    animation: co-pulse-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  /* 竖向时间轴流动光束（Agent 步骤 / 治理事件 / 积分记录） */
+  @keyframes co-beam-drop {
+    0% {
+      top: -20%;
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
+    82% {
+      opacity: 1;
+    }
+    100% {
+      top: 100%;
+      opacity: 0;
+    }
+  }
+
+  .co-timeline-track {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .co-timeline-track::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 36px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--color-pop-orange) 50%,
+      transparent 100%
+    );
+    animation: co-beam-drop 3.4s ease-in-out infinite;
+  }
+
+  /* 编辑大号指标数字入场跃动 */
+  @keyframes co-number-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+      filter: blur(2px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+
+  .co-number-rise {
+    animation: co-number-rise 520ms var(--ease-pop) both;
+  }
+
+  /* 学术蜡封印章缓转 */
+  .co-seal-spin {
+    transform-origin: center;
+    animation: co-orbit-cw 28s linear infinite;
+  }
+
+  /* 投票激活弹跳 */
+  @keyframes co-vote-pop {
+    0% {
+      transform: scale(0.86);
+    }
+    55% {
+      transform: scale(1.14);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .co-vote-pop {
+    animation: co-vote-pop 320ms var(--ease-pop);
+  }
+
+  /* 页签激活弹性弹出 */
+  @keyframes co-tab-pop {
+    from {
+      opacity: 0.72;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .co-tab-active {
+    animation: co-tab-pop 220ms var(--ease-pop);
+  }
+
+  /* 画布顶光缓慢呼吸漂移 */
+  @keyframes co-skylight-drift {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.65;
+    }
+    50% {
+      transform: translate3d(-18px, 12px, 0) scale(1.06);
+      opacity: 0.92;
+    }
+  }
+
+  .co-skylight-drift {
+    animation: co-skylight-drift 18s ease-in-out infinite;
+  }
+
+  /* 观象台星核激活脉冲 */
+  @keyframes co-orb-pulse {
+    0%,
+    100% {
+      transform: scale(0.96);
+      opacity: 0.75;
+    }
+    50% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+  }
+
+  .co-orb-pulse {
+    animation: co-orb-pulse 2.2s ease-in-out infinite;
+  }
+
 /* 无障碍：减少动效时关闭所有装饰性动画 */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -355,9 +846,19 @@ body {
   }
 
   .co-skeleton,
-  .co-sandbox-busy {
+  .co-sandbox-busy,
+  .co-ai-surface::before,
+  .co-filigree-card::before,
+  .co-ribbon-shine::after,
+  .co-pulse-ring::after,
+  .co-timeline-track::after {
     animation: none;
     background-image: none;
+  }
+
+  .co-tilt-3d,
+  .co-card-kinetic:hover {
+    transform: none !important;
   }
 
   .co-route-in,
@@ -366,7 +867,20 @@ body {
   .co-drawer-in,
   .co-toast-in,
   .co-dropdown-in,
-  .co-tooltip-in {
+  .co-tooltip-in,
+  .co-orbit-cw,
+  .co-orbit-ccw,
+  .co-float-slow,
+  .co-star-pulse,
+  .co-star-spin,
+  .co-draw-line,
+  .co-stagger-in,
+  .co-number-rise,
+  .co-seal-spin,
+  .co-vote-pop,
+  .co-tab-active,
+  .co-skylight-drift,
+  .co-orb-pulse {
     animation: none;
   }
 }

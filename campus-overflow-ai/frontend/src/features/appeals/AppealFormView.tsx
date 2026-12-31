@@ -4,12 +4,15 @@
 // 封禁信息回显自 session me（后端 UserResponse 仅含 status/ban_reason，封禁时间字段后端暂无，
 // 二期补充后回显）；申诉理由 ≥30 字校验 + 计数；提交走 T-15 的 POST /api/appeals，
 // 网络/5xx 失败统一兜底文案，失败不清空已输入内容
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { ApiError, apiFetch } from "@/api/client";
-import { Button, Card, EmptyState, LoadingSkeleton, Textarea, Toast } from "@/shared/components";
+import { Button, EmptyState, LoadingSkeleton, Textarea, Toast } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { ScaleIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useSessionStore } from "@/shared/stores/session-store";
 
 const REASON_MIN = 30;
@@ -185,76 +188,124 @@ export function AppealFormView() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {successToast ? (
         <Toast tone="success" message={successToast} onClose={() => setSuccessToast(null)} />
       ) : null}
 
       {me?.status === "banned" ? (
-        <Card>
-          <dl className="flex flex-col gap-2 text-[14px]">
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-ink-subtle">账号状态</dt>
-              <dd className="font-medium text-danger-ink">已封禁</dd>
+        <SpotlightSurface
+          as="section"
+          tone="paper"
+          ornateCorners
+          className="co-surface co-ornate-frame co-stagger-in group relative overflow-hidden p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex size-8 items-center justify-center rounded-[10px] border border-danger-line bg-danger-soft text-danger-ink shadow-card">
+              <ScaleIcon className="size-4" />
+            </span>
+            <div>
+              <p className="co-kicker text-danger-ink">处置档案</p>
+              <h2 className="co-heading text-[16px] text-ink">账号封禁记录</h2>
             </div>
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-ink-subtle">封禁原因</dt>
+          </div>
+          <OrnateRuleDivider className="my-3.5" />
+          <dl className="flex flex-col gap-2.5 text-[14px]">
+            <div className="flex gap-3">
+              <dt className="w-20 shrink-0 text-ink-subtle">账号状态</dt>
+              <dd className="inline-flex rounded-full border border-danger-line bg-danger-soft px-2.5 py-0.5 text-[12px] font-bold text-danger-ink">
+                已封禁
+              </dd>
+            </div>
+            <div className="flex gap-3">
+              <dt className="w-20 shrink-0 text-ink-subtle">封禁原因</dt>
               <dd className="text-ink">{me.ban_reason ?? "未记录封禁原因"}</dd>
             </div>
             {me.banned_until !== undefined ? (
-              <div className="flex gap-2">
-                <dt className="shrink-0 text-ink-subtle">
+              <div className="flex gap-3">
+                <dt className="w-20 shrink-0 text-ink-subtle">
                   {me.banned_until ? "封禁至" : "封禁期限"}
                 </dt>
-                <dd className="text-ink">
+                <dd className="font-mono text-ink">
                   {me.banned_until ? formatDeadline(me.banned_until) : "永久封禁"}
                 </dd>
               </div>
             ) : null}
           </dl>
-        </Card>
+        </SpotlightSurface>
       ) : (
-        <Card>
-          <p className="text-[14px] text-ink">
-            本次申诉关联最近一次内容处置（工单 #{eligibility.case_id}）。
-          </p>
-        </Card>
+        <SpotlightSurface
+          as="section"
+          tone="paper"
+          ornateCorners
+          className="co-surface co-ornate-frame co-stagger-in group relative overflow-hidden p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex size-8 items-center justify-center rounded-[10px] border border-brand-line/70 bg-brand-soft text-brand shadow-card">
+              <ScaleIcon className="size-4" />
+            </span>
+            <p className="text-[14px] font-medium text-ink">
+              本次申诉关联最近一次内容处置（工单 #{eligibility.case_id}）。
+            </p>
+          </div>
+        </SpotlightSurface>
       )}
 
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-        <div>
-          <Textarea
-            label="申诉理由"
+      <SpotlightSurface
+        as="div"
+        tone="paper"
+        ornateCorners
+        style={{ "--co-stagger": 1 } as CSSProperties}
+        className="co-surface co-ornate-frame co-stagger-in group relative overflow-hidden p-5 sm:p-6"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="co-kicker inline-flex items-center gap-1.5 text-brand">
+            <ScaleIcon className="size-3.5" />
+            申诉陈情台
+          </span>
+          <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-mono text-[11px] text-ink-subtle">
+            {REASON_MIN}–{REASON_MAX} 字
+          </span>
+        </div>
+        <OrnateRuleDivider className="mb-4 mt-3" />
+
+        <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+          <div>
+            <Textarea
+              label="申诉理由"
               maxLength={REASON_MAX}
-            value={reason}
-            rows={6}
-            placeholder="请说明你认为处置有误的原因、相关背景与诉求（不少于 30 字）…"
-            error={reasonError ?? undefined}
-            onChange={(event) => {
-              setReason(event.target.value);
-              if (reasonError !== null) setReasonError(null);
-            }}
-          />
-          <p className="mt-1 text-right text-[12px] text-ink-subtle" aria-live="polite">
-            已输入 {reason.trim().length} 字 / 至少 {REASON_MIN} 字，最多 {REASON_MAX} 字
-          </p>
-        </div>
+              value={reason}
+              rows={6}
+              placeholder="请说明你认为处置有误的原因、相关背景与诉求（不少于 30 字）…"
+              error={reasonError ?? undefined}
+              onChange={(event) => {
+                setReason(event.target.value);
+                if (reasonError !== null) setReasonError(null);
+              }}
+            />
+            <p className="mt-1.5 text-right font-mono text-[12px] tabular-nums text-ink-subtle" aria-live="polite">
+              已输入 {reason.trim().length} 字 / 至少 {REASON_MIN} 字，最多 {REASON_MAX} 字
+            </p>
+          </div>
 
-        {submitError ? (
-          <p role="alert" className="text-[13px] text-danger-ink">
-            {submitError}
-          </p>
-        ) : null}
+          {submitError ? (
+            <p role="alert" className="rounded-[10px] border border-danger-line bg-danger-soft px-3.5 py-2 text-[13px] font-medium text-danger-ink">
+              {submitError}
+            </p>
+          ) : null}
 
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => router.back()} disabled={isSubmitting}>
-            取消
-          </Button>
-          <Button type="submit" disabled={!!successToast} isLoading={isSubmitting}>
-            {isSubmitting ? "提交中…" : "提交申诉"}
-          </Button>
-        </div>
-      </form>
+          <OrnateRuleDivider />
+
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => router.back()} disabled={isSubmitting}>
+              取消
+            </Button>
+            <Button type="submit" disabled={!!successToast} isLoading={isSubmitting} className="co-btn-sheen">
+              {isSubmitting ? "提交中…" : "提交申诉"}
+            </Button>
+          </div>
+        </form>
+      </SpotlightSurface>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 // 申诉处理（T-15-D 接真实数据）：状态筛选 + 申诉表 + 弹窗复核。
 // 数据源 GET /api/governance/appeals；复核 POST resolve（accepted 撤销处置 /
 // rejected 维持），仅显式选择复核结果时提交；结果通知当事人（后端同事务）。
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { fetchAppeals, resolveAppeal } from "@/api/governance";
 import {
@@ -18,6 +18,8 @@ import {
   Toast,
   type ToastTone,
 } from "@/shared/components";
+import { ScaleIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 
 const PAGE_SIZE = 20;
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
@@ -77,15 +79,21 @@ export function AppealsAdminView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="co-kicker text-brand">申诉复核</p>
+      <SpotlightSurface
+        ornateCorners
+        className="co-surface co-ornate-frame flex flex-wrap items-end justify-between gap-3 p-4 sm:p-5"
+      >
+        <div className="relative z-10">
+          <p className="co-kicker inline-flex items-center gap-1.5 text-brand">
+            <ScaleIcon className="size-3.5" />
+            <span>申诉复核</span>
+          </p>
           <h2 className="co-heading mt-1 text-[24px] text-ink">申诉材料</h2>
           <p className="mt-1 text-[13px] text-ink-muted">
             复核被处置用户的申诉，撤销或维持原处置都会通知当事人。
           </p>
         </div>
-        <div className="w-full sm:w-[160px]">
+        <div className="relative z-10 w-full sm:w-[168px]">
           <Select
             label="状态"
             value={status}
@@ -96,7 +104,7 @@ export function AppealsAdminView() {
             options={STATUS_OPTIONS}
           />
         </div>
-      </div>
+      </SpotlightSurface>
 
       {state.isLoading ? <LoadingSkeleton variant="detail" count={3} /> : null}
       {state.error !== null ? (
@@ -105,10 +113,10 @@ export function AppealsAdminView() {
 
       {!state.isLoading && state.error === null ? (
         <>
-          <div className="co-surface min-w-0 overflow-x-auto">
-            <table className="w-full tabular-nums border-collapse text-left max-md:block md:min-w-[760px]">
+          <SpotlightSurface ornateCorners className="co-surface co-ornate-frame min-w-0 overflow-x-auto">
+            <table className="relative z-10 w-full tabular-nums border-collapse text-left max-md:block md:min-w-[760px]">
               <thead className="max-md:sr-only">
-                <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                <tr className="border-b border-line bg-panel/85 text-[12px] font-semibold text-ink-muted">
                   <th scope="col" className="py-3 pl-5 pr-4 font-semibold">申诉人</th>
                   <th scope="col" className="py-3 pr-4 font-semibold">关联工单</th>
                   <th scope="col" className="py-3 pr-4 font-semibold">申诉理由</th>
@@ -118,10 +126,14 @@ export function AppealsAdminView() {
                 </tr>
               </thead>
               <tbody className="max-md:block">
-                {appeals.map((item) => (
-                  <tr key={item.id} className="max-md:grid max-md:grid-cols-2 max-md:items-center max-md:gap-2 max-md:p-4 max-md:[&>td]:p-0 border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft">
-                    <td className="py-3 pl-5 pr-4">用户 #{item.user_id}</td>
-                    <td className="py-3 pr-4">工单 #{item.case_id}</td>
+                {appeals.map((item, index) => (
+                  <tr
+                    key={item.id}
+                    style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+                    className="co-stagger-in max-md:grid max-md:grid-cols-2 max-md:items-center max-md:gap-2 max-md:p-4 max-md:[&>td]:p-0 border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft/65"
+                  >
+                    <td className="py-3 pl-5 pr-4 font-medium text-ink">用户 #{item.user_id}</td>
+                    <td className="py-3 pr-4 font-mono text-ink-muted">工单 #{item.case_id}</td>
                     <td className="max-md:col-span-2 max-md:break-words md:max-w-[280px] md:truncate py-3 pr-4" title={item.reason}>
                       {item.reason}
                     </td>
@@ -129,10 +141,15 @@ export function AppealsAdminView() {
                       {new Date(item.created_at).toLocaleString("zh-CN")}
                     </td>
                     <td className="whitespace-nowrap py-3 pr-4">
-                      <StatusBadge
-                        tone={item.status === "pending" ? "open" : "closed"}
-                        label={STATUS_LABELS[item.status] ?? item.status}
-                      />
+                      <span className="inline-flex items-center gap-1.5">
+                        {item.status === "pending" ? (
+                          <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-warning text-warning" />
+                        ) : null}
+                        <StatusBadge
+                          tone={item.status === "pending" ? "open" : "closed"}
+                          label={STATUS_LABELS[item.status] ?? item.status}
+                        />
+                      </span>
                     </td>
                     <td className="max-md:break-words max-md:text-right py-3 pr-4">
                       {item.status === "pending" ? (
@@ -156,7 +173,7 @@ export function AppealsAdminView() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </SpotlightSurface>
           {appeals.length === 0 ? (
             <EmptyState
               title="暂无申诉"

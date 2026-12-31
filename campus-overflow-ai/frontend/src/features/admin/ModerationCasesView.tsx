@@ -4,7 +4,7 @@
 // 数据源 GET /api/governance/moderation/cases（仅管理员，后端二次鉴权）；
 // [处理] 跳转审批中心并定位工单；本页只读，处置动作在审批中心完成。
 import { CASE_STATUS_LABELS, RISK_LABELS, SOURCE_LABELS, TARGET_LABELS } from "@/features/agent-assist/moderationLabels";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 
 import { fetchModerationCases } from "@/api/governance";
@@ -18,6 +18,8 @@ import {
   Select,
   TabNav,
 } from "@/shared/components";
+import { ArrowRightIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import { ApprovalRequestPanel } from "./ApprovalRequestPanel";
 
@@ -51,13 +53,17 @@ export function ModerationCasesView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <details className="co-surface p-4">
-        <summary className="cursor-pointer text-[13px] font-semibold text-brand">预览治理动作并提交待审核申请</summary>
-        <div className="mt-3"><ApprovalRequestPanel /></div>
-      </details>
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame p-4">
+        <details className="relative z-10">
+          <summary className="co-focusable cursor-pointer text-[13px] font-semibold text-brand hover:text-brand-strong">
+            预览治理动作并提交待审核申请
+          </summary>
+          <div className="mt-3"><ApprovalRequestPanel /></div>
+        </details>
+      </SpotlightSurface>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full sm:w-[140px]">
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-wrap items-end justify-between gap-3 p-4">
+        <div className="relative z-10 w-full sm:w-[160px]">
           <Select
             label="来源"
             value={source}
@@ -72,16 +78,17 @@ export function ModerationCasesView() {
             ]}
           />
         </div>
-      </div>
-
-      <TabNav
-        tabs={STATUS_TABS}
-        active={activeTab}
-        onChange={(next) => {
-          setActiveTab(next);
-          setPage(1);
-        }}
-      />
+        <div className="relative z-10 min-w-0 flex-1">
+          <TabNav
+            tabs={STATUS_TABS}
+            active={activeTab}
+            onChange={(next) => {
+              setActiveTab(next);
+              setPage(1);
+            }}
+          />
+        </div>
+      </SpotlightSurface>
 
       {state.isLoading ? <LoadingSkeleton variant="detail" count={3} /> : null}
       {state.error !== null ? (
@@ -90,10 +97,10 @@ export function ModerationCasesView() {
 
       {!state.isLoading && state.error === null ? (
         <>
-          <div className="co-surface min-w-0 overflow-x-auto">
-            <table className="w-full tabular-nums min-w-[820px] border-collapse text-left">
+          <SpotlightSurface ornateCorners className="co-surface co-ornate-frame min-w-0 overflow-x-auto">
+            <table className="relative z-10 w-full tabular-nums min-w-[820px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                <tr className="border-b border-line bg-panel/85 text-[12px] font-semibold text-ink-muted">
                   <th scope="col" className="py-3 pl-5 pr-4 font-semibold">编号</th>
                   <th scope="col" className="py-3 pr-4 font-semibold">目标</th>
                   <th scope="col" className="py-3 pr-4 font-semibold">风险</th>
@@ -104,23 +111,39 @@ export function ModerationCasesView() {
                 </tr>
               </thead>
               <tbody>
-                {cases.map((item) => (
+                {cases.map((item, index) => (
                   <tr
                     key={item.id}
+                    style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
                     // 待处理工单可拖进右侧治理助手：拖拽载荷就是给模型的请求文本
                     draggable={item.status === "pending" || item.status === "agent_proposed"}
                     onDragStart={(event) => {
                       event.dataTransfer.effectAllowed = "copy";
                       event.dataTransfer.setData("text/plain", reviewCasePrompt(item));
                     }}
-                    className="border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft"
+                    className="co-stagger-in group border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft/65"
                   >
-                    <td className="py-3 pl-5 pr-4">#{item.id}</td>
-                    <td className="py-3 pr-4">
+                    <td className="py-3 pl-5 pr-4 font-mono text-ink-muted">#{item.id}</td>
+                    <td className="py-3 pr-4 font-medium text-ink">
                       {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id}
                     </td>
-                    <td className="py-3 pr-4">{RISK_LABELS[item.risk_level] ?? item.risk_level}</td>
-                    <td className="py-3 pr-4">{SOURCE_LABELS[item.source] ?? item.source}</td>
+                    <td className="py-3 pr-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                          item.risk_level === "high"
+                            ? "bg-danger-soft text-danger-ink"
+                            : item.risk_level === "medium"
+                              ? "bg-warning-soft text-warning-ink"
+                              : "bg-panel text-ink-subtle"
+                        }`}
+                      >
+                        {item.risk_level === "high" && (item.status === "pending" || item.status === "agent_proposed") ? (
+                          <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-danger text-danger" />
+                        ) : null}
+                        {RISK_LABELS[item.risk_level] ?? item.risk_level}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-4 text-ink-muted">{SOURCE_LABELS[item.source] ?? item.source}</td>
                     <td className="max-w-[280px] truncate py-3 pr-4" title={item.reason}>
                       {item.reason}
                     </td>
@@ -134,9 +157,10 @@ export function ModerationCasesView() {
                       {item.status === "pending" || item.status === "agent_proposed" ? (
                         <Link
                           href={`/admin/moderation/approvals?case_id=${item.id}`}
-                          className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
+                          className="co-focusable inline-flex min-h-9 items-center gap-1 font-medium text-brand hover:text-brand-strong hover:underline"
                         >
                           处理
+                          <ArrowRightIcon className="size-3.5 transition-transform duration-200 ease-pop motion-safe:group-hover:translate-x-0.5" />
                         </Link>
                       ) : (
                         <span className="text-ink-subtle">—</span>
@@ -146,7 +170,7 @@ export function ModerationCasesView() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </SpotlightSurface>
           {cases.length === 0 ? (
             <EmptyState
               title="暂无工单"

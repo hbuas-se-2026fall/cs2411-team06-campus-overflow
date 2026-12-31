@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { ApiError } from "@/api/client";
 import {
@@ -17,6 +17,9 @@ import {
   LoadingSkeleton,
   Pagination,
 } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { MessageSquareIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { COMMENT_MAX_LEN } from "@/shared/constants/domain";
 import type { CommentListItem } from "@/shared/types/question";
 import { formatRelativeTime } from "@/shared/utils/format";
@@ -241,8 +244,17 @@ export function CommentList({
 
       {status === "ready" && items.length > 0 ? (
         <ul className="flex flex-col gap-3">
-          {items.map((comment) => (
-            <li key={comment.id} id={`comment-${comment.id}`} className="scroll-mt-24 target:ring-2 target:ring-brand rounded-[14px] border border-line bg-canvas p-4">
+          {items.map((comment, index) => (
+            <li
+              key={comment.id}
+              id={`comment-${comment.id}`}
+              style={{ "--co-stagger": Math.min(index, 10) } as CSSProperties}
+              className="co-stagger-in co-card-kinetic group/comment relative scroll-mt-24 rounded-[14px] border border-line bg-canvas p-4 pl-5 shadow-card target:ring-2 target:ring-brand"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-3 left-0 w-[3px] rounded-full bg-transparent transition-colors duration-200 group-hover/comment:bg-brand"
+              />
               <CommentBody
                 author={comment.author}
                 body={comment.body}
@@ -256,9 +268,14 @@ export function CommentList({
               />
 
               {comment.replies.length > 0 ? (
-                <ul className="mt-3 flex flex-col gap-2 border-l border-line pl-4">
-                  {comment.replies.map((reply) => (
-                    <li key={reply.id} id={`comment-${reply.id}`} className="scroll-mt-24 target:ring-2 target:ring-brand">
+                <ul className="mt-3 flex flex-col gap-2.5 border-l-2 border-brand-line/55 pl-4">
+                  {comment.replies.map((reply, replyIndex) => (
+                    <li
+                      key={reply.id}
+                      id={`comment-${reply.id}`}
+                      style={{ "--co-stagger": Math.min(replyIndex, 8) } as CSSProperties}
+                      className="co-stagger-in scroll-mt-24 rounded-[10px] border border-line/60 bg-panel/45 px-3 py-2.5 transition-colors duration-150 hover:border-brand-line/60 hover:bg-highlight-soft/75 target:ring-2 target:ring-brand"
+                    >
                       <CommentBody
                         author={reply.author}
                         body={reply.body}
@@ -273,7 +290,7 @@ export function CommentList({
 
               {replyTo === comment.id ? (
                 <form
-                  className="mt-3 flex flex-col gap-2"
+                  className="co-stagger-in mt-3 flex flex-col gap-2 rounded-[10px] border border-brand-line/60 bg-highlight-soft/45 p-3"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void submitComment(replyBody, comment.id);
@@ -286,20 +303,20 @@ export function CommentList({
                     maxLength={COMMENT_MAX_LEN}
                     placeholder={`回复 ${comment.author}`}
                     aria-label={`回复 ${comment.author}`}
-                    className="co-focusable w-full resize-y rounded-[8px] border border-line bg-canvas px-3 py-2 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+                    className="co-field co-focusable resize-y py-2 text-[13px]"
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setReplyTo(null)}
-                      className="co-focusable cursor-pointer rounded-[8px] px-3 py-1.5 text-[13px] text-ink-muted hover:bg-panel"
+                      className="co-focusable cursor-pointer rounded-[8px] px-3 py-1.5 text-[13px] text-ink-muted transition-colors hover:bg-panel"
                     >
                       取消
                     </button>
                     <button
                       type="submit"
                       disabled={pending}
-                      className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-3 py-1.5 text-[13px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+                      className="co-focusable co-btn-sheen cursor-pointer rounded-[8px] border border-brand-strong/20 bg-brand px-3.5 py-1.5 text-[13px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-200 ease-pop hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
                     >
                       发布回复
                     </button>
@@ -316,42 +333,58 @@ export function CommentList({
       ) : null}
 
       {error ? (
-        <p role="alert" className="rounded-[8px] border border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-ink">
+        <p role="alert" className="rounded-[10px] border border-danger-line bg-danger-soft px-3.5 py-2 text-[13px] text-danger-ink">
           {error}
         </p>
       ) : null}
 
-      <form
-        className="flex flex-col gap-2 rounded-[14px] border border-line bg-canvas p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submitComment(body);
-        }}
+      <SpotlightSurface
+        as="div"
+        tone="paper"
+        ornateCorners
+        className="co-surface co-ornate-frame group relative overflow-hidden p-4 sm:p-5"
       >
-        <label className="flex flex-col gap-1.5">
-          <span className="co-heading text-[15px] text-ink">{variant === "followup" ? "写追问" : "写评论"}</span>
-          <textarea
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            rows={3}
-            maxLength={COMMENT_MAX_LEN}
-            placeholder={variant === "followup" ? "继续向 AI 提问，AI 会基于站内资料续答（最多 1000 字）" : "补充说明，或询问细节（最多 1000 字）"}
-            className="co-focusable w-full resize-y rounded-[8px] border border-line bg-canvas px-3 py-2 text-[13px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
-          />
-        </label>
-        {waitingAiReply ? (
-          <p role="status" className="text-[12px] text-brand-strong">AI 正在根据站内资料续答，请稍候…</p>
-        ) : null}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={pending}
-            className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-4 py-2 text-[14px] font-bold text-white transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
-          >
-            {pending ? "提交中…" : variant === "followup" ? "发出追问" : "发表评论"}
-          </button>
-        </div>
-      </form>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submitComment(body);
+          }}
+        >
+          <label className="flex flex-col gap-2">
+            <span className="inline-flex items-center gap-2">
+              <span className="inline-flex size-6 items-center justify-center rounded-[7px] border border-brand-line/60 bg-brand-soft text-brand">
+                <MessageSquareIcon className="size-3.5" />
+              </span>
+              <span className="co-heading text-[15px] text-ink">{variant === "followup" ? "写追问" : "写评论"}</span>
+            </span>
+            <OrnateRuleDivider />
+            <textarea
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              rows={3}
+              maxLength={COMMENT_MAX_LEN}
+              placeholder={variant === "followup" ? "继续向 AI 提问，AI 会基于站内资料续答（最多 1000 字）" : "补充说明，或询问细节（最多 1000 字）"}
+              className="co-field co-focusable mt-1 resize-y py-2 text-[13px] leading-relaxed"
+            />
+          </label>
+          {waitingAiReply ? (
+            <p role="status" className="inline-flex items-center gap-2 text-[12px] font-medium text-brand-strong">
+              <span aria-hidden="true" className="co-pulse-ring size-2 rounded-full bg-brand text-brand" />
+              AI 正在根据站内资料续答，请稍候…
+            </p>
+          ) : null}
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={pending}
+              className="co-focusable co-btn-sheen cursor-pointer rounded-[10px] border border-brand-strong/20 bg-brand px-4 py-2 text-[14px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-200 ease-pop hover:-translate-y-0.5 hover:bg-brand-strong hover:shadow-hover active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+            >
+              {pending ? "提交中…" : variant === "followup" ? "发出追问" : "发表评论"}
+            </button>
+          </div>
+        </form>
+      </SpotlightSurface>
 
       <ConfirmDialog
         open={deleteTarget !== null}

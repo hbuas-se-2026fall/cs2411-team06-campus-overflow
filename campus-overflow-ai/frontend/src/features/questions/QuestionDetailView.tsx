@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 
 import { recommendAnswer } from "@/api/answers";
 import { ApiError } from "@/api/client";
@@ -15,8 +15,11 @@ import {
   uncertifyAnswer,
   vote,
 } from "@/api/questions";
-import { EmptyState, ErrorState, LoadingSkeleton, Pagination, StatusBadge, TagChip } from "@/shared/components";
+import { Avatar, EmptyState, ErrorState, LoadingSkeleton, Pagination, StatusBadge, TagChip } from "@/shared/components";
 import { MarkdownBody } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { ClockIcon, EyeIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { ANSWER_SORTS, QUESTION_STATUS, USER_ROLE } from "@/shared/constants/domain";
 import { useSessionStore } from "@/shared/stores/session-store";
 import type { AnswerSort, QuestionDetail } from "@/shared/types/question";
@@ -246,12 +249,14 @@ export function QuestionDetailView({
 
   return (
     <div className="flex flex-col gap-4">
-      <nav aria-label="面包屑" className="flex items-center gap-2 font-mono text-[12px] text-ink-subtle">
-        <Link href="/" className="co-focusable font-bold text-ink-muted hover:text-brand">
+      <nav aria-label="面包屑" className="flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
+        <Link href="/" className="co-focusable rounded-full border border-line bg-panel px-2.5 py-0.5 font-medium text-ink-muted hover:border-brand-line hover:text-brand">
           问题广场
         </Link>
-        <span aria-hidden="true" className="text-brand">/</span>
-        <span>{detail.course_name || courseName || `课程 ${detail.course_id}`}</span>
+        <span aria-hidden="true" className="text-brand-line">/</span>
+        <span className="rounded-full border border-brand-line bg-brand-soft px-2.5 py-0.5 font-medium text-brand-strong">
+          {detail.course_name || courseName || `课程 ${detail.course_id}`}
+        </span>
       </nav>
 
       {banner ? (
@@ -274,67 +279,91 @@ export function QuestionDetailView({
       ) : null}
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <article className="relative overflow-hidden rounded-[12px] border border-line bg-canvas p-6 pl-7">
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          <SpotlightSurface
+            as="article"
+            tone="paper"
+            filigree
+            className="co-surface co-filigree-card group relative overflow-hidden p-6 pl-7"
+          >
             <span
               aria-hidden="true"
-              className="absolute inset-y-4 left-0 w-[2px] rounded-full bg-brand-line"
+              className="pointer-events-none absolute inset-y-4 left-0 z-[2] w-[3px] rounded-r-full bg-brand/80 transition-colors duration-200 group-hover:bg-brand"
             />
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="co-kicker mb-2 text-brand">问题详情</p>
-                <h1 className="co-heading text-[32px] leading-[1.15] text-ink">{detail.title}</h1>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-6 left-[5px] z-[2] w-px rounded-full bg-brand-line transition-colors duration-200 group-hover:bg-pop-orange/80"
+            />
+            <div className="relative z-[1]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="co-kicker mb-2 inline-flex items-center gap-1.5 text-brand">
+                    <span aria-hidden="true" className="size-1.5 rotate-45 bg-pop-orange" />
+                    问题详情
+                  </p>
+                  <h1 className="co-display text-[32px] leading-[1.15] text-ink">{detail.title}</h1>
+                </div>
+                <span className={resolved ? "inline-flex rounded-full ring-2 ring-success/20" : "inline-flex"}>
+                  <StatusBadge
+                    tone={resolved ? "done" : "open"}
+                    label={resolved ? "已解决" : "未解决"}
+                  />
+                </span>
               </div>
-              <StatusBadge
-                tone={resolved ? "done" : "open"}
-                label={resolved ? "已解决" : "未解决"}
-              />
-            </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] font-medium text-ink-subtle">
-              <Link
-                href={`/users/${detail.author_id}`}
-                className="co-focusable font-bold text-ink-muted hover:text-brand"
-              >
-                {detail.author}
-              </Link>
-              <span aria-hidden="true" className="font-mono text-brand">/</span>
-              <span>{formatRelativeTime(detail.created_at)}</span>
-              <span aria-hidden="true" className="font-mono text-brand">/</span>
-              <span className="font-mono">{detail.view_count} 浏览</span>
-              {isAsker ? (
-                <>
-                  <span aria-hidden="true" className="font-mono text-brand">/</span>
-                  <Link
-                    href={`/questions/${detail.id}/edit`}
-                    className="co-focusable rounded-[4px] border border-line bg-canvas px-1.5 py-0.5 font-bold text-ink hover:bg-highlight"
-                  >
-                    编辑
-                  </Link>
-                </>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] font-medium text-ink-subtle">
+                <Avatar name={detail.author} size="sm" className="border-brand-line bg-brand-soft text-brand-strong" />
+                <Link
+                  href={`/users/${detail.author_id}`}
+                  className="co-focusable font-bold text-ink-muted transition-colors hover:text-brand"
+                >
+                  {detail.author}
+                </Link>
+                <span aria-hidden="true" className="size-1 rotate-45 bg-brand-line" />
+                <span className="inline-flex items-center gap-1">
+                  <ClockIcon className="size-3.5" />
+                  {formatRelativeTime(detail.created_at)}
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono">
+                  <EyeIcon className="size-3.5" />
+                  {detail.view_count} 浏览
+                </span>
+                {isAsker ? (
+                  <>
+                    <span aria-hidden="true" className="font-mono text-brand">/</span>
+                    <Link
+                      href={`/questions/${detail.id}/edit`}
+                      className="co-focusable rounded-[4px] border border-line bg-canvas px-1.5 py-0.5 font-bold text-ink transition-colors hover:border-brand-line hover:bg-highlight"
+                    >
+                      编辑
+                    </Link>
+                  </>
+                ) : null}
+              </div>
+
+              {detail.tags.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {detail.tags.map((tag) => (
+                    <TagChip key={tag.id} label={tag.name} />
+                  ))}
+                </div>
               ) : null}
-            </div>
 
-            {detail.tags.length > 0 ? (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {detail.tags.map((tag) => (
-                  <TagChip key={tag.id} label={tag.name} />
-                ))}
-              </div>
-            ) : null}
+              <OrnateRuleDivider className="mt-5" />
 
-            <div className="mt-5 flex items-start gap-4 border-t border-line pt-5">
-              <VoteControl
-                score={detail.vote_score}
-                myVote={detail.my_vote}
-                label="问题票数"
-                onVote={(value) => void handleQuestionVote(value)}
-              />
-              <div className="min-w-0 flex-1">
-                <MarkdownBody content={detail.body} />
+              <div className="mt-5 flex items-start gap-4">
+                <VoteControl
+                  score={detail.vote_score}
+                  myVote={detail.my_vote}
+                  label="问题票数"
+                  onVote={(value) => void handleQuestionVote(value)}
+                />
+                <div className="min-w-0 flex-1">
+                  <MarkdownBody content={detail.body} />
+                </div>
               </div>
             </div>
-          </article>
+          </SpotlightSurface>
 
           <SuggestTagsCard
             questionId={detail.id}
@@ -348,25 +377,34 @@ export function QuestionDetailView({
             }}
           />
 
-          <section className="flex flex-col gap-3">
+          <OrnateRuleDivider />
+
+          <section className="flex flex-col gap-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="co-heading text-[20px] text-ink">
+              <h2 className="co-heading inline-flex items-center gap-2 text-[20px] text-ink">
+                <span aria-hidden="true" className="size-1.5 rotate-45 bg-brand" />
                 {answerPage.status === "ready" ? `${answerPage.total} 个回答` : "回答"}
               </h2>
-              <div className="flex items-center gap-1 rounded-[8px] border border-line bg-panel p-1">
+              <div className="flex items-center gap-1 rounded-[8px] border border-line bg-panel/90 p-1 shadow-[inset_0_1px_2px_rgb(20_20_19/4%)]">
                 {ANSWER_SORTS.map((value) => (
                   <button
                     key={value}
                     type="button"
                     onClick={() => setAnswerSort(value)}
                     aria-pressed={answerSort === value}
-                    className={`co-focusable cursor-pointer rounded-[6px] px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ease-standard ${
+                    className={`co-focusable relative cursor-pointer rounded-[6px] px-3 py-1.5 text-[13px] font-medium transition-all duration-200 ease-pop ${
                       answerSort === value
-                        ? "bg-canvas font-semibold text-brand-strong shadow-xs"
-                        : "text-ink-muted hover:text-ink"
+                        ? "co-tab-active bg-canvas font-semibold text-brand-strong shadow-card ring-1 ring-brand-line/60"
+                        : "text-ink-muted hover:bg-canvas/70 hover:text-ink"
                     }`}
                   >
                     {ANSWER_SORT_LABELS[value]}
+                    {answerSort === value ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-2.5 bottom-0.5 h-[2px] rounded-full bg-gradient-to-r from-brand via-pop-orange to-brand"
+                      />
+                    ) : null}
                   </button>
                 ))}
               </div>
@@ -385,9 +423,13 @@ export function QuestionDetailView({
                 description="把你的思路写下来，帮同学也帮自己。"
               />
             ) : (
-              <ul className="flex flex-col gap-3">
-                {answers.map((answer) => (
-                  <li key={answer.id} className="co-scroll-reveal">
+              <ul className="flex flex-col gap-3.5">
+                {answers.map((answer, index) => (
+                  <li
+                    key={answer.id}
+                    className="co-stagger-in"
+                    style={{ "--co-stagger": Math.min(index, 10) } as CSSProperties}
+                  >
                     <AnswerCard
                       answer={answer}
                       canAccept={isAsker}
@@ -427,6 +469,8 @@ export function QuestionDetailView({
             <AnswerForm onSubmit={handleCreateAnswer} />
           </section>
 
+          <OrnateRuleDivider />
+
           <CommentList
             key={detail.id}
             targetType="question"
@@ -437,20 +481,49 @@ export function QuestionDetailView({
         </div>
 
         <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-[280px]">
-          <section className="relative overflow-hidden rounded-[12px] border border-line bg-canvas p-4 pl-5">
+          <SpotlightSurface
+            as="section"
+            ornateCorners
+            className="co-surface co-ornate-frame co-stagger-in group relative overflow-hidden p-5"
+            style={{ "--co-stagger": 1 } as CSSProperties}
+          >
             <span
               aria-hidden="true"
-              className="absolute inset-y-3 left-0 w-[2px] rounded-full bg-brand-line"
+              className="pointer-events-none absolute inset-y-3 left-0 z-[2] w-[3px] rounded-r-full bg-brand-line transition-colors duration-200 group-hover:bg-brand"
             />
-            <p className="co-kicker text-ink-subtle">提问者</p>
-            <Link
-              href={`/users/${detail.author_id}`}
-              className="co-focusable mt-2 inline-flex items-center gap-1.5 font-editorial text-[16px] font-medium text-ink transition-colors hover:text-brand"
-            >
-              {detail.author}
-              <span aria-hidden="true" className="font-sans text-[13px] text-ink-subtle">→</span>
-            </Link>
-          </section>
+            <div className="relative z-[1]">
+              <p className="co-kicker inline-flex items-center gap-1.5 text-ink-subtle">
+                <span aria-hidden="true" className="size-1 rotate-45 bg-brand" />
+                提问者
+              </p>
+              <Link
+                href={`/users/${detail.author_id}`}
+                className="co-focusable group/author mt-3 inline-flex items-center gap-2.5 text-[16px] font-medium text-ink transition-colors hover:text-brand"
+              >
+                <Avatar name={detail.author} size="md" className="border-brand-line bg-brand-soft text-brand-strong" />
+                {detail.author}
+                <span
+                  aria-hidden="true"
+                  className="inline-block font-sans text-[13px] text-ink-subtle transition-transform duration-200 ease-pop group-hover/author:translate-x-1 group-hover/author:text-brand"
+                >
+                  →
+                </span>
+              </Link>
+              <OrnateRuleDivider className="mt-4" />
+              <div className="mt-3 flex flex-col gap-2 text-[12px] text-ink-muted">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-subtle">发布时间</span>
+                  <span className="font-medium">{formatRelativeTime(detail.created_at)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-subtle">当前状态</span>
+                  <span className={resolved ? "font-semibold text-success-ink" : "font-semibold text-warning-ink"}>
+                    {resolved ? "已有采纳方案" : "持续讨论中"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </SpotlightSurface>
           <RelatedQuestions questionId={detail.id} />
         </aside>
       </div>

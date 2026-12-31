@@ -4,19 +4,21 @@ export function Card({
   children,
   isPadded = true,
   isHoverable = false,
+  ornate = false,
   className = "",
 }: {
   children: ReactNode;
   isPadded?: boolean;
   isHoverable?: boolean;
+  ornate?: boolean;
   className?: string;
 }) {
   return (
     <div
       className={`relative co-paper-card rounded-[12px] border border-line ${isPadded ? "p-5" : ""} ${
-        isHoverable
-          ? "cursor-pointer transition-[border-color,box-shadow] duration-200 ease-standard hover:border-brand-line hover:shadow-hover"
-          : ""
+        ornate ? "co-ornate-frame" : ""
+      } ${
+        isHoverable ? "co-card-kinetic cursor-pointer hover:border-brand-line hover:shadow-hover" : ""
       } ${className}`}
     >
       {children}

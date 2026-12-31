@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import {
   callUpstreamMcpTool,
@@ -10,7 +10,6 @@ import {
 } from "@/api/admin-mcp";
 import {
   Button,
-  Card,
   ConfirmDialog,
   EmptyState,
   ErrorState,
@@ -19,6 +18,8 @@ import {
   Select,
   Textarea,
 } from "@/shared/components";
+import { ObservatoryOrbArt } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 
 export function AdminMcpUpstreamView() {
@@ -108,35 +109,44 @@ export function AdminMcpUpstreamView() {
         />
       ) : (
         <section aria-label="外部 MCP 配置" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {servers.map((server) => (
-            <Card key={server.name} className="flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          {servers.map((server, index) => (
+            <SpotlightSurface
+              key={server.name}
+              tone={server.enabled ? "gilded" : "paper"}
+              ornateCorners
+              style={{ "--co-stagger": index } as CSSProperties}
+              className="co-surface co-ornate-frame co-stagger-in co-card-kinetic flex min-w-0 flex-col gap-3 p-5 [overflow-wrap:anywhere]"
+            >
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
                 <h3 className="co-heading text-[17px] text-ink">{server.name}</h3>
-                <span className={`rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold ${
+                <span className={`inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-[11px] font-semibold ${
                   server.enabled
                     ? "bg-success-soft text-success-ink"
                     : "bg-panel text-ink-subtle"
                 }`}>
+                  {server.enabled ? (
+                    <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-success text-success" />
+                  ) : null}
                   {server.enabled ? "已启用" : "已停用"}
                 </span>
               </div>
-              <p className="font-mono text-[12px] text-ink-subtle">{server.origin || "来源不可解析"}</p>
+              <p className="relative z-10 font-mono text-[12px] text-ink-subtle">{server.origin || "来源不可解析"}</p>
               {server.tools.length === 0 ? (
-                <p className="text-[13px] text-ink-subtle">无已登记工具</p>
+                <p className="relative z-10 text-[13px] text-ink-subtle">无已登记工具</p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="relative z-10 flex flex-col gap-2">
                   {server.tools.map((tool) => (
-                    <li key={tool.name} className="rounded-md border border-line bg-panel px-3 py-2 text-[13px]">
+                    <li key={tool.name} className="rounded-lg border border-line bg-canvas/90 px-3 py-2 text-[13px] shadow-card">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono">{tool.name}</span>
-                        <span className={tool.risk === "high" ? "text-danger-ink" : "text-ink-muted"}>
+                        <span className="font-mono font-medium text-ink">{tool.name}</span>
+                        <span className={tool.risk === "high" ? "rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-medium text-danger-ink" : "rounded-full bg-panel px-2 py-0.5 text-[11px] text-ink-muted"}>
                           {tool.risk === "high" ? "高风险" : "低风险"}
                         </span>
                         <span className="text-[12px] text-ink-subtle">
                           {tool.confirmed ? "已确认启用" : "未确认"}
                         </span>
                         {tool.model_visible ? (
-                          <span className="rounded-full border border-line bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand-strong">
+                          <span className="co-ribbon-shine rounded-full border border-brand-line bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-strong">
                             模型可见
                           </span>
                         ) : (
@@ -147,15 +157,22 @@ export function AdminMcpUpstreamView() {
                   ))}
                 </ul>
               )}
-            </Card>
+            </SpotlightSurface>
           ))}
         </section>
       )}
 
       {enabledServers.length > 0 && activeServer && activeTool ? (
-        <Card className="flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]">
-          <h3 className="co-heading text-[17px] text-ink">管理员调用通道</h3>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <SpotlightSurface
+          tone="gilded"
+          filigree
+          className="co-ai-surface co-filigree-card group flex min-w-0 flex-col gap-3 p-5 [overflow-wrap:anywhere]"
+        >
+          <div className="relative z-10 flex items-center justify-between gap-3 border-b border-brand-line/60 pb-2.5">
+            <h3 className="co-heading text-[17px] text-ink">管理员调用通道</h3>
+            <ObservatoryOrbArt active={busy} className="size-12" />
+          </div>
+          <div className="relative z-10 grid grid-cols-1 gap-3 md:grid-cols-2">
             <Select
               label="服务"
               value={activeServer.name}
@@ -181,20 +198,23 @@ export function AdminMcpUpstreamView() {
               }))}
             />
           </div>
-          <Textarea
-            label="调用参数（JSON）"
-            rows={5}
-            value={argsText}
-            onChange={(event) => setArgsText(event.target.value)}
-            hint="只填写 JSON 对象；参数摘要会进入审计，请勿放密码、令牌或隐私原文。"
-          />
+          <div className="relative z-10">
+            <Textarea
+              label="调用参数（JSON）"
+              rows={5}
+              value={argsText}
+              onChange={(event) => setArgsText(event.target.value)}
+              hint="只填写 JSON 对象；参数摘要会进入审计，请勿放密码、令牌或隐私原文。"
+            />
+          </div>
           {activeTool.risk === "high" && !activeTool.confirmed ? (
-            <p className="text-[12px] text-danger-ink">
+            <p className="relative z-10 text-[12px] text-danger-ink">
               该高风险工具未在部署配置中确认启用，当前不可调用。
             </p>
           ) : null}
-          <div>
+          <div className="relative z-10">
             <Button
+              className="co-btn-sheen"
               onClick={requestCall}
               disabled={busy || (activeTool.risk === "high" && !activeTool.confirmed)}
               isLoading={busy}
@@ -202,13 +222,13 @@ export function AdminMcpUpstreamView() {
               调用工具
             </Button>
           </div>
-          {error ? <p role="alert" className="text-[13px] text-danger-ink">{error}</p> : null}
+          {error ? <p role="alert" className="relative z-10 text-[13px] text-danger-ink">{error}</p> : null}
           {result ? (
-            <div className="rounded-md border border-line bg-panel p-4 text-[13px]">
+            <div className="relative z-10 rounded-lg border border-line bg-canvas/90 p-4 text-[13px]">
               {result.status === "executed" ? (
                 <>
                   <p className="font-medium text-success-ink">调用完成</p>
-                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all text-[12px] text-ink-muted">
+                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all font-mono text-[12px] text-ink-muted">
                     {JSON.stringify(result.result, null, 2)}
                   </pre>
                 </>
@@ -217,7 +237,7 @@ export function AdminMcpUpstreamView() {
                   已生成待确认工单 #{result.case_id}，确认前不会执行。
                   <Link
                     href={`/admin/moderation/approvals?case_id=${result.case_id}`}
-                    className="co-focusable ml-2 text-brand hover:underline"
+                    className="co-focusable ml-2 font-medium text-brand hover:underline"
                   >
                     前往审批
                   </Link>
@@ -225,7 +245,7 @@ export function AdminMcpUpstreamView() {
               )}
             </div>
           ) : null}
-        </Card>
+        </SpotlightSurface>
       ) : null}
 
       <ConfirmDialog

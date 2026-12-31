@@ -13,12 +13,13 @@ export function Avatar({
   size = "md",
   className = "",
 }: {
-  name: string;
+  name?: string | null;
   src?: string;
   size?: AvatarSize;
   className?: string;
 }) {
-  const fallbackChar = name.trim().charAt(0) || "？";
+  const safeName = typeof name === "string" ? name : "";
+  const fallbackChar = safeName.trim().charAt(0) || "？";
   if (!src) {
     return (
       <span
@@ -33,7 +34,7 @@ export function Avatar({
     // eslint-disable-next-line @next/next/no-img-element -- 头像来自用户填写的任意外链 URL，无法用 next/image 的域名白名单优化
     <img
       src={src}
-      alt={name}
+      alt={safeName}
       className={`shrink-0 rounded-full border border-line object-cover ${SIZE_CLASS[size]} ${className}`}
     />
   );

@@ -11,7 +11,9 @@ import {
   type RunControlAction,
   type RunControlItem,
 } from "@/api/agent-runs";
-import { Button, Card } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { SlidersIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 
 const STATE_LABELS: Record<string, string> = {
   running: "运行中",
@@ -128,37 +130,40 @@ export function AdminRunControlPanel({
 
   if (!supported) {
     return (
-      <Card className="flex flex-col gap-2 p-5">
-        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
-        <p className="text-[13px] text-ink-subtle">
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-col gap-2 p-5">
+        <h3 className="co-heading relative z-10 flex items-center gap-2 text-[15px] text-ink">
+          <SlidersIcon className="size-4 text-ink-subtle" />
+          <span>运行控制</span>
+        </h3>
+        <p className="relative z-10 text-[13px] text-ink-subtle">
           该任务类型不支持运行中人工控制（仅治理扫描与管理员聊天）。
         </p>
-      </Card>
+      </SpotlightSurface>
     );
   }
 
   if (isLoading) {
     return (
-      <Card className="flex flex-col gap-3 p-5" aria-busy="true">
-        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
-        <div className="h-4 w-40 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
-        <div className="h-9 w-56 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
-        <p className="text-[12px] text-ink-subtle">控制状态加载中…</p>
-      </Card>
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-col gap-3 p-5" aria-busy="true">
+        <h3 className="co-heading relative z-10 text-[15px] text-ink">运行控制</h3>
+        <div className="relative z-10 h-4 w-40 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
+        <div className="relative z-10 h-9 w-56 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
+        <p className="relative z-10 text-[12px] text-ink-subtle">控制状态加载中…</p>
+      </SpotlightSurface>
     );
   }
 
   if (loadError && !control) {
     return (
-      <Card className="flex flex-col gap-2 p-5">
-        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
-        <p className="text-[13px] text-danger-ink">{loadError}</p>
-        <div>
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-col gap-2 p-5">
+        <h3 className="co-heading relative z-10 text-[15px] text-ink">运行控制</h3>
+        <p className="relative z-10 text-[13px] text-danger-ink">{loadError}</p>
+        <div className="relative z-10">
           <Button variant="ghost" size="sm" onClick={() => { setIsLoading(true); void load(); }}>
             重新加载
           </Button>
         </div>
-      </Card>
+      </SpotlightSurface>
     );
   }
 
@@ -166,10 +171,13 @@ export function AdminRunControlPanel({
 
   if (!isRunActive) {
     return (
-      <Card className="flex flex-col gap-2 p-5">
-        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
-        <p className="text-[13px] text-ink-subtle">运行已结束，无需控制。</p>
-      </Card>
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-col gap-2 p-5">
+        <h3 className="co-heading relative z-10 flex items-center gap-2 text-[15px] text-ink">
+          <SlidersIcon className="size-4 text-ink-subtle" />
+          <span>运行控制</span>
+        </h3>
+        <p className="relative z-10 text-[13px] text-ink-subtle">运行已结束，无需控制。</p>
+      </SpotlightSurface>
     );
   }
 
@@ -178,25 +186,50 @@ export function AdminRunControlPanel({
   const isCancelled = control.state === "cancelled";
 
   return (
-    <Card className="flex flex-col gap-3 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="co-heading text-[15px] text-ink">运行控制</h3>
-        <span className="text-[12px] text-ink-subtle">版本 v{control.revision}</span>
+    <SpotlightSurface
+      tone={isPaused ? "gilded" : "paper"}
+      ornateCorners
+      className="co-surface co-ornate-frame flex flex-col gap-3 p-5"
+    >
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+        <h3 className="co-heading flex items-center gap-2 text-[15px] text-ink">
+          <SlidersIcon className="size-4 text-brand" />
+          <span>运行控制</span>
+        </h3>
+        <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-mono text-[11.5px] text-ink-subtle">
+          版本 v{control.revision}
+        </span>
       </div>
-      <p className="text-[13px] text-ink-muted">
-        当前状态：
-        <span className={isPaused ? "font-medium text-warning-ink" : isCancelled ? "text-danger-ink" : ""}>
+      <p className="relative z-10 flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
+        <span>当前状态：</span>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${
+            isPaused
+              ? "bg-warning-soft text-warning-ink"
+              : isCancelled
+                ? "bg-danger-soft text-danger-ink"
+                : "bg-brand-soft text-brand-strong"
+          }`}
+        >
+          {!isCancelled ? (
+            <span
+              aria-hidden="true"
+              className={`co-pulse-ring size-1.5 rounded-full ${
+                isPaused ? "bg-warning text-warning" : "bg-brand text-brand"
+              }`}
+            />
+          ) : null}
           {STATE_LABELS[control.state] ?? control.state}
         </span>
         {isPaused && control.pause_deadline ? (
-          <> · 暂停截止 {new Date(control.pause_deadline).toLocaleString("zh-CN")}</>
+          <span> · 暂停截止 {new Date(control.pause_deadline).toLocaleString("zh-CN")}</span>
         ) : null}
       </p>
-      <p className="text-[12px] text-ink-subtle">
+      <p className="relative z-10 text-[12px] text-ink-subtle">
         暂停在下一个步骤或模型调用边界生效；所有控制操作都会写入审计日志。
       </p>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="relative z-10 flex flex-wrap gap-2">
         {control.state === "running" ? (
           <Button
             variant="ghost"
@@ -209,6 +242,7 @@ export function AdminRunControlPanel({
         ) : null}
         {isPaused ? (
           <Button
+            className="co-btn-sheen"
             onClick={() => { void runAction("resume"); }}
             isLoading={pendingAction === "resume"}
             disabled={isBusy}
@@ -229,7 +263,7 @@ export function AdminRunControlPanel({
       </div>
 
       {isPaused ? (
-        <div className="flex flex-col gap-2">
+        <div className="relative z-10 flex flex-col gap-2 rounded-lg border border-brand-line/60 bg-panel/70 p-3.5">
           <label htmlFor="run-guidance" className="text-[13px] font-medium text-ink">
             追加引导（暂停期间可用，恢复后注入下一次模型调用）
           </label>
@@ -243,11 +277,12 @@ export function AdminRunControlPanel({
             placeholder="例如：优先核对内容是否涉及人身攻击，不要扩大检索范围"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] text-ink-subtle">
+            <span className="font-mono text-[12px] text-ink-subtle">
               {guidance.length}/{GUIDANCE_MAX_LENGTH}
             </span>
             <Button
               size="sm"
+              className="co-btn-sheen"
               onClick={() => { void submitGuidance(); }}
               isLoading={pendingAction === "guidance"}
               disabled={isBusy || !guidance.trim()}
@@ -258,11 +293,11 @@ export function AdminRunControlPanel({
         </div>
       ) : null}
 
-      {notice ? <p className="text-[13px] text-success-ink">{notice}</p> : null}
-      {actionError ? <p className="text-[13px] text-danger-ink">{actionError}</p> : null}
+      {notice ? <p className="relative z-10 text-[13px] text-success-ink">{notice}</p> : null}
+      {actionError ? <p className="relative z-10 text-[13px] text-danger-ink">{actionError}</p> : null}
       {loadError && control ? (
-        <p className="text-[12px] text-ink-subtle">状态刷新失败：{loadError}，将按暂停状态定时重试。</p>
+        <p className="relative z-10 text-[12px] text-ink-subtle">状态刷新失败：{loadError}，将按暂停状态定时重试。</p>
       ) : null}
-    </Card>
+    </SpotlightSurface>
   );
 }

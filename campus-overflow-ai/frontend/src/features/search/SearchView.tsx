@@ -1,7 +1,7 @@
 "use client";
 
 import { useSessionStore } from "@/shared/stores/session-store";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -26,6 +26,9 @@ import {
   Pagination,
   TagChip,
 } from "@/shared/components";
+import { OrnateRuleDivider } from "@/shared/components/EditorialArt";
+import { ArrowRightIcon, BookOpenIcon, ClockIcon, SearchIcon, TagIcon } from "@/shared/components/Icons";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import { usePagedList } from "@/shared/hooks/usePagedList";
 import type { Paged } from "@/shared/types/common";
@@ -282,18 +285,72 @@ function AccountSearch({ initialKeyword, userId }: { initialKeyword: string; use
         description="跨问题、课程与标签检索；输入课程名、知识点或报错信息，一次查看相关结果。"
       />
 
-      {/* 搜索框：自动聚焦、保留关键词（§2.17） */}
-      <form role="search" onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
-        <input
-          value={inputValue}
-          onChange={(event) => setInputValue(event.target.value)}
-          placeholder="搜索问题、课程或标签"
-          aria-label="全站搜索"
-          autoFocus
-          className="co-focusable h-11 min-w-0 flex-1 rounded-[8px] border border-line bg-canvas px-3.5 text-[14px] font-medium text-ink transition-[border-color] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand-line focus:border-brand focus:outline-none sm:max-w-[560px]"
-        />
-        <Button type="submit" className="h-11">搜索</Button>
-      </form>
+      {/* 雕花搜索展台：自动聚焦、保留关键词（§2.17）+ 弹性历史胶囊 */}
+      <SpotlightSurface
+        as="div"
+        tone="paper"
+        ornateCorners
+        className="co-surface co-ornate-frame co-stagger-in group p-4 sm:p-5"
+      >
+        <form role="search" onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-0 flex-1 sm:max-w-[580px]">
+            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-brand/80" />
+            <input
+              value={inputValue}
+              onChange={(event) => setInputValue(event.target.value)}
+              placeholder="搜索问题、课程或标签"
+              aria-label="全站搜索"
+              autoFocus
+              className="co-field co-focusable h-11 pl-10 pr-3.5 text-[14px] font-medium"
+            />
+          </div>
+          <Button type="submit" className="co-btn-sheen h-11 px-5">
+            搜索
+          </Button>
+        </form>
+
+        {/* 搜索历史 chips：逐条可删 + 一键清空；历史为空隐藏整块 */}
+        {history.length > 0 ? (
+          <>
+            <OrnateRuleDivider className="my-3.5" />
+            <section
+              aria-label="搜索历史"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-muted">
+                <ClockIcon className="size-3.5 text-brand" />
+                搜索历史
+              </span>
+              {history.map((keyword, index) => (
+                <span
+                  key={keyword}
+                  style={{ "--co-stagger": Math.min(index, 8) } as CSSProperties}
+                  className="co-stagger-in inline-flex items-center rounded-full border border-line bg-panel/85 shadow-card transition-[transform,border-color,background-color,box-shadow] duration-200 ease-pop hover:-translate-y-0.5 hover:border-brand-line hover:bg-highlight-soft hover:shadow-hover"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSearch(keyword)}
+                    className="co-focusable cursor-pointer rounded-l-full py-1 pl-3 pr-1.5 text-[13px] text-ink transition-colors duration-150 ease-standard hover:text-brand"
+                  >
+                    {keyword}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`删除搜索历史 ${keyword}`}
+                    onClick={() => setHistory(removeSearchKeyword(storage, keyword))}
+                    className="co-focusable cursor-pointer rounded-r-full py-1 pl-0.5 pr-2.5 text-[12px] text-ink-subtle transition-colors duration-150 ease-standard hover:text-danger"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              <Button variant="ghost" size="sm" onClick={() => setHistory(clearSearchHistory(storage))}>
+                清空历史
+              </Button>
+            </section>
+          </>
+        ) : null}
+      </SpotlightSurface>
 
       {hasKeyword && !isGuestAuthError(error) ? (
         <QuestionFilterBar
@@ -304,78 +361,71 @@ function AccountSearch({ initialKeyword, userId }: { initialKeyword: string; use
       ) : null}
 
       {showCourseMatches ? (
-        <section aria-label="相关课程" className="flex flex-col gap-3">
-          <h2 className="co-heading text-[17px] text-ink">
-            相关课程
-            <span className="ml-2 text-[12px] font-normal text-ink-subtle">
-              共 {courseMatches.data?.total ?? 0} 门
-            </span>
-            <Link
-              href={`/courses?keyword=${encodeURIComponent(activeQuery.keyword.trim())}`}
-              className="co-focusable ml-3 text-[12px] font-normal text-brand hover:underline"
-            >
-              查看全部课程
-            </Link>
-          </h2>
+        <SpotlightSurface
+          as="section"
+          aria-label="相关课程"
+          tone="paper"
+          ornateCorners
+          className="co-surface co-ornate-frame co-stagger-in group flex flex-col gap-3 p-4 sm:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="co-heading flex flex-wrap items-center gap-2 text-[17px] text-ink">
+              <BookOpenIcon className="size-4 text-brand" />
+              相关课程
+              <span className="co-number-rise rounded-full border border-line bg-panel px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-subtle">
+                共 {courseMatches.data?.total ?? 0} 门
+              </span>
+              <Link
+                href={`/courses?keyword=${encodeURIComponent(activeQuery.keyword.trim())}`}
+                className="co-focusable ml-1 inline-flex items-center gap-1 text-[12px] font-medium text-brand transition-colors hover:text-brand-strong hover:underline"
+              >
+                查看全部课程
+                <ArrowRightIcon className="size-3" />
+              </Link>
+            </h2>
+          </div>
+          <OrnateRuleDivider />
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {courseMatches.data?.items.map((course) => (
-              <CourseCard key={course.id} course={course} />
+            {courseMatches.data?.items.map((course, index) => (
+              <div
+                key={course.id}
+                style={{ "--co-stagger": index } as CSSProperties}
+                className="co-stagger-in co-card-kinetic rounded-[14px]"
+              >
+                <CourseCard course={course} />
+              </div>
             ))}
           </div>
-        </section>
+        </SpotlightSurface>
       ) : null}
 
       {showTagMatches ? (
-        <section aria-label="相关标签" className="flex flex-col gap-2">
-          <h2 className="co-heading text-[17px] text-ink">相关标签</h2>
-          <div className="flex flex-wrap gap-2">
-            {tagMatches.data?.items.map((tag) => (
+        <SpotlightSurface
+          as="section"
+          aria-label="相关标签"
+          tone="paper"
+          ornateCorners
+          className="co-surface co-ornate-frame co-stagger-in group flex flex-col gap-2.5 p-4 sm:p-5"
+        >
+          <h2 className="co-heading flex items-center gap-2 text-[17px] text-ink">
+            <TagIcon className="size-4 text-brand" />
+            相关标签
+          </h2>
+          <OrnateRuleDivider />
+          <div className="flex flex-wrap gap-2 pt-0.5">
+            {tagMatches.data?.items.map((tag, index) => (
               <Link
                 key={tag.id}
                 href={`/tags/${tag.id}`}
                 aria-label={`标签 ${tag.name}`}
-                className="co-focusable rounded-full"
+                style={{ "--co-stagger": Math.min(index, 10) } as CSSProperties}
+                className="co-focusable co-stagger-in inline-block rounded-full transition-transform duration-200 ease-pop hover:-translate-y-0.5"
               >
                 <TagChip label={tag.name} />
               </Link>
             ))}
           </div>
-        </section>
-      ) : null}
-
-      {/* 搜索历史 chips：逐条可删 + 一键清空；历史为空隐藏整块 */}
-      {history.length > 0 ? (
-        <section
-          aria-label="搜索历史"
-          className="flex flex-wrap items-center gap-2"
-        >
-          <span className="text-[13px] text-ink-muted">搜索历史</span>
-          {history.map((keyword) => (
-            <span
-              key={keyword}
-              className="inline-flex items-center rounded-full border border-line bg-panel"
-            >
-              <button
-                type="button"
-                onClick={() => handleSearch(keyword)}
-                className="co-focusable cursor-pointer rounded-l-full py-1 pl-3 pr-1.5 text-[13px] text-ink transition-colors duration-150 ease-standard hover:text-brand"
-              >
-                {keyword}
-              </button>
-              <button
-                type="button"
-                aria-label={`删除搜索历史 ${keyword}`}
-                onClick={() => setHistory(removeSearchKeyword(storage, keyword))}
-                className="co-focusable cursor-pointer rounded-r-full py-1 pl-0.5 pr-2.5 text-[12px] text-ink-subtle transition-colors duration-150 ease-standard hover:text-danger"
-              >
-                ×
-              </button>
-            </span>
-          ))}
-          <Button variant="ghost" size="sm" onClick={() => setHistory(clearSearchHistory(storage))}>
-            清空历史
-          </Button>
-        </section>
+        </SpotlightSurface>
       ) : null}
 
       {/* TODO(AI 二期)：搜索结果 AI 摘要与智能推荐槽位，随 Agent 服务开放 */}
@@ -405,8 +455,12 @@ function AccountSearch({ initialKeyword, userId }: { initialKeyword: string; use
         ) : (
           <>
             <ul className="flex flex-col gap-3">
-              {items.map((question) => (
-                <li key={question.id}>
+              {items.map((question, index) => (
+                <li
+                  key={question.id}
+                  style={{ "--co-stagger": index } as CSSProperties}
+                  className="co-stagger-in co-card-kinetic rounded-[14px]"
+                >
                   <QuestionCard question={question} />
                 </li>
               ))}

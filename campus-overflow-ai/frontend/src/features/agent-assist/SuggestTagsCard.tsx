@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import {
   JUST_CREATED_QUESTION_KEY,
@@ -10,6 +10,8 @@ import {
 import { ApiError } from "@/api/client";
 import { bindQuestionTags } from "@/api/questions";
 import { Button } from "@/shared/components";
+import { AiStarburstMark } from "@/shared/components/EditorialArt";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { QUESTION_MAX_TAGS } from "@/shared/constants/domain";
 
 interface ExistingTag {
@@ -167,23 +169,41 @@ export function SuggestTagsCard({
   if (tags !== null && tags.length === 0) return null;
 
   return (
-    <section
+    <SpotlightSurface
+      as="section"
       aria-label="标签建议"
       aria-busy={busy || undefined}
-      className="co-surface p-4"
+      tone="gilded"
+      ornateCorners
+      className="co-ai-surface co-filigree-card p-4 sm:p-5"
     >
-      <h2 className="co-heading border-b border-line pb-2 text-[15px] text-ink">为这个问题添加标签</h2>
-      <p className="mt-1 text-[12px] text-ink-muted">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-brand-line/60 pb-2.5">
+        <div className="flex items-center gap-2">
+          <AiStarburstMark className="size-4 text-brand" />
+          <h2 className="co-heading text-[15px] text-ink">为这个问题添加标签</h2>
+        </div>
+        <span className="co-ribbon-shine rounded-full border border-brand-line bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-brand-strong">
+          智能标签建议
+        </span>
+      </div>
+      <p className="relative z-10 mt-1.5 text-[12px] text-ink-muted">
         AI 只做建议，勾选并确认后才会写入。
       </p>
       {tags === null ? (
-        <p className="mt-2 text-[12px] text-ink-subtle">正在生成标签建议…</p>
+        <p className="relative z-10 mt-2.5 flex items-center gap-2 text-[12px] text-ink-subtle">
+          <span aria-hidden="true" className="co-pulse-ring size-1.5 rounded-full bg-brand text-brand" />
+          正在生成标签建议…
+        </p>
       ) : (
         <>
-          <ul className="mt-2 flex flex-col gap-2">
-            {tags.map((tag) => (
-              <li key={tag.name} className="text-[13px]">
-                <label className="flex items-start gap-2">
+          <ul className="relative z-10 mt-3 flex flex-col gap-2">
+            {tags.map((tag, index) => (
+              <li
+                key={tag.name}
+                style={{ "--co-stagger": index } as CSSProperties}
+                className="co-stagger-in text-[13px]"
+              >
+                <label className="co-card-kinetic flex cursor-pointer items-start gap-2.5 rounded-lg border border-line/85 bg-canvas/90 p-3 shadow-card has-checked:border-brand-line has-checked:bg-brand-soft/60">
                   <input
                     type="checkbox"
                     checked={selected.has(tag.name)}
@@ -198,12 +218,12 @@ export function SuggestTagsCard({
                     }}
                     className="co-focusable mt-1 h-3.5 w-3.5 accent-brand"
                   />
-                  <span>
+                  <span className="min-w-0 flex-1">
                     <span className="font-medium text-ink">{tag.name}</span>
-                    <span className="ml-2 text-[11px] text-ink-subtle">
+                    <span className="ml-2 inline-block rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] tabular-nums text-ink-subtle">
                       置信度 {Math.round(tag.confidence * 100)}%
                     </span>
-                    <span className="mt-0.5 block text-[12px] text-ink-muted">
+                    <span className="mt-1 block text-[12px] leading-relaxed text-ink-muted">
                       {tag.reason}
                     </span>
                   </span>
@@ -212,21 +232,21 @@ export function SuggestTagsCard({
             ))}
           </ul>
           {basisNote ? (
-            <p className="mt-3 border-t border-line pt-2 text-[12px] text-ink-subtle">
+            <p className="relative z-10 mt-3 border-t border-brand-line/50 pt-2.5 text-[12px] text-ink-subtle">
               建议依据：{basisNote}
             </p>
           ) : null}
         </>
       )}
-      {message ? <p role="alert" className="mt-2 text-[12px] text-danger-ink">{message}</p> : null}
-      <div className="mt-3 flex gap-2">
-        <Button onClick={() => void apply()} disabled={busy || selected.size === 0}>
+      {message ? <p role="alert" className="relative z-10 mt-2 text-[12px] text-danger-ink">{message}</p> : null}
+      <div className="relative z-10 mt-3.5 flex gap-2">
+        <Button className="co-btn-sheen" onClick={() => void apply()} disabled={busy || selected.size === 0}>
           {busy ? "添加中…" : `确认添加（${selected.size}）`}
         </Button>
         <Button variant="ghost" onClick={dismiss} disabled={busy}>
           跳过
         </Button>
       </div>
-    </section>
+    </SpotlightSurface>
   );
 }

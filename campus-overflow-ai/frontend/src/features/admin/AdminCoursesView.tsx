@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 
 import { fetchCourseDetail, listCourses, updateCourse } from "@/api/courses";
@@ -18,6 +18,7 @@ import {
   type SelectOption,
   type ToastTone,
 } from "@/shared/components";
+import { SpotlightSurface } from "@/shared/components/SpotlightSurface";
 import { COMMON_SEMESTER_OPTIONS } from "@/shared/constants/semester";
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import type { Course, CourseDetail } from "@/shared/types/course";
@@ -41,10 +42,10 @@ function AdminCoursesTable({
   loadingCourseId: number | null;
 }) {
   return (
-    <div className="co-surface min-w-0 overflow-x-auto">
-      <table className="w-full tabular-nums min-w-[820px] border-collapse text-left">
+    <SpotlightSurface ornateCorners className="co-surface co-ornate-frame min-w-0 overflow-x-auto">
+      <table className="relative z-10 w-full tabular-nums min-w-[820px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+          <tr className="border-b border-line bg-panel/85 text-[12px] font-semibold text-ink-muted">
             <th scope="col" className="py-3 pl-5 pr-4 font-semibold">名称</th>
             <th scope="col" className="py-3 pr-4 font-semibold">课程编码</th>
             <th scope="col" className="py-3 pr-4 font-semibold">授课教师</th>
@@ -56,8 +57,12 @@ function AdminCoursesTable({
         </thead>
         <tbody>
           {/* 表行高度按控件设计 §0.2 取 64px 下限 */}
-          {courses.map((course) => (
-            <tr key={course.id} className="h-16 border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-brand-soft">
+          {courses.map((course, index) => (
+            <tr
+              key={course.id}
+              style={{ "--co-stagger": Math.min(index, 12) } as CSSProperties}
+              className="co-stagger-in h-16 border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-brand-soft/65"
+            >
               <td className="py-3 pl-5 pr-4">
                 {/* 名称 → /courses/[id] 公开页（跨端查看） */}
                 <Link
@@ -67,19 +72,34 @@ function AdminCoursesTable({
                   {course.name}
                 </Link>
               </td>
-              <td className="py-3 pr-4 text-[13px] text-ink-muted">{course.code}</td>
+              <td className="py-3 pr-4">
+                <span className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[12px] text-ink-muted">
+                  {course.code}
+                </span>
+              </td>
               <td className="py-3 pr-4 text-[13px] text-ink-muted">
                 {course.teacher_name || "待定"}
               </td>
               <td className="py-3 pr-4 text-[13px] text-ink-subtle">
                 {course.semester || "—"}
               </td>
-              <td className="py-3 pr-4 text-[13px] text-ink-subtle">
-                {course.status === "active"
-                  ? "进行中"
-                  : course.status === "closed" ? "已结课" : course.status || "—"}
+              <td className="py-3 pr-4 text-[13px]">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-medium ${
+                    course.status === "active"
+                      ? "bg-success-soft text-success-ink"
+                      : "bg-panel text-ink-subtle"
+                  }`}
+                >
+                  {course.status === "active" ? (
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
+                  ) : null}
+                  {course.status === "active"
+                    ? "进行中"
+                    : course.status === "closed" ? "已结课" : course.status || "—"}
+                </span>
               </td>
-              <td className="py-3 pr-4 text-[13px] text-ink-muted">{course.question_count}</td>
+              <td className="py-3 pr-4 font-mono text-[13px] text-ink-muted">{course.question_count}</td>
               <td className="py-3 pr-4">
                 <Button
                   variant="ghost"
@@ -93,7 +113,7 @@ function AdminCoursesTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </SpotlightSurface>
   );
 }
 
@@ -182,19 +202,21 @@ export function AdminCoursesView() {
         description="查看全站课程、授课教师与状态，可进入编辑弹窗维护课程资料。"
       />
 
-      <div className="flex flex-wrap items-end gap-3">
-        <Input
-          label="搜索课程"
-          value={keyword}
-          placeholder="课程名或课程编码"
-          className="w-full sm:w-[240px]"
-          onChange={(event) => setKeyword(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") handleSearch();
-          }}
-        />
-        <Button onClick={handleSearch}>搜索</Button>
-        <div className="w-full sm:w-[140px]">
+      <SpotlightSurface ornateCorners className="co-surface co-ornate-frame flex flex-wrap items-end gap-3 p-4">
+        <div className="relative z-10 w-full sm:w-[240px]">
+          <Input
+            label="搜索课程"
+            value={keyword}
+            placeholder="课程名或课程编码"
+            className="w-full"
+            onChange={(event) => setKeyword(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") handleSearch();
+            }}
+          />
+        </div>
+        <Button className="co-btn-sheen relative z-10" onClick={handleSearch}>搜索</Button>
+        <div className="relative z-10 w-full sm:w-[150px]">
           <Select
             label="学期"
             value={semester}
@@ -205,7 +227,7 @@ export function AdminCoursesView() {
             }}
           />
         </div>
-      </div>
+      </SpotlightSurface>
 
       {listState.isLoading ? <LoadingSkeleton variant="list" count={5} /> : null}
 
