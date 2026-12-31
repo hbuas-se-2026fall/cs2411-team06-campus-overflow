@@ -137,7 +137,7 @@ export function CourseSelect({
           }}
           placeholder="搜索课程名或编码"
           aria-label="搜索课程名或编码"
-          className="co-focusable h-11 w-full rounded-[8px] border-2 border-ink bg-canvas px-3 text-[14px] font-medium text-ink shadow-[3px_3px_0_var(--color-ink)] transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand focus:border-brand focus:shadow-[4px_4px_0_var(--color-brand)] focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle"
+          className="co-focusable h-11 w-full rounded-[8px] border border-line bg-white px-3 text-[14px] font-medium text-ink shadow-card transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand focus:border-brand focus:shadow-card focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle"
         />
       ) : null}
 
@@ -146,7 +146,7 @@ export function CourseSelect({
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
         aria-label={label}
-        className="co-focusable h-11 w-full cursor-pointer rounded-[8px] border-2 border-ink bg-canvas px-3 text-[14px] font-medium text-ink shadow-[3px_3px_0_var(--color-ink)] transition-[border-color,box-shadow] duration-150 ease-standard hover:border-brand focus:border-brand focus:shadow-[4px_4px_0_var(--color-brand)] focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle"
+        className="co-focusable h-11 w-full cursor-pointer rounded-[8px] border border-line bg-white px-3 text-[14px] font-medium text-ink shadow-card transition-[border-color,box-shadow] duration-150 ease-standard hover:border-brand focus:border-brand focus:shadow-card focus:outline-none disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle"
       >
         <option value="">{placeholder}</option>
         {pinnedOption ? (
@@ -176,7 +176,7 @@ export function CourseSelect({
           type="button"
           disabled={disabled || status === "loading"}
           onClick={() => setPage((current) => current + 1)}
-          className="co-focusable cursor-pointer self-start rounded-[6px] border-2 border-ink bg-canvas px-3 py-1.5 text-[13px] font-bold text-ink shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:text-ink-subtle"
+          className="co-focusable cursor-pointer self-start rounded-[6px] border border-line bg-white px-3 py-1.5 text-[13px] font-bold text-ink shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-px active:shadow-none disabled:cursor-not-allowed disabled:text-ink-subtle"
         >
           加载更多课程（已显示 {items.length} / {total}）
         </button>

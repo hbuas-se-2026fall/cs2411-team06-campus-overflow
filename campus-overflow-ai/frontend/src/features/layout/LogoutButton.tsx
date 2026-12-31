@@ -29,7 +29,7 @@ export function LogoutButton() {
       onClick={() => void handleSignOut()}
       disabled={pending}
       aria-busy={pending}
-      className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-1.5 text-[13px] text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
+      className="co-focusable min-h-11 shrink-0 cursor-pointer rounded-md border border-line bg-white px-3 text-[13px] text-ink-muted transition-colors hover:border-brand-line hover:text-brand disabled:cursor-wait disabled:opacity-60 sm:min-h-9"
     >
       {pending ? "退出中…" : "退出"}
     </button>

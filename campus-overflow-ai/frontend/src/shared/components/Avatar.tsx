@@ -6,7 +6,7 @@ const SIZE_CLASS: Record<AvatarSize, string> = {
   lg: "h-16 w-16 text-[26px]",
 };
 
-// 头像：圆形；无图时用昵称首字 fallback（荧光黄底 + 墨黑字，不留空白）
+// 头像：圆形；无图时用昵称首字 fallback
 export function Avatar({
   name,
   src,
@@ -23,7 +23,7 @@ export function Avatar({
     return (
       <span
         aria-hidden="true"
-        className={`inline-flex shrink-0 select-none items-center justify-center rounded-full border-2 border-ink bg-highlight font-display font-black text-ink shadow-[2px_2px_0_var(--color-ink)] ${SIZE_CLASS[size]} ${className}`}
+        className={`inline-flex shrink-0 select-none items-center justify-center rounded-full border border-line bg-panel font-semibold text-ink ${SIZE_CLASS[size]} ${className}`}
       >
         {fallbackChar}
       </span>
@@ -34,7 +34,7 @@ export function Avatar({
     <img
       src={src}
       alt={name}
-      className={`shrink-0 rounded-full border-2 border-ink object-cover shadow-[2px_2px_0_var(--color-ink)] ${SIZE_CLASS[size]} ${className}`}
+      className={`shrink-0 rounded-full border border-line object-cover ${SIZE_CLASS[size]} ${className}`}
     />
   );
 }

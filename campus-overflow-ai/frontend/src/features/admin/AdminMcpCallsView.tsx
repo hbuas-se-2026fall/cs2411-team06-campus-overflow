@@ -12,7 +12,9 @@ import {
   ErrorState,
   Input,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
+  StatusBadge,
   Select,
 } from "@/shared/components";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
@@ -65,18 +67,18 @@ export function AdminMcpCallsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-[22px] font-semibold text-ink">MCP 调用审计</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">
-          仅展示脱敏参数、结果摘要与 trace，不展示外部凭证或业务原文。
-        </p>
-      </div>
+      <PageHeader
+        kicker="工具调用与接入"
+        headingLevel="h2"
+        title="MCP 调用审计"
+        description="仅展示脱敏参数、结果摘要与追踪号，不展示外部凭证或业务原文。"
+      />
 
       <form
         onSubmit={applyFilters}
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-canvas p-4"
+        className="flex flex-wrap items-end gap-3 co-surface p-4"
       >
-        <div className="w-[180px]">
+        <div className="w-full sm:w-[180px]">
           <Input
             label="客户端"
             value={clientDraft}
@@ -84,7 +86,7 @@ export function AdminMcpCallsView() {
             placeholder="客户端名称"
           />
         </div>
-        <div className="w-[180px]">
+        <div className="w-full sm:w-[180px]">
           <Input
             label="工具"
             value={toolDraft}
@@ -92,7 +94,7 @@ export function AdminMcpCallsView() {
             placeholder="工具名称"
           />
         </div>
-        <div className="w-[180px]">
+        <div className="w-full sm:w-[180px]">
           <Select
             label="调用结果"
             value={statusDraft}
@@ -119,29 +121,29 @@ export function AdminMcpCallsView() {
           />
         ) : (
           <>
-            <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
-              <table className="w-full border-collapse text-left">
+            <div className="co-surface min-w-0 overflow-x-auto">
+              <table className="w-full tabular-nums min-w-[880px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-line text-[12px] text-ink-subtle">
-                    <th scope="col" className="py-3 pl-5 pr-4 font-medium">时间</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">客户端</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">工具</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">结果</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">摘要</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">耗时</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">trace</th>
+                  <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                    <th scope="col" className="py-3 pl-5 pr-4 font-semibold">时间</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">客户端</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">工具</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">结果</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">摘要</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">耗时</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">追踪号</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((item) => (
-                    <tr key={item.id} className="border-b border-line-subtle text-[13px]">
+                    <tr key={item.id} className="border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft">
                       <td className="whitespace-nowrap py-3 pl-5 pr-4 text-[12px] text-ink-subtle">
                         {new Date(item.created_at).toLocaleString("zh-CN")}
                       </td>
                       <td className="py-3 pr-4">{item.client_name}</td>
                       <td className="py-3 pr-4 font-mono text-[12px]">{item.tool_name}</td>
-                      <td className={`py-3 pr-4 ${item.status === "succeeded" ? "" : "text-danger-ink"}`}>
-                        {STATUS_LABELS[item.status] ?? item.status}
+                      <td className="whitespace-nowrap py-3 pr-4">
+                        <StatusBadge tone={item.status === "succeeded" ? "done" : "risk"} label={STATUS_LABELS[item.status] ?? item.status} />
                       </td>
                       <td className="max-w-[300px] py-3 pr-4 text-[12px] text-ink-subtle">
                         <span className="block truncate" title={item.args_summary}>

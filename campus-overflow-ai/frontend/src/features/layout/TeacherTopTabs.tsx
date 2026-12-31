@@ -28,7 +28,7 @@ export function TeacherTopTabs() {
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`co-focusable relative flex h-10 cursor-pointer items-center px-3.5 co-heading text-[15px] transition-colors duration-150 ease-standard ${
+            className={`co-focusable relative flex h-11 cursor-pointer items-center whitespace-nowrap rounded-md px-2 text-sm font-medium sm:px-3.5 transition-colors duration-150 ease-standard ${
               active ? "text-brand" : "text-ink-muted hover:text-ink"
             }`}
           >
@@ -36,7 +36,7 @@ export function TeacherTopTabs() {
             {active ? (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-2.5 -bottom-[2px] h-1 rounded-full bg-brand ring-2 ring-highlight"
+                className="absolute inset-x-2.5 bottom-0 h-[2px] rounded-full bg-brand"
               />
             ) : null}
           </Link>

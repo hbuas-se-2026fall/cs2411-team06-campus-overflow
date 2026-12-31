@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * 页内提示：区别于 Toast 的瞬时反馈，用于需要用户持续看到的说明。
- * 四种语气：info / success / warning / danger，均为"色块 + 粗黑边 + 文字 + 标题"，
+ * 四种语气：info / success / warning / danger，均为"色块 + 细线 + 文字 + 标题"，
  * 不只靠颜色区分（设计系统 §3.3）。
  */
 export type AlertTone = "info" | "success" | "warning" | "danger";
@@ -42,9 +42,9 @@ export function Alert({
     <div
       // danger / warning 属于需要立即播报的信息
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
-      className={`flex items-start justify-between gap-3 rounded-[8px] border-2 border-ink px-4 py-3 text-[13px] font-medium leading-relaxed shadow-[3px_3px_0_var(--color-ink)] ${item.container} ${className}`}
+      className={`flex items-start justify-between flex-wrap gap-3 rounded-xl border border-current/15 px-4 py-3 text-sm leading-relaxed ${item.container} ${className}`}
     >
-      <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 [overflow-wrap:anywhere]">
         {title ? <p className={`co-heading text-[14px] ${item.title}`}>{title}</p> : null}
         {children ? <div>{children}</div> : null}
       </div>

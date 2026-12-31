@@ -1,6 +1,6 @@
 "use client";
 
-// Agent 运行列表（T-16-B，US-18）：状态/任务类型筛选 + 运行表 + 详情入口。
+// 智能助手运行列表（T-16-B，US-18）：状态/任务类型筛选 + 运行表 + 详情入口。
 // 数据源 GET /api/governance/agent-runs（仅管理员）；失败运行以醒目样式呈现。
 import { useState } from "react";
 import Link from "next/link";
@@ -13,7 +13,9 @@ import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
+  StatusBadge,
   Select,
   TabNav,
 } from "@/shared/components";
@@ -31,7 +33,7 @@ const STATUS_TABS = [
 ];
 
 const ACTOR_LABELS: Record<string, string> = {
-  main: "主 Agent", governance: "治理子 Agent", qa: "问答子 Agent",
+  main: "主助手", governance: "治理子助手", qa: "问答子助手",
 };
 
 const SLOT_STATE_LABELS: Record<string, string> = {
@@ -56,13 +58,13 @@ function AgentPoolPanel({
         {status.slots.map((slot) => (
           <div
             key={slot.slot_id}
-            className={`rounded border p-2 text-[12px] ${
+            className={`min-w-0 rounded-md border p-2 sm:p-3 text-xs tabular-nums ${
               slot.state === "idle"
-                ? "border-line-subtle text-ink-subtle"
-                : "border-brand/40 bg-brand/5 text-ink"
+                ? "border-line bg-canvas text-ink-subtle"
+                : "border-brand-line bg-brand-soft text-ink"
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono">{slot.slot_id}</span>
               <span>{SLOT_STATE_LABELS[slot.state] ?? slot.state}</span>
             </div>
@@ -73,11 +75,11 @@ function AgentPoolPanel({
               <div className="mt-1 text-[11px] text-ink-subtle">支援治理</div>
             ) : null}
             {canOperate(slot) ? (
-              <div className="mt-2 flex gap-3">
+              <div className="mt-2 flex flex-wrap gap-3">
                 {slot.slot_kind === "qa" && slot.supporting_governance ? (
                   <button
                     type="button"
-                    className="co-focusable text-[11px] text-brand hover:underline"
+                    className="co-focusable min-h-8 text-xs text-brand hover:underline"
                     onClick={() => onAction(slot.slot_id, "drain")}
                   >
                     让位
@@ -85,7 +87,7 @@ function AgentPoolPanel({
                 ) : null}
                 <button
                   type="button"
-                  className="co-focusable text-[11px] text-red-600 hover:underline"
+                  className="co-focusable min-h-8 text-xs text-danger-ink hover:underline"
                   onClick={() => onAction(slot.slot_id, "terminate")}
                 >
                   终止
@@ -138,16 +140,16 @@ export function AdminAgentRunsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-[22px] font-semibold text-ink">Agent 进程与运行记录</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">
-          逐条查看运行状态、任务类型、来源、失败原因与完整调用链。
-        </p>
-      </div>
+      <PageHeader
+        kicker="运行观测"
+        headingLevel="h2"
+        title="智能助手进程与运行记录"
+        description="逐条查看运行状态、任务类型、来源、失败原因与完整调用链。"
+      />
 
-      <section className="rounded-lg border border-line bg-canvas p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[15px] font-semibold text-ink">运行池</h3>
+      <section className="co-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+          <h3 className="co-heading text-[16px] text-ink">运行池</h3>
           <span className="text-[12px] text-ink-subtle">
             {poolState.data ? `实例 ${poolState.data.instance_id}` : "3 治理 + 5 问答"}
           </span>
@@ -156,16 +158,16 @@ export function AdminAgentRunsView() {
           <p className="mt-2 text-[12px] text-ink-subtle">运行池状态加载中…</p>
         ) : null}
         {poolState.error ? (
-          <p className="mt-2 text-[12px] text-red-600">运行池状态加载失败：{poolState.error}</p>
+          <p className="mt-2 text-[12px] text-danger-ink">运行池状态加载失败：{poolState.error}</p>
         ) : null}
         {poolActionError ? (
-          <p className="mt-2 text-[12px] text-red-600">运行池操作失败：{poolActionError}</p>
+          <p className="mt-2 text-[12px] text-danger-ink">运行池操作失败：{poolActionError}</p>
         ) : null}
         <AgentPoolPanel status={poolState.data} onAction={runPoolAction} />
       </section>
 
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-[160px]">
+        <div className="w-full sm:w-[160px]">
           <Select
             label="任务类型"
             value={taskType}
@@ -199,26 +201,26 @@ export function AdminAgentRunsView() {
 
       {!state.isLoading && state.error === null ? (
         <>
-          <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
-            <table className="w-full border-collapse text-left">
+          <div className="co-surface min-w-0 overflow-x-auto">
+            <table className="w-full tabular-nums min-w-[960px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-line text-[12px] text-ink-subtle">
-                  <th scope="col" className="py-3 pl-5 pr-4 font-medium">运行 ID</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">任务类型</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">归属用户</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">来源</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">状态</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">摘要</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">时间</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">操作</th>
+                <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                  <th scope="col" className="py-3 pl-5 pr-4 font-semibold">运行编号</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">任务类型</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">归属用户</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">来源</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">状态</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">摘要</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">时间</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {runs.map((run) => (
                   <tr
                     key={run.agent_run_id}
-                    className={`border-b border-line-subtle text-[13px] ${
-                      run.status === "failed" ? "bg-red-50/50" : ""
+                    className={`border-b border-line text-[13px] ${
+                      run.status === "failed" ? "bg-danger-soft/40" : "hover:bg-brand-soft"
                     }`}
                   >
                     <td className="py-3 pl-5 pr-4 font-mono text-[12px]">
@@ -236,9 +238,10 @@ export function AdminAgentRunsView() {
                         : "—"}
                     </td>
                     <td className="py-3 pr-4">
-                      <span className={run.status === "failed" ? "text-red-600" : ""}>
-                        {AGENT_STATUS_LABELS[run.status] ?? run.status}
-                      </span>
+                      <StatusBadge
+                        tone={run.status === "failed" ? "risk" : run.status === "succeeded" ? "done" : "active"}
+                        label={AGENT_STATUS_LABELS[run.status] ?? run.status}
+                      />
                       {run.error_summary ? (
                         <span className="ml-2 text-[12px] text-ink-subtle" title={run.error_summary}>
                           {run.error_summary.slice(0, 20)}
@@ -253,8 +256,8 @@ export function AdminAgentRunsView() {
                     </td>
                     <td className="py-3 pr-4">
                       <Link
-                        href={`/admin/agent/runs/${run.agent_run_id}`}
-                        className="co-focusable text-brand hover:underline"
+                        href={`/admin/agent/runs/${encodeURIComponent(run.agent_run_id)}`}
+                        className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
                       >
                         调用链
                       </Link>
@@ -267,7 +270,7 @@ export function AdminAgentRunsView() {
           {runs.length === 0 ? (
             <EmptyState
               title="暂无运行记录"
-              description="当前筛选条件下没有 Agent 运行。用户使用智能功能或系统调度触发后此处展示。"
+              description="当前筛选条件下没有 智能助手运行。用户使用智能功能或系统调度触发后此处展示。"
             />
           ) : (
             <>

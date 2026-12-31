@@ -1,18 +1,19 @@
 "use client";
 
-// 申诉处理（T-15-D 接真实数据）：状态筛选 + 申诉表 + 行内复核。
+// 申诉处理（T-15-D 接真实数据）：状态筛选 + 申诉表 + 弹窗复核。
 // 数据源 GET /api/governance/appeals；复核 POST resolve（accepted 撤销处置 /
-// rejected 维持），撤销类操作经 ConfirmDialog 二次确认；结果通知当事人（后端同事务）。
+// rejected 维持），仅显式选择复核结果时提交；结果通知当事人（后端同事务）。
 import { useState } from "react";
 
 import { fetchAppeals, resolveAppeal } from "@/api/governance";
 import {
   Button,
-  ConfirmDialog,
+  Modal,
   EmptyState,
   ErrorState,
   LoadingSkeleton,
   Pagination,
+  StatusBadge,
   Select,
   Toast,
   type ToastTone,
@@ -53,7 +54,7 @@ export function AppealsAdminView() {
   const total = state.data?.total ?? 0;
 
   async function handleResolve(resolution: "accepted" | "rejected") {
-    if (!confirming) return;
+    if (!confirming || busy) return;
     setBusy(true);
     try {
       await resolveAppeal(confirming.id, {
@@ -76,9 +77,15 @@ export function AppealsAdminView() {
 
   return (
     <div className="flex flex-col gap-4">
-
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-[160px]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="co-kicker text-brand">申诉复核</p>
+          <h2 className="co-heading mt-1 text-[24px] text-ink">申诉材料</h2>
+          <p className="mt-1 text-[13px] text-ink-muted">
+            复核被处置用户的申诉，撤销或维持原处置都会通知当事人。
+          </p>
+        </div>
+        <div className="w-full sm:w-[160px]">
           <Select
             label="状态"
             value={status}
@@ -98,34 +105,40 @@ export function AppealsAdminView() {
 
       {!state.isLoading && state.error === null ? (
         <>
-          <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-line text-[12px] text-ink-subtle">
-                  <th scope="col" className="py-3 pl-5 pr-4 font-medium">申诉人</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">关联工单</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">申诉理由</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">提交时间</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">状态</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">操作</th>
+          <div className="co-surface min-w-0 overflow-x-auto">
+            <table className="w-full tabular-nums border-collapse text-left max-md:block md:min-w-[760px]">
+              <thead className="max-md:sr-only">
+                <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                  <th scope="col" className="py-3 pl-5 pr-4 font-semibold">申诉人</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">关联工单</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">申诉理由</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">提交时间</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">状态</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">操作</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-md:block">
                 {appeals.map((item) => (
-                  <tr key={item.id} className="border-b border-line-subtle text-[13px]">
+                  <tr key={item.id} className="max-md:grid max-md:grid-cols-2 max-md:items-center max-md:gap-2 max-md:p-4 max-md:[&>td]:p-0 border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft">
                     <td className="py-3 pl-5 pr-4">用户 #{item.user_id}</td>
                     <td className="py-3 pr-4">工单 #{item.case_id}</td>
-                    <td className="max-w-[280px] truncate py-3 pr-4" title={item.reason}>
+                    <td className="max-md:col-span-2 max-md:break-words md:max-w-[280px] md:truncate py-3 pr-4" title={item.reason}>
                       {item.reason}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td className="max-md:col-span-2 max-md:text-ink-muted py-3 pr-4">
                       {new Date(item.created_at).toLocaleString("zh-CN")}
                     </td>
-                    <td className="py-3 pr-4">{STATUS_LABELS[item.status] ?? item.status}</td>
-                    <td className="py-3 pr-4">
+                    <td className="whitespace-nowrap py-3 pr-4">
+                      <StatusBadge
+                        tone={item.status === "pending" ? "open" : "closed"}
+                        label={STATUS_LABELS[item.status] ?? item.status}
+                      />
+                    </td>
+                    <td className="max-md:break-words max-md:text-right py-3 pr-4">
                       {item.status === "pending" ? (
                         <Button
                           variant="ghost"
+                          className="min-h-11"
                           onClick={() => {
                             setConfirming(item);
                             setNote("");
@@ -160,8 +173,16 @@ export function AppealsAdminView() {
         </>
       ) : null}
 
-      {confirming !== null ? (
-        <div className="rounded-lg border border-line bg-canvas p-4">
+      {confirming && (
+        <Modal
+          open
+          title={`复核申诉 #${confirming.id}`}
+          dismissible={!busy}
+          className="max-h-[90dvh] overflow-y-auto"
+          onClose={() => setConfirming(null)}
+        >
+          <p className="mb-3 whitespace-pre-wrap break-words text-ink">{confirming.reason}</p>
+          <p className="mb-4 text-ink-muted">撤销处置可能恢复内容或解除封禁。复核结果将通知当事人。</p>
           <label className="text-[13px] font-medium text-ink" htmlFor="appeal-note">
             复核说明（将通知当事人）
           </label>
@@ -171,29 +192,18 @@ export function AppealsAdminView() {
             onChange={(event) => setNote(event.target.value.slice(0, 500))}
             placeholder="可选；留空时使用默认文案"
             rows={2}
-            className="mt-2 w-full rounded border px-3 py-2 text-sm"
+            className="mt-2 co-field py-2"
             disabled={busy}
           />
-        </div>
-      ) : null}
-
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <Button variant="ghost" disabled={busy} onClick={() => setConfirming(null)}>取消</Button>
+            <Button disabled={busy} onClick={() => void handleResolve("rejected")}>维持处置</Button>
+            <Button variant="danger" disabled={busy} onClick={() => void handleResolve("accepted")}>撤销处置</Button>
+          </div>
+        </Modal>
+      )}
       {toast !== null && (
         <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
-      )}
-      {confirming !== null && (
-        <ConfirmDialog
-          open
-          busy={busy}
-          danger
-          title={`复核申诉 #${confirming.id}`}
-          description={`撤销处置将同时恢复内容可见或解禁该用户，结果将通知当事人。${
-            note.trim() ? `复核说明：${note.trim()}` : "可在撤销前在下方填写说明，或直接取消后重新填写。"
-          }`}
-          confirmLabel="撤销处置"
-          cancelLabel="维持处置"
-          onConfirm={() => void handleResolve("accepted")}
-          onCancel={() => void handleResolve("rejected")}
-        />
       )}
     </div>
   );

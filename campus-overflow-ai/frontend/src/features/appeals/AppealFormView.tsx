@@ -4,7 +4,7 @@
 // 封禁信息回显自 session me（后端 UserResponse 仅含 status/ban_reason，封禁时间字段后端暂无，
 // 二期补充后回显）；申诉理由 ≥30 字校验 + 计数；提交走 T-15 的 POST /api/appeals，
 // 网络/5xx 失败统一兜底文案，失败不清空已输入内容
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -13,6 +13,7 @@ import { Button, Card, EmptyState, LoadingSkeleton, Textarea, Toast } from "@/sh
 import { useSessionStore } from "@/shared/stores/session-store";
 
 const REASON_MIN = 30;
+const REASON_MAX = 500;
 // 申诉接口（T-15 已开放）：网络/5xx 错误统一用此兜底文案
 const APPEAL_UNAVAILABLE = "提交失败，请稍后重试";
 // 成功后停留片刻展示 Toast，再跳通知中心（§2.15：成功 Toast → /notifications）
@@ -38,6 +39,7 @@ function formatDeadline(value: string): string {
 export function validateReason(value: string): string | null {
   const length = value.trim().length;
   if (length < REASON_MIN) return `申诉理由至少 ${REASON_MIN} 字，当前 ${length} 字`;
+  if (length > REASON_MAX) return `申诉理由不超过 ${REASON_MAX} 字，当前 ${length} 字`;
   return null;
 }
 
@@ -52,18 +54,31 @@ export function AppealFormView() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [eligibility, setEligibility] = useState<AppealEligibility | null>(null);
+  const [expired, setExpired] = useState(false);
   const [eligibilityFailed, setEligibilityFailed] = useState(false);
   const [eligibilityAttempt, setEligibilityAttempt] = useState(0);
+  const redirectTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (redirectTimerRef.current !== null) window.clearTimeout(redirectTimerRef.current);
+  }, []);
 
   useEffect(() => {
-    if (sessionStatus !== "authed" || me === null) return;
+    // 被封禁时普通身份探测可能返回 403，资格由允许封禁账号访问的专用接口判定。
+    if (sessionStatus === "loading") return;
     let cancelled = false;
     apiFetch<AppealEligibility>("/appeals/eligibility")
       .then((data) => {
-        if (!cancelled) setEligibility(data);
+        if (!cancelled) {
+          setExpired(false);
+          setEligibilityFailed(false);
+          setEligibility(data);
+        }
       })
-      .catch(() => {
-        if (!cancelled) setEligibilityFailed(true);
+      .catch((error) => {
+        if (cancelled) return;
+        if (error instanceof ApiError && error.isUnauthorized) setExpired(true);
+        else setEligibilityFailed(true);
       });
     return () => {
       cancelled = true;
@@ -73,9 +88,11 @@ export function AppealFormView() {
   if (sessionStatus === "loading") {
     return <LoadingSkeleton variant="detail" count={2} />;
   }
-  if (me === null) {
-    // middleware 已守卫登录，此分支为会话探测失败（401 等）的兜底
-    return <EmptyState title="登录状态已失效" description="请重新登录后再提交申诉。" />;
+  if (expired) {
+    return <div>
+      <EmptyState title="登录状态已失效" description="请重新登录后再提交申诉。" />
+      <Link className="co-focusable underline" href="/auth/login?returnTo=%2Fappeals%2Fnew">重新登录</Link>
+    </div>;
   }
   if (eligibilityFailed) {
     return (
@@ -133,7 +150,7 @@ export function AppealFormView() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     // 双保险：按钮 loading 之外再拦一次，防止连点/回车重复提交
-    if (isSubmitting) return;
+    if (isSubmitting || successToast) return;
     const nextReasonError = validateReason(reason);
     setReasonError(nextReasonError);
     setSubmitError(null);
@@ -147,7 +164,14 @@ export function AppealFormView() {
         body: JSON.stringify({ reason: reason.trim() }),
       });
       setSuccessToast("已提交，结果将在通知中告知");
-      window.setTimeout(() => router.push("/notifications"), REDIRECT_DELAY_MS);
+      if (me) {
+        redirectTimerRef.current = window.setTimeout(
+          () => router.push("/notifications"),
+          REDIRECT_DELAY_MS,
+        );
+      } else {
+        setEligibility({ case_id: null, can_appeal: false, reason: "pending" });
+      }
     } catch (caught) {
       // 失败不清空输入：用户可修改后重试
       if (caught instanceof ApiError && caught.code !== 404 && caught.code < 500) {
@@ -166,7 +190,7 @@ export function AppealFormView() {
         <Toast tone="success" message={successToast} onClose={() => setSuccessToast(null)} />
       ) : null}
 
-      {me.status === "banned" ? (
+      {me?.status === "banned" ? (
         <Card>
           <dl className="flex flex-col gap-2 text-[14px]">
             <div className="flex gap-2">
@@ -201,6 +225,7 @@ export function AppealFormView() {
         <div>
           <Textarea
             label="申诉理由"
+              maxLength={REASON_MAX}
             value={reason}
             rows={6}
             placeholder="请说明你认为处置有误的原因、相关背景与诉求（不少于 30 字）…"
@@ -211,7 +236,7 @@ export function AppealFormView() {
             }}
           />
           <p className="mt-1 text-right text-[12px] text-ink-subtle" aria-live="polite">
-            已输入 {reason.trim().length} 字 / 至少 {REASON_MIN} 字
+            已输入 {reason.trim().length} 字 / 至少 {REASON_MIN} 字，最多 {REASON_MAX} 字
           </p>
         </div>
 
@@ -225,7 +250,7 @@ export function AppealFormView() {
           <Button variant="ghost" onClick={() => router.back()} disabled={isSubmitting}>
             取消
           </Button>
-          <Button type="submit" isLoading={isSubmitting}>
+          <Button type="submit" disabled={!!successToast} isLoading={isSubmitting}>
             {isSubmitting ? "提交中…" : "提交申诉"}
           </Button>
         </div>

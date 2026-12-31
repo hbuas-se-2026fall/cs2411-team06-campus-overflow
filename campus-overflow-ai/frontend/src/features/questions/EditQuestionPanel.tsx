@@ -134,7 +134,7 @@ export function EditQuestionPanel({ questionId }: { questionId: number }) {
       </nav>
 
       <PageHeader
-        kicker="Edit / 编辑问题"
+        kicker="编辑问题"
         title="编辑问题"
         description="仅可修改标题与正文；课程与标签在发布后锁定。"
       />
@@ -159,7 +159,7 @@ export function EditQuestionPanel({ questionId }: { questionId: number }) {
         onCancel={() => router.push(`/questions/${questionId}`)}
       />
 
-      <div className="border-t-2 border-ink pt-4">
+      <div className="border-t border-line pt-4">
         <Button variant="danger" onClick={() => setIsDeleteDialogOpen(true)}>
           删除问题
         </Button>

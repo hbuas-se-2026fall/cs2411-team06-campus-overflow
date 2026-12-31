@@ -5,7 +5,7 @@ export interface TabNavItem {
   label: string;
 }
 
-// 页内页签/排序筛选：新粗野主义分段按钮，粗黑边框 + 硬投影
+// 页内页签/排序筛选
 export function TabNav({
   tabs,
   active,
@@ -20,7 +20,7 @@ export function TabNav({
   return (
     <div
       role="tablist"
-      className={`inline-flex w-fit items-center gap-1 rounded-[8px] border-2 border-ink bg-canvas p-1 shadow-[3px_3px_0_var(--color-ink)] ${className}`}
+      className={`inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-line bg-panel p-1 ${className}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.key === active;
@@ -31,10 +31,10 @@ export function TabNav({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.key)}
-            className={`co-focusable h-8 cursor-pointer rounded-[4px] px-3.5 text-[13px] font-bold transition-[background-color,color,transform] duration-150 ease-standard active:translate-y-px ${
+            className={`co-focusable min-h-9 cursor-pointer rounded-md px-3.5 text-[13px] font-medium transition-colors duration-150 ease-standard ${
               isActive
-                ? "bg-ink text-highlight"
-                : "text-ink-muted hover:bg-highlight hover:text-ink"
+                ? "bg-white text-brand shadow-card"
+                : "text-ink-muted hover:bg-white hover:text-ink"
             }`}
           >
             {tab.label}

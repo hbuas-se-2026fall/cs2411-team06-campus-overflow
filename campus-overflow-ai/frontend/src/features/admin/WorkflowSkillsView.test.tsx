@@ -89,7 +89,7 @@ describe("WorkflowSkillsView", () => {
       ),
     );
 
-    fireEvent.change(screen.getByLabelText("课程 ID 筛选"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("课程编号筛选"), { target: { value: "2" } });
     await waitFor(() =>
       expect(mocks.listSkills).toHaveBeenLastCalledWith(
         expect.objectContaining({ status: "active", course_id: 2, page: 1 }),
@@ -101,8 +101,8 @@ describe("WorkflowSkillsView", () => {
     render(<WorkflowSkillsView />);
     await screen.findByText("治理巡检路径");
 
-    fireEvent.click(screen.getByRole("button", { name: "新建 Skill" }));
-    const dialog = screen.getByRole("dialog", { name: "新建 Skill" });
+    fireEvent.click(screen.getByRole("button", { name: "新建技能" }));
+    const dialog = screen.getByRole("dialog", { name: "新建技能" });
     fireEvent.change(within(dialog).getByLabelText("名称"), { target: { value: "周报复用路径" } });
     fireEvent.change(within(dialog).getByLabelText("任务类型"), { target: { value: "teaching_report" } });
     fireEvent.change(within(dialog).getByLabelText("适用条件"), {
@@ -161,7 +161,7 @@ describe("WorkflowSkillsView", () => {
     await screen.findByText("治理巡检路径");
 
     fireEvent.click(screen.getByRole("button", { name: "编辑" }));
-    const dialog = await screen.findByRole("dialog", { name: "编辑 Skill #1" });
+    const dialog = await screen.findByRole("dialog", { name: "编辑技能 #1" });
     expect((within(dialog).getByLabelText("执行步骤") as HTMLTextAreaElement).value).toBe(
       "草稿步骤",
     );
@@ -187,16 +187,16 @@ describe("WorkflowSkillsView", () => {
   it("非法课程 ID 在本地拦截", async () => {
     render(<WorkflowSkillsView />);
     await screen.findByText("治理巡检路径");
-    fireEvent.click(screen.getByRole("button", { name: "新建 Skill" }));
-    const dialog = screen.getByRole("dialog", { name: "新建 Skill" });
+    fireEvent.click(screen.getByRole("button", { name: "新建技能" }));
+    const dialog = screen.getByRole("dialog", { name: "新建技能" });
     fireEvent.change(within(dialog).getByLabelText("名称"), { target: { value: "测试 Skill" } });
-    fireEvent.change(within(dialog).getByLabelText("课程 ID（留空表示全局）"), {
+    fireEvent.change(within(dialog).getByLabelText("课程编号（留空表示全局）"), {
       target: { value: "0" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "保存草稿" }));
 
     expect((await within(dialog).findByRole("alert")).textContent).toContain(
-      "课程 ID 必须是正整数",
+      "课程编号必须是正整数",
     );
     expect(mocks.createSkill).not.toHaveBeenCalled();
   });
@@ -205,7 +205,7 @@ describe("WorkflowSkillsView", () => {
     render(<WorkflowSkillsView />);
     await screen.findByText("治理巡检路径");
     fireEvent.click(screen.getByRole("button", { name: "编辑" }));
-    const dialog = await screen.findByRole("dialog", { name: "编辑 Skill #1" });
+    const dialog = await screen.findByRole("dialog", { name: "编辑技能 #1" });
     mocks.fetchSkill.mockRejectedValueOnce(new Error("详情刷新失败"));
 
     fireEvent.click(within(dialog).getByRole("button", { name: "发布草稿" }));
@@ -233,7 +233,7 @@ describe("WorkflowSkillsView", () => {
     await waitFor(() => expect(mocks.setSkillStatus).toHaveBeenCalledWith(2, "disabled"));
 
     fireEvent.click(within(activeRow!).getByRole("button", { name: "归档" }));
-    expect(screen.getByRole("dialog", { name: "确认归档 Skill" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "确认归档技能" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "确认归档" }));
     await waitFor(() => expect(mocks.archiveSkill).toHaveBeenCalledWith(2));
   });

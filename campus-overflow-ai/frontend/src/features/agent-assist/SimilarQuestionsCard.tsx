@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { similarQuestions, type SimilarQuestionItem } from "@/api/agent-assist";
 import { BODY_MAX_LEN, TITLE_MAX_LEN } from "@/shared/constants/domain";
+import { toInternalPath } from "@/shared/utils/redirect";
 
 const DEBOUNCE_MS = 800;
 
@@ -54,7 +55,9 @@ export function SimilarQuestionsCard({
         .then((result) => {
           if (!controller.signal.aborted) {
             const items = Array.from(
-              new Map(result.items.map((item) => [item.questionId, item])).values(),
+              new Map(result.items
+                .filter((item) => toInternalPath(item.url) && !/[\r\n\t]/.test(item.url))
+                .map((item) => [item.questionId, item])).values(),
             );
             setState({ key: currentKey, status: "ready", items });
           }
@@ -81,9 +84,9 @@ export function SimilarQuestionsCard({
   return (
     <section
       aria-label="相似问题建议"
-      className="rounded-lg border border-line bg-panel p-4"
+      className="co-surface p-4"
     >
-      <h2 className="text-[13px] font-semibold text-ink">可能已有答案</h2>
+      <h2 className="co-heading border-b border-line pb-2 text-[15px] text-ink">可能已有答案</h2>
       {state.status === "pending" ? (
         <p className="mt-2 text-[12px] text-ink-subtle">正在检索站内相似问题…</p>
       ) : null}
@@ -93,7 +96,7 @@ export function SimilarQuestionsCard({
             <li key={item.questionId} className="text-[13px]">
               <Link
                 href={item.url}
-                className="co-focusable text-brand hover:underline"
+                className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
                 onClick={() => onNavigate?.()}
               >
                 {item.title}

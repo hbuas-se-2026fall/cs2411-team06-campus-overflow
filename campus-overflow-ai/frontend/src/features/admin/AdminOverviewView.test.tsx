@@ -82,10 +82,10 @@ describe("AdminOverviewView", () => {
     expect(screen.getByRole("link", { name: /运行设置/ }).getAttribute("href")).toBe(
       "/admin/agent/settings",
     );
-    expect(screen.getByRole("link", { name: /工作流 Skill/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /工作流技能/ }).getAttribute("href")).toBe(
       "/admin/agent/skills",
     );
-    expect(screen.getByRole("link", { name: /Agent 运行/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /智能助手运行/ }).getAttribute("href")).toBe(
       "/admin?panel=runs",
     );
   });

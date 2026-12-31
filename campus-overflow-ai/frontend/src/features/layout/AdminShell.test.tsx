@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UserMe } from "@/shared/types/auth";
@@ -202,4 +202,15 @@ describe("AdminShell 整体", () => {
     expect(screen.getByRole("complementary", { name: "管理端导航" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "当前菜单" }).textContent).toContain("个人中心");
   });
+});
+
+it("管理菜单能展开，Esc 关闭后焦点回到按钮", () => {
+  render(<AdminSidebar />);
+  const button = screen.getByRole("button", { name: /管理端菜单/ });
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(button);
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.keyDown(screen.getByRole("link", { name: "用户管理" }), { key: "Escape" });
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement).toBe(button);
 });

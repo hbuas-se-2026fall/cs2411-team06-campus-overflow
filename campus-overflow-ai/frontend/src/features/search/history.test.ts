@@ -105,3 +105,12 @@ describe("搜索历史纯函数", () => {
     expect(storage.getItem(SEARCH_HISTORY_KEY)).toBeNull();
   });
 });
+
+it("不同账号与访客的历史互相隔离", async () => {
+  const { historyFor } = await import("./history");
+  saveSearchKeyword(historyFor(1), "链表");
+  expect(loadSearchHistory(historyFor(2))).toEqual([]);
+  expect(loadSearchHistory(historyFor(null))).toEqual([]);
+  expect(loadSearchHistory(historyFor(1))).toEqual(["链表"]);
+  clearSearchHistory(historyFor(1));
+});

@@ -21,9 +21,43 @@ async function withinTimeout<T>(promise: Promise<T>): Promise<T> {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe("BFF /api/agent/**", () => {
+  it.each([
+    [], ["internal"], ["agent", ""], ["agent", "."], ["agent", ".."], ["agent", "%2E%2e"],
+    ["agent", "a/b"], ["agent", "a\\b"], ["agent", "a%2fb"], ["agent", "%5C"],
+    ["agent", "%252f"], ["agent", "%zz"],
+  ].map((path) => ({ path })))("拒绝非法路径 $path", async ({ path }) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await GET(new Request("http://localhost/api/agent"), context(path));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: 400, data: null, message: "请求路径不合法" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["runs", "chat", "runs/stream"])("在 %s 等待上游超时返回脱敏 504", async (route) => {
+    const stream = route !== "runs";
+    vi.stubEnv("AGENT_FETCH_TIMEOUT_MS", stream ? "10000" : "10");
+    vi.stubEnv("AGENT_STREAM_TIMEOUT_MS", stream ? "10" : "10000");
+    vi.stubGlobal("fetch", vi.fn((_url, { signal }: RequestInit) =>
+      new Promise<Response>((_, reject) => {
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+    ));
+    const response = await withinTimeout(GET(
+      new Request("http://localhost/api/agent/agent/" + route, { headers: { "x-trace-id": "trace-timeout" } }),
+      context(["agent", ...route.split("/")]),
+    ));
+    expect(response.status).toBe(504);
+    expect(response.headers.get("x-trace-id")).toBe("trace-timeout");
+    expect(response.headers.get("retry-after")).toBe("5");
+    expect(await response.json()).toEqual({ code: 504, data: null, message: "上游服务响应超时，请稍后重试" });
+  });
+
   it("只转发 Cookie 登录凭证与 trace，不接受浏览器自报身份和服务凭证", async () => {
     const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
       Response.json({ code: 200, data: null, message: "ok" }),
@@ -163,7 +197,7 @@ describe("BFF /api/agent/**", () => {
     vi.stubGlobal("fetch", vi.fn(async () =>
       new Response("<html>upstream http://private:9000 secret=hidden</html>", {
         status: 503,
-        headers: { "content-type": "text/html" },
+        headers: { "content-type": "text/html", "retry-after": "17", "x-trace-id": "trace-upstream" },
       }),
     ));
 
@@ -173,6 +207,8 @@ describe("BFF /api/agent/**", () => {
     );
 
     expect(response.status).toBe(503);
+    expect(response.headers.get("x-trace-id")).toBe("trace-upstream");
+    expect(response.headers.get("retry-after")).toBe("17");
     const body = await response.json();
     expect(body).toEqual({ code: 503, data: null, message: "上游服务暂不可用，请稍后重试" });
     expect(JSON.stringify(body)).not.toContain("private:9000");
@@ -192,7 +228,7 @@ describe("BFF /api/agent/**", () => {
     expect(response.headers.get("content-type")).toBe("application/json");
   });
 
-  it("上游不可用时保持中文 503 JSON 响应", async () => {
+  it("网络异常返回脱敏网关错误和重试提示", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
 
     const response = await GET(
@@ -200,9 +236,11 @@ describe("BFF /api/agent/**", () => {
       context(["agent", "health"]),
     );
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(502);
+    expect(response.headers.get("x-trace-id")).toBeTruthy();
+    expect(response.headers.get("retry-after")).toBe("5");
     expect(await response.json()).toEqual({
-      code: 503, data: null, message: "AI 服务暂不可用，请稍后重试",
+      code: 502, data: null, message: "上游服务暂不可用，请稍后重试",
     });
   });
 
@@ -246,7 +284,7 @@ describe("BFF /api/agent/**", () => {
     const init = fetchMock.mock.calls[0][1];
     expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
     expect(new Headers(init?.headers).get("x-trace-id")).toBeTruthy();
-    expect(init?.signal).toBe(request.signal);
+    expect(init?.signal?.aborted).toBe(false);
     abortController.abort();
     expect(init?.signal?.aborted).toBe(true);
   });

@@ -41,8 +41,8 @@ export function MePanel() {
         <span className="sr-only">正在加载个人中心</span>
         <div className="co-skeleton h-7 w-28 rounded-sm" />
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="co-skeleton h-72 rounded-[10px] lg:col-span-5" />
-          <div className="co-skeleton h-72 rounded-[10px] lg:col-span-7" />
+          <div className="co-skeleton h-72 rounded-[14px] lg:col-span-5" />
+          <div className="co-skeleton h-72 rounded-[14px] lg:col-span-7" />
         </div>
       </div>
     );
@@ -51,7 +51,7 @@ export function MePanel() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        kicker="Profile / 个人中心"
+        kicker="个人中心"
         title="个人中心"
         description="维护资料与个人记忆，查看助教认证进度和声望流水。"
       />

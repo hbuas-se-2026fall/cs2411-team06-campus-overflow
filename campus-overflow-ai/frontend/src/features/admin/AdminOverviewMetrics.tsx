@@ -6,9 +6,6 @@ import { useEffect, useState } from "react";
 import { fetchAdminOverview } from "@/api/governance";
 import type { AdminOverview } from "@/shared/types/governance";
 
-const METRIC_CARD_CLASS =
-  "co-focusable flex items-center justify-between rounded-lg border border-line bg-canvas p-4 transition-colors duration-150 ease-standard hover:border-brand-line";
-
 interface Metric {
   key: keyof AdminOverview;
   label: string;
@@ -50,17 +47,19 @@ export function AdminOverviewMetrics() {
   }, []);
 
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 min-[1025px]:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {METRICS.map((metric) => (
-        <Link key={metric.key} href={metric.href} className={METRIC_CARD_CLASS}>
-          <span className="flex items-baseline gap-3">
-            <span className="text-[28px] font-semibold leading-none text-ink">
-              {values[metric.key] ?? "-"}
-            </span>
-            <span className="text-[14px] text-ink-muted">{metric.label}</span>
+        <Link
+          key={metric.key}
+          href={metric.href}
+          className="co-focusable co-surface group flex min-w-0 flex-col justify-between gap-4 p-4 transition-[border-color,box-shadow] duration-150 hover:border-brand-line hover:shadow-hover max-sm:last:col-span-2 xl:p-5"
+        >
+          <span className="flex items-center justify-between gap-1 text-sm font-medium text-ink-muted">
+            {metric.label}
+            <span aria-hidden="true" className="text-ink-subtle transition-colors group-hover:text-brand">→</span>
           </span>
-          <span aria-hidden="true" className="text-[16px] text-ink-subtle">
-            →
+          <span className="text-3xl font-semibold leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
+            {values[metric.key] ?? "-"}
           </span>
         </Link>
       ))}

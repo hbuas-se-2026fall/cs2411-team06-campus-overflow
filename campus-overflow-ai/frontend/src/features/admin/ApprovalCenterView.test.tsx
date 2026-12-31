@@ -32,7 +32,7 @@ const USER_CASE = {
   reason: "多次辱骂用户", snapshot: "{}", status: "pending", resolution: null,
   resolved_by: null, resolved_at: null, manager_feedback: null, agent_decision: null,
   decision_trace: "[2026-10-24T00:00:00Z] 建单", trace_id: "t",
-  agent_run_id: "run-abc12345", created_at: "2026-10-24T00:00:00Z",
+  agent_run_id: "run-abc12345?#", created_at: "2026-10-24T00:00:00Z",
 };
 const CONTENT_CASE = {
   ...USER_CASE, id: 10, target_type: "question", target_id: 3,
@@ -103,8 +103,9 @@ describe("ApprovalCenterView 审批中心", () => {
     const queueButton = await screen.findByRole("button", { name: /#9 用户 #5/ });
     fireEvent.click(queueButton);
     expect(await screen.findByText("工单 #9：用户 #5")).toBeInTheDocument();
-    // 详情行文本被 JSX 插值拆分：以容器 textContent 断言合并结果（运行号截断 8 位）
-    expect(document.body.textContent).toContain("风险 high · 来源 Agent · 运行 run-abc1");
+    expect(screen.getByRole("link", { name: "运行 run-abc12345?#" }))
+      .toHaveAttribute("href", "/admin/agent/runs/run-abc12345%3F%23");
+    expect(document.body.textContent).toContain("风险 高 · 来源 智能助手 · 运行 run-abc12345?#");
     expect(screen.getByText(/建单/)).toBeInTheDocument();
   });
 
@@ -164,4 +165,16 @@ describe("ApprovalCenterView 审批中心", () => {
       });
     });
   });
+});
+
+it("更换工单后清空旧动作与说明", async () => {
+  render(<ApprovalCenterView />);
+  fireEvent.click(await screen.findByText("垃圾广告内容"));
+  fireEvent.change(await screen.findByLabelText("处置动作"), { target: { value: "delete" } });
+  fireEvent.change(screen.getByLabelText("处置说明"), { target: { value: "旧说明" } });
+  fireEvent.click(screen.getByRole("button", { name: /#9 用户 #5/ }));
+  await screen.findByRole("option", { name: "警告用户" });
+  expect(screen.getByLabelText("处置说明")).toHaveValue("");
+  expect(screen.getByLabelText("处置动作")).toHaveValue("");
+  expect(screen.getByRole("button", { name: "执行处置" })).toBeDisabled();
 });

@@ -7,7 +7,12 @@ type HistoryStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 // 读取并净化历史：坏 JSON / 非数组 / 非字符串项一律丢弃，去重后截断上限
 export function loadSearchHistory(storage: HistoryStorage): string[] {
-  const raw = storage.getItem(SEARCH_HISTORY_KEY);
+  let raw: string | null;
+  try {
+    raw = storage.getItem(SEARCH_HISTORY_KEY);
+  } catch {
+    return [];
+  }
   if (raw === null) return [];
   let parsed: unknown;
   try {
@@ -27,12 +32,16 @@ export function loadSearchHistory(storage: HistoryStorage): string[] {
 }
 
 function writeHistory(storage: HistoryStorage, keywords: string[]): void {
-  // 空历史直接移除 key，避免 localStorage 里残留 "[]"
-  if (keywords.length === 0) {
-    storage.removeItem(SEARCH_HISTORY_KEY);
-    return;
+  try {
+    // 空历史直接移除 key，避免 localStorage 里残留 "[]"
+    if (keywords.length === 0) {
+      storage.removeItem(SEARCH_HISTORY_KEY);
+      return;
+    }
+    storage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(keywords));
+  } catch {
+    // 存储不可用时仍返回内存中的历史，搜索本身不受影响
   }
-  storage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(keywords));
 }
 
 // 新搜索置顶去重；空白关键词不写入（返回当前历史不变）
@@ -52,6 +61,26 @@ export function removeSearchKeyword(storage: HistoryStorage, keyword: string): s
 }
 
 export function clearSearchHistory(storage: HistoryStorage): string[] {
-  storage.removeItem(SEARCH_HISTORY_KEY);
+  try {
+    storage.removeItem(SEARCH_HISTORY_KEY);
+  } catch {
+    // 存储不可用时仍视为已清空当前界面历史
+  }
   return [];
+}
+
+// 按账号隔离，匿名搜索也不复用旧版未区分归属的历史。存储不可用时仍可搜索。
+export function historyFor(userId: number | null): HistoryStorage {
+  const key = `${SEARCH_HISTORY_KEY}:${userId ?? "guest"}`;
+  return {
+    getItem() {
+      try { return window.localStorage.getItem(key); } catch { return null; }
+    },
+    setItem(_, value) {
+      try { window.localStorage.setItem(key, value); } catch { return; }
+    },
+    removeItem() {
+      try { window.localStorage.removeItem(key); } catch { return; }
+    },
+  };
 }

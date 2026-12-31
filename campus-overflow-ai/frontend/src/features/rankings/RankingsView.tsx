@@ -33,7 +33,7 @@ const TAB_PERIOD: Record<RankingTab, RankPeriod> = {
 
 // 前三名红底徽标 + 其余名次纯文本（设计系统语义色）
 const TOP_BADGE =
-  "inline-flex h-7 w-7 items-center justify-center rounded-[6px] border-2 border-ink bg-highlight text-[13px] font-black text-ink shadow-[2px_2px_0_var(--color-ink)]";
+  "inline-flex h-7 w-7 items-center justify-center rounded-[6px] border border-line bg-highlight text-[13px] font-black text-ink shadow-card";
 const PLAIN_BADGE =
   "inline-flex h-7 w-7 items-center justify-center font-mono text-[13px] font-bold text-ink-muted";
 
@@ -95,7 +95,7 @@ export function RankingsView({
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        kicker="Leaderboard / 声望榜"
+        kicker="声望榜"
         title="排行榜"
         description="周榜、月榜与课程榜按声望变动实时排序，点击任意条目查看用户主页。"
       />
@@ -133,10 +133,10 @@ export function RankingsView({
       ) : null}
 
       {isReady && entries.length > 0 ? (
-        <div className="overflow-x-auto rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)]">
+        <div className="overflow-x-auto rounded-[14px] border border-line bg-white shadow-card">
           <table className="w-full border-collapse text-left">
             <thead className="bg-highlight">
-              <tr className="border-b-2 border-ink text-[12px] font-black text-ink">
+              <tr className="border-b border-line text-[12px] font-black text-ink">
                 <th scope="col" className="py-3 pl-5 pr-4">名次</th>
                 <th scope="col" className="py-3 pr-4">用户</th>
                 <th scope="col" className="py-3 pr-4">声望值</th>
@@ -152,7 +152,7 @@ export function RankingsView({
                   <tr
                     key={entry.user_id}
                     onClick={() => router.push(`/users/${entry.user_id}`)}
-                    className="cursor-pointer border-b-2 border-ink transition-colors duration-150 ease-standard last:border-b-0 hover:bg-highlight-soft"
+                    className="cursor-pointer border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-highlight-soft"
                   >
                     <td className="py-3 pl-5 pr-4">
                       {rank <= 3 ? (

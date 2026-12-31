@@ -52,7 +52,7 @@ export function LearningContextPicker({ value, onChange, disabled, canReport }: 
 
   const chosen = value.course_id !== undefined;
   return (
-    <section className="space-y-2 rounded-lg border border-line bg-panel px-3 py-2">
+    <section className="co-surface space-y-3 p-4 tabular-nums">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <CourseSelect
           label="当前学习课程"
@@ -70,10 +70,10 @@ export function LearningContextPicker({ value, onChange, disabled, canReport }: 
           <span className="text-xs text-ink-subtle">正在读取课程知识库…</span>
         )}
         {chosen && statsError && (
-          <span className="text-xs text-danger">知识库概况读取失败，不影响提问</span>
+          <span className="text-xs text-danger-ink">知识库概况读取失败，不影响提问</span>
         )}
         {chosen && stats !== null && stats.chunk_count === 0 && (
-          <span className="text-xs text-amber-700">
+          <span className="text-xs text-warning-ink">
             该课程还没有教材：教师上传后会立即用于检索
           </span>
         )}
@@ -86,9 +86,10 @@ export function LearningContextPicker({ value, onChange, disabled, canReport }: 
           </p>
           <div className="flex flex-wrap gap-3">
             {tags.map((tag) => (
-              <label key={tag.id} className="text-sm">
+              <label key={tag.id} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md bg-canvas px-2 text-sm hover:bg-brand-soft">
                 <input
                   type="checkbox"
+                  className="size-4 accent-brand"
                   checked={value.trusted_tag_ids?.includes(tag.id) ?? false}
                   onChange={(event) => {
                     const ids = value.trusted_tag_ids ?? [];
@@ -109,7 +110,7 @@ export function LearningContextPicker({ value, onChange, disabled, canReport }: 
           </div>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
     </section>
   );
 }

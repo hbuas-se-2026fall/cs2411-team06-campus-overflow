@@ -18,10 +18,10 @@ export function AdminShell({
   bareContent?: boolean;
 }) {
   return (
-    <div className="co-grid-bg flex min-h-[100dvh] bg-panel">
+    <div className="flex min-h-dvh min-w-0 flex-col bg-canvas lg:flex-row">
       <Suspense fallback={(
-        <aside aria-label="管理端导航" className="w-[248px] shrink-0 border-r-[3px] border-ink bg-night p-4">
-          <p className="co-kicker px-3 pb-3 text-highlight">Admin Console</p>
+        <aside aria-label="管理端导航" className="hidden lg:block w-[248px] shrink-0 border-r border-night-line bg-night p-4">
+          <p className="co-kicker px-3 pb-3 text-highlight">管理后台</p>
         </aside>
       )}>
         <AdminSidebar />

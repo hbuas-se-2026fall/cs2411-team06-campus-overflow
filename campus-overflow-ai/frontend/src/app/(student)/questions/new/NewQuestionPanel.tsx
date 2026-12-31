@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 
 import { JUST_CREATED_QUESTION_KEY } from "@/api/agent-assist";
 import { bindQuestionTags, createQuestion } from "@/api/questions";
-import { Card, Toast, type ToastTone } from "@/shared/components";
+import { useSessionStore } from "@/shared/stores/session-store";
+import { Button, Card } from "@/shared/components";
 import { SimilarQuestionsCard } from "@/features/agent-assist/SimilarQuestionsCard";
 import { QuestionForm } from "@/features/questions/QuestionForm";
 import {
@@ -28,9 +29,8 @@ const TIPS = [
 
 export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number | null }) {
   const router = useRouter();
-  // 绑定失败的提示用本页 toast 承载（QuestionForm 的 toast 只管发布本身）；
-  // 跳转详情后用户可直接看到标签落库结果
-  const [bindToast, setBindToast] = useState<{ tone: ToastTone; message: string } | null>(null);
+  const userId = useSessionStore((state) => state.me?.id);
+  const draftKey = userId ? `${NEW_QUESTION_DRAFT_KEY}:${userId}` : undefined;
   const [draft, setDraft] = useState<{
     title: string;
     body: string;
@@ -44,13 +44,27 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
     tagIds: [],
     tagNames: [],
   });
+  const [publishedId, setPublishedId] = useState<number | null>(null);
+  const [tagBindFailed, setTagBindFailed] = useState(false);
   return (
     <div className="flex flex-col gap-5">
+      {tagBindFailed && publishedId !== null ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-[14px] border border-warning bg-warning-soft p-4 text-[13px] text-warning-ink"
+        >
+          <p>问题已发布，但部分新标签未能保存。请稍后在问题详情中检查标签，无需重新发布。</p>
+          <div>
+            <Button onClick={() => router.push(`/questions/${publishedId}`)}>查看问题详情</Button>
+          </div>
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           <Card isPadded={false} className="p-5">
-            <QuestionForm<QuestionCreated>
-              draftKey={NEW_QUESTION_DRAFT_KEY}
+            <QuestionForm<QuestionCreated & { tagBindFailed?: boolean }>
+              key={draftKey}
+              draftKey={draftKey}
               initialValues={{ course_id: initialCourseId }}
               onSubmit={async (values) => {
                 const intTagIds = values.tag_ids?.filter((t): t is number => typeof t === "number");
@@ -70,20 +84,21 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
                 if (newTagNames && newTagNames.length > 0) {
                   try {
                     await bindQuestionTags(created.id, newTagNames);
-                  } catch (error) {
-                    // 新标签绑定失败不阻断主流程：问题已发布，进入详情后可重试
-                    setBindToast({
-                      tone: "error",
-                      message:
-                        error instanceof Error
-                          ? error.message
-                          : "新标签绑定失败，可在详情页重试",
-                    });
+                  } catch {
+                    // 发布已成功，将绑定失败的提示带到详情页，避免重复发帖。
+                    return { ...created, tagBindFailed: true };
                   }
                 }
                 return created;
               }}
-              onSuccess={(created) => router.push(`/questions/${created.id}`)}
+              onSuccess={(created) => {
+                if (created.tagBindFailed) {
+                  setPublishedId(created.id);
+                  setTagBindFailed(true);
+                  return;
+                }
+                router.push(`/questions/${created.id}`);
+              }}
               onDraftChange={setDraft}
             />
           </Card>
@@ -99,7 +114,7 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
               questionBody={draft.body}
               courseId={draft.courseId}
               onNavigate={() => {
-                saveDraft(NEW_QUESTION_DRAFT_KEY, {
+                if (draftKey) saveDraft(draftKey, {
                   title: draft.title,
                   content: draft.body,
                   course_id: draft.courseId,
@@ -118,7 +133,7 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-[5px] h-2.5 w-2.5 shrink-0 rotate-45 border-2 border-ink bg-highlight"
+                      className="mt-[5px] h-2.5 w-2.5 shrink-0 border border-line bg-highlight"
                     />
                     {tip}
                   </li>
@@ -128,13 +143,6 @@ export function NewQuestionPanel({ initialCourseId }: { initialCourseId: number 
           </div>
         </aside>
       </div>
-      {bindToast && (
-        <Toast
-          tone={bindToast.tone}
-          message={bindToast.message}
-          onClose={() => setBindToast(null)}
-        />
-      )}
     </div>
   );
 }

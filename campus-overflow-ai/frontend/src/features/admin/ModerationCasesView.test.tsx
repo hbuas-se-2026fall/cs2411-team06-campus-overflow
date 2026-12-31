@@ -44,7 +44,7 @@ describe("ModerationCasesView 审核队列", () => {
     render(<ModerationCasesView />);
     expect(await screen.findByText("疑似辱骂攻击")).toBeInTheDocument();
     expect(screen.getByText("问题 #3")).toBeInTheDocument();
-    expect(screen.getAllByText("Agent").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("智能助手").length).toBeGreaterThanOrEqual(2);
     // 待处理 → 处理链接
     expect(screen.getByRole("link", { name: "处理" })).toHaveAttribute(
       "href", "/admin/moderation/approvals?case_id=7",

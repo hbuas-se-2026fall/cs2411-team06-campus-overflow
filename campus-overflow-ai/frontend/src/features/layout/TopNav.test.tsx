@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   pathname: "/",
   session: {
-    me: { username: "student01", role: "student" } as { username: string; role: string },
+    me: { username: "student01", role: "student" } as { username: string; role: string; identity_type?: string },
+    assistantCourseIds: [] as number[],
     status: "authed",
     loadMe: vi.fn(),
     logout: vi.fn(),
@@ -35,6 +36,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   mocks.pathname = "/";
+  mocks.session.assistantCourseIds = [];
   mocks.session.me = { username: "student01", role: "student" };
 });
 
@@ -189,6 +191,29 @@ describe("TopNav", () => {
     expect(document.activeElement).toBe(summary);
   });
 
+  it("顶栏搜索获得焦点时收起抽屉，保留搜索焦点", () => {
+    render(<TopNav />);
+    const toggle = screen.getByLabelText("打开主导航菜单");
+    const search = screen.getAllByLabelText("全站搜索")[0];
+    fireEvent.click(toggle);
+    fireEvent.focusIn(search);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
+  it("抽屉内操作保持展开，点正文空白区域可收起", () => {
+    render(<TopNav />);
+    const toggle = screen.getByLabelText("打开主导航菜单");
+    fireEvent.click(toggle);
+    const drawer = screen.getByRole("navigation", { name: "窄屏主导航" });
+    const field = within(drawer).getByLabelText("全站搜索");
+    fireEvent.pointerDown(field);
+    fireEvent.focusIn(field);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.pointerDown(document.body);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("窄屏抽屉连续点击同一菜单按钮可关闭并重新打开", () => {
     render(<TopNav />);
     const summary = screen.getByLabelText("打开主导航菜单");
@@ -232,4 +257,13 @@ describe("TopNav", () => {
     expect(details.open).toBe(false);
     expect(summary.getAttribute("aria-expanded")).toBe("false");
   });
+});
+
+it("研究生只有获批课程后才显示助教工作台", () => {
+  mocks.session.me = { username: "助教", role: "student", identity_type: "postgraduate" };
+  const view = render(<TopNav />);
+  expect(screen.queryByText("助教工作台")).toBeNull();
+  mocks.session.assistantCourseIds = [3];
+  view.rerender(<TopNav />);
+  expect(screen.getAllByText("助教工作台")[0].getAttribute("href")).toBe("/teacher");
 });

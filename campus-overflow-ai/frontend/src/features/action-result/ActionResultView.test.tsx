@@ -84,9 +84,10 @@ describe("parseActionResultQuery", () => {
     expect(parseActionResultQuery({ title: ["数组参数取首个"] }).title).toBe("数组参数取首个");
   });
 
-  it("return_to 仅接受站内路径：外链与协议相对路径被忽略", () => {
+  it("return_to 仅接受站内路径：外链、协议相对路径与反斜杠路径被忽略", () => {
     expect(parseActionResultQuery({ return_to: "https://evil.example.com" }).returnTo).toBeNull();
     expect(parseActionResultQuery({ return_to: "//evil.example.com" }).returnTo).toBeNull();
+    expect(parseActionResultQuery({ return_to: "/\\evil.com" }).returnTo).toBeNull();
     expect(parseActionResultQuery({ return_to: "/notifications" }).returnTo).toBe("/notifications");
   });
 });

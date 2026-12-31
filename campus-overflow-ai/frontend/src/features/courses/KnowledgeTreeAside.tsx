@@ -9,7 +9,7 @@ const TreeNode = ({ node, depth }: { node: KnowledgeTreeNode; depth: number }) =
   <li className={depth > 0 ? "ml-3" : ""}>
     <span className="text-[13px] text-ink">{node.name}</span>
     {node.children.length > 0 && (
-      <ul className="flex flex-col gap-1 border-l-2 border-ink/20 pl-3">
+      <ul className="flex flex-col gap-1 border-l border-line/20 pl-3">
         {node.children.map((child) => (
           <TreeNode key={child.id} node={child} depth={depth + 1} />
         ))}
@@ -25,7 +25,7 @@ export function KnowledgeTreeAside({ courseId }: { courseId: number }) {
   const tree = state.data?.tree ?? [];
   if (tree.length === 0) return null;
   return (
-    <section className="rounded-[10px] border-2 border-ink bg-canvas p-4 shadow-[4px_4px_0_var(--color-ink)]">
+    <section className="rounded-[14px] border border-line bg-white p-4 shadow-card">
       <p className="co-kicker text-ink-subtle">Knowledge Tree</p>
       <h2 className="co-heading mb-2 mt-0.5 text-[16px] text-ink">课程知识树</h2>
       <ul className="flex flex-col gap-1">

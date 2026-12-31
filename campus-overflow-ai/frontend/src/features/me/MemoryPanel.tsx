@@ -2,7 +2,7 @@
 
 // 个人记忆卡（T-14 M-01，AG-R04/Q-10）：当前登录账号的浏览器记忆
 // 列表 / 新增 / 单条删除 / 全部清空（二次确认）。敏感内容写入被拦截（X-06）。
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   clearMemoryEntries,
@@ -31,16 +31,23 @@ function BrowserMemoryPanel() {
   const [autoUpdate, setAutoUpdate] = useState<boolean | null>(null);
 
   const userId = me?.id;
-  // 自动更新开关按账号读取；切换账号后同步显示该账号设置
-  const autoLoadedFor = autoUpdate === null ? null : userId;
-  if (userId !== undefined && autoLoadedFor !== userId) {
-    setAutoUpdate(isMemoryAutoUpdateEnabled(userId));
-  }
-  // 首次渲染按当前账号加载命名空间；账号切换（me.id 变化）重新加载
-  const loadedFor = entries === null ? null : userId;
-  if (userId !== undefined && loadedFor !== userId) {
-    setEntries(listMemoryEntries(userId));
-  }
+  // 账号命名空间在挂载后异步读取，避免 SSR 水合不一致与 effect 同步级联渲染
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (userId === undefined) {
+        setEntries(null);
+        setAutoUpdate(null);
+        return;
+      }
+      setEntries(listMemoryEntries(userId));
+      setAutoUpdate(isMemoryAutoUpdateEnabled(userId));
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   if (userId === undefined) {
     return null; // 未登录不渲染（/me 页本身有守卫，此处兜底）
@@ -71,8 +78,8 @@ function BrowserMemoryPanel() {
   }
 
   return (
-    <section id="memory" className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4" aria-label="个人记忆">
-      <div className="flex items-center justify-between gap-2 border-b-2 border-ink pb-2">
+    <section id="memory" className="rounded-[14px] border border-line bg-white shadow-card p-4" aria-label="个人记忆">
+      <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
         <h3 className="co-heading text-[17px] text-ink">个人记忆</h3>
         {entries !== null && entries.length > 0 ? (
           <Button variant="ghost" onClick={() => setConfirmingClear(true)}>
@@ -104,7 +111,7 @@ function BrowserMemoryPanel() {
               <span className="min-w-0 flex-1 text-ink">{entry.content}</span>
               <button
                 type="button"
-                className="co-focusable shrink-0 rounded-[4px] border border-ink bg-canvas px-1.5 py-0.5 text-[11px] font-bold text-danger-ink hover:bg-danger-soft"
+                className="co-focusable shrink-0 rounded-[4px] border border-line bg-white px-1.5 py-0.5 text-[11px] font-bold text-danger-ink hover:bg-danger-soft"
                 onClick={() => handleRemove(entry.id)}
               >
                 删除
@@ -126,7 +133,7 @@ function BrowserMemoryPanel() {
             setError(null);
           }}
           placeholder="新增记忆（如：我偏好简洁的回答）"
-          className="co-focusable min-w-0 flex-1 rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle"
+          className="co-focusable min-w-0 flex-1 rounded-[8px] border border-line bg-white shadow-card px-3 py-2 text-[13px] text-ink placeholder:text-ink-subtle"
           aria-label="新增记忆内容"
         />
         <Button variant="ghost" onClick={() => handleAdd()} disabled={!draft.trim()}>

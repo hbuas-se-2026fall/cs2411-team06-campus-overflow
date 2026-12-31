@@ -219,3 +219,23 @@ describe("KnowledgeView 教师知识树工作台", () => {
     expect(mocks.addKnowledgeNodes).not.toHaveBeenCalled();
   });
 });
+
+it("教学计划和周报失败时分别提供重试，知识树仍可用", async () => {
+  mocks.fetchTeachingPlan.mockRejectedValueOnce(new Error("计划加载失败"));
+  mocks.fetchWeeklyReports.mockRejectedValueOnce(new Error("周报加载失败"));
+  render(<KnowledgeView courseId={7} />);
+  expect(await screen.findByText("课程知识树")).toBeInTheDocument();
+  expect(screen.getByText("计划加载失败")).toBeInTheDocument();
+  expect(screen.getByText("周报加载失败")).toBeInTheDocument();
+  expect(screen.queryByText("暂无周报。")).toBeNull();
+});
+
+it("手动新增教学计划失败保留输入", async () => {
+  mocks.createTeachingPlanItem.mockRejectedValueOnce(new Error("计划写入失败"));
+  render(<KnowledgeView courseId={7} />);
+  const input = await screen.findByPlaceholderText(/新增教学计划条目/);
+  fireEvent.change(input, { target: { value: "补充讨论" } });
+  fireEvent.click(screen.getByRole("button", { name: "加入" }));
+  expect(await screen.findByText("计划写入失败")).toBeInTheDocument();
+  expect(input).toHaveValue("补充讨论");
+});

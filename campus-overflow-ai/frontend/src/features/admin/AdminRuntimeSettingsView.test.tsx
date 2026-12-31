@@ -34,7 +34,7 @@ describe("AdminRuntimeSettingsView", () => {
       name: "启用计划内并行",
     })) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
-    expect(screen.getByText(/Agent 下一次配置刷新后生效，最长约 30 秒/)).toBeTruthy();
+    expect(screen.getByText(/助手下次刷新配置后生效，最长约 30 秒/)).toBeTruthy();
 
     fireEvent.click(toggle);
 

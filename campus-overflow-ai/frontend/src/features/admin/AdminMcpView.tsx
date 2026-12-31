@@ -14,7 +14,12 @@ const TABS = [
 ];
 
 export function AdminMcpView({ initialTab = "calls" }: { initialTab?: string }) {
-  const [tab, setTab] = useState(initialTab === "upstream" ? "upstream" : "calls");
+  const routeTab = initialTab === "upstream" ? "upstream" : "calls";
+  return <McpTabs key={routeTab} initialTab={routeTab} />;
+}
+
+function McpTabs({ initialTab }: { initialTab: string }) {
+  const [tab, setTab] = useState(initialTab);
 
   return (
     <div className="flex flex-col gap-4">

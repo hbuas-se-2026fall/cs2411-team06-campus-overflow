@@ -171,7 +171,7 @@ describe("TeacherWorkspaceView", () => {
   it("动态调课区展示待确认名单变更并链接课程确认页", async () => {
     mocks.fetchClassChanges.mockResolvedValue({
       items: [{
-        request_id: "change-1",
+        request_id: "15cf1032-6713-4b86-97c4-60dec2527e62",
         course_id: 3,
         course_name: "数据结构",
         action: "add",
@@ -183,7 +183,7 @@ describe("TeacherWorkspaceView", () => {
     render(<TeacherWorkspaceView />);
 
     const link = await screen.findByRole("link", { name: /数据结构 · 加入 2 人/ });
-    expect(link.getAttribute("href")).toBe("/teacher/courses/3/class-changes");
+    expect(link.getAttribute("href")).toBe("/teacher/courses/3/class-changes?request_id=15cf1032-6713-4b86-97c4-60dec2527e62");
     expect(mocks.fetchClassChanges).toHaveBeenCalledWith("pending");
   });
 

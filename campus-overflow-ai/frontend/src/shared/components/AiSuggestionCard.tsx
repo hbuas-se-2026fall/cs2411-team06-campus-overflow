@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Button } from "./Button";
 import { LoadingSkeleton } from "./LoadingSkeleton";
 
 // AI 建议卡片：三种状态（生成中 / 失败重试 / 待人工确认）+ 未确认不写入
@@ -38,16 +39,12 @@ export function AiSuggestionCard({
   return (
     <section
       aria-label={title}
-      className="rounded-[10px] border-2 border-dashed border-ink bg-brand-soft p-4 shadow-[4px_4px_0_var(--color-brand)]"
+      className="rounded-[14px] border border-brand-line bg-brand-soft p-4"
     >
       <header className="flex flex-wrap items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="inline-block h-3 w-3 rotate-45 border-2 border-ink bg-highlight"
-        />
         <h3 className="co-heading text-[15px] text-brand-strong">{title}</h3>
-        <span className="rounded-[4px] border border-ink bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-brand-strong">
-          AI 辅助参考
+        <span className="rounded-full border border-brand-line bg-white px-2 py-0.5 text-xs text-brand-strong">
+          智能辅助参考
         </span>
       </header>
 
@@ -59,16 +56,12 @@ export function AiSuggestionCard({
       ) : null}
 
       {state === "error" ? (
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="text-[13px] font-medium text-ink-muted">AI 建议暂不可用，不影响正常提问</p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[13px] font-medium text-ink-muted">智能建议暂不可用，不影响正常提问</p>
           {onRetry ? (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="co-focusable cursor-pointer rounded-[6px] border-2 border-ink bg-canvas px-3 py-1.5 text-[13px] font-bold text-ink shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-highlight active:translate-y-0 active:shadow-none"
-            >
+            <Button variant="ghost" onClick={onRetry}>
               重试
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -86,10 +79,10 @@ export function AiSuggestionCard({
                     type="checkbox"
                     checked={selected.includes(item.id)}
                     onChange={() => toggle(item.id)}
-                    className="co-focusable mt-1 h-3.5 w-3.5 cursor-pointer accent-brand"
+                    className="co-focusable mt-1 size-4 shrink-0 cursor-pointer accent-brand"
                   />
                   <label htmlFor={`ai-${item.id}`} className="cursor-pointer text-[13px] text-ink">
-                    <span className="font-bold">{item.label}</span>
+                    <span className="font-semibold">{item.label}</span>
                     {item.reason ? (
                       <span className="ml-1 text-ink-muted">· {item.reason}</span>
                     ) : null}
@@ -104,16 +97,15 @@ export function AiSuggestionCard({
             </ul>
           )}
 
-          <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-[12px] font-medium text-ink-muted">未勾选确认前，不会写入任何数据</p>
-            <button
-              type="button"
+            <Button
+              size="sm"
               disabled={selected.length === 0}
               onClick={() => onConfirm?.(selected)}
-              className="co-focusable cursor-pointer rounded-[6px] border-2 border-ink bg-brand px-3 py-1.5 text-[13px] font-bold text-white shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
             >
               {confirmLabel}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

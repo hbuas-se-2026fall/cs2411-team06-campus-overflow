@@ -24,7 +24,7 @@ interface ToastState {
 // 快捷入口（§2.12）：通知中心恒显示；AI 记忆跳到本页记忆区；封禁申诉仅封禁态显示
 function QuickEntries({ isBanned }: { isBanned: boolean }) {
   return (
-    <div className="mt-5 border-t-2 border-ink pt-4">
+    <div className="mt-5 border-t border-line pt-4">
       <h3 className="text-[13px] font-medium text-ink-muted">快捷入口</h3>
       <ul className="mt-2 flex flex-col gap-1">
         <li>
@@ -116,7 +116,7 @@ export function ProfileCard({ me }: { me: UserMe }) {
   }
 
   return (
-    <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
+    <section className="rounded-[14px] border border-line bg-white shadow-card p-5">
       {toast ? (
         <div className="fixed left-1/2 top-20 z-50 w-[min(90vw,360px)] -translate-x-1/2">
           <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />

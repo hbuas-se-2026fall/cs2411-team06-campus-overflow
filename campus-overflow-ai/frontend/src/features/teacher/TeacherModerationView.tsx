@@ -1,5 +1,6 @@
 "use client";
 
+import { RISK_LABELS, SOURCE_LABELS, TARGET_LABELS } from "@/features/agent-assist/moderationLabels";
 import { useState } from "react";
 
 import { listCourses } from "@/api/courses";
@@ -15,6 +16,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
   Select,
   TabNav,
@@ -39,7 +41,7 @@ const DECISION_OPTIONS = [
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "待处理",
-  agent_proposed: "Agent 建议",
+  agent_proposed: "助手建议",
   manager_directed: "待执行",
   executed: "已处置",
   rejected: "已跳过",
@@ -136,12 +138,11 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
       {toast ? (
         <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
       ) : null}
-      <div>
-        <h2 className="text-[22px] font-semibold text-ink">工单处理</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">
-          仅展示本人负责课程中的内容；处置前仍需人工确认并写入审计。
-        </p>
-      </div>
+      <PageHeader
+        kicker="教师治理"
+        title="工单处理"
+        description="仅展示本人负责课程中的内容；处置前仍需人工确认并写入审计。"
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section aria-label="工单队列" className="flex flex-col gap-3 lg:col-span-5">
@@ -176,22 +177,22 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
                   <button
                     type="button"
                     onClick={() => selectCase(item)}
-                    className={`co-focusable w-full rounded-md border px-3 py-3 text-left transition-colors duration-150 ease-standard ${
+                    className={`co-focusable w-full rounded-md border border-line px-3 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
                       effectiveSelectedId === item.id
-                        ? "border-brand-line bg-brand-soft"
-                        : "border-line bg-canvas hover:bg-panel"
+                        ? "bg-brand-soft ring-1 ring-inset ring-brand-line"
+                        : "bg-white hover:bg-brand-soft"
                     }`}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-medium text-ink">
+                      <span className="min-w-0 break-words text-[14px] font-medium text-ink">
                         工单 #{item.id} · {item.course_name}
                       </span>
-                      <span className="text-[11px] text-ink-subtle">
+                      <span className="shrink-0 text-[11px] text-ink-subtle">
                         {STATUS_LABELS[item.status] ?? item.status}
                       </span>
                     </span>
-                    <span className="mt-1 block text-[12px] text-ink-muted">
-                      {item.target_type} #{item.target_id} · {item.reason}
+                    <span className="mt-1 block break-words text-[12px] text-ink-muted">
+                      {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id} · {item.reason}
                     </span>
                   </button>
                 </li>
@@ -203,7 +204,7 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
           ) : null}
         </section>
 
-        <section aria-label="工单详情" className="lg:col-span-7">
+        <section aria-label="工单详情" className="min-w-0 tabular-nums [overflow-wrap:anywhere] lg:col-span-7">
           <Card className="flex h-full flex-col gap-4 p-5">
             {effectiveSelectedId === null ? (
               <EmptyState title="选择工单查看详情" description="从左侧队列选择一条工单。" />
@@ -217,25 +218,25 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
               <>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-[16px] font-semibold text-ink">
-                      工单 #{detail.id} · {detail.target_type} #{detail.target_id}
+                    <h3 className="co-heading text-[17px] text-ink">
+                      工单 #{detail.id} · {TARGET_LABELS[detail.target_type] ?? detail.target_type} #{detail.target_id}
                     </h3>
                     <p className="mt-1 text-[12px] text-ink-subtle">
-                      来源 {detail.source} · 风险 {detail.risk_level} · trace {detail.trace_id ?? "—"}
+                      来源 {SOURCE_LABELS[detail.source] ?? detail.source} · 风险 {RISK_LABELS[detail.risk_level] ?? detail.risk_level} · 追踪号 {detail.trace_id ?? "—"}
                     </p>
                   </div>
-                  <span className="rounded-sm bg-panel px-2 py-1 text-[12px] text-ink-muted">
+                  <span className="rounded-full border border-line bg-panel px-2 py-1 text-[11px] font-semibold text-ink">
                     {STATUS_LABELS[detail.status] ?? detail.status}
                   </span>
                 </div>
                 <div>
                   <p className="text-[13px] font-medium text-ink-muted">处置原因</p>
-                  <p className="mt-1 whitespace-pre-wrap text-[14px] text-ink">{detail.reason}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[14px] text-ink">{detail.reason}</p>
                 </div>
                 {detail.snapshot ? (
                   <div>
                     <p className="text-[13px] font-medium text-ink-muted">内容快照</p>
-                    <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-panel p-3 text-[12px] text-ink-muted">
+                    <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-panel p-3 text-[12px] text-ink-muted">
                       {detail.snapshot}
                     </pre>
                   </div>
@@ -243,7 +244,7 @@ export function TeacherModerationView({ initialCaseId }: { initialCaseId?: strin
                 {detail.decision_trace ? (
                   <div>
                     <p className="text-[13px] font-medium text-ink-muted">决策时间线</p>
-                    <pre className="mt-1 whitespace-pre-wrap text-[12px] text-ink-muted">
+                    <pre className="mt-1 whitespace-pre-wrap break-words text-[12px] text-ink-muted">
                       {detail.decision_trace}
                     </pre>
                   </div>

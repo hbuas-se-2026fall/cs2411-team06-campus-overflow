@@ -34,7 +34,8 @@ vi.mock("next/navigation", () => ({
 
 import type { QuestionListItem } from "@/shared/types/question";
 
-import { SEARCH_HISTORY_KEY } from "./history";
+import { SEARCH_HISTORY_KEY as PREFIX } from "./history";
+const SEARCH_HISTORY_KEY = `${PREFIX}:guest`;
 import { SearchView } from "./SearchView";
 
 const QUESTION: QuestionListItem = {

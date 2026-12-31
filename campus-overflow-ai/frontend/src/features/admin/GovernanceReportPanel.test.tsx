@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   fetchCases: vi.fn(),
+  detail: vi.fn(),
   resolveCase: vi.fn(),
   overview: vi.fn(),
 }));
 
 vi.mock("@/api/governance", () => ({
   fetchModerationCases: mocks.fetchCases,
+  fetchModerationCase: mocks.detail,
   resolveModerationCase: mocks.resolveCase,
   fetchAdminOverview: mocks.overview,
 }));
@@ -61,6 +63,9 @@ const CASES = [
 
 beforeEach(() => {
   mocks.fetchCases.mockReset().mockResolvedValue({ items: CASES, total: 7, page: 1, page_size: 20 });
+  mocks.detail.mockReset().mockImplementation(async (id) => ({
+    ...CASES.find((item) => item.id === id), snapshot: null,
+  }));
   mocks.resolveCase.mockReset().mockResolvedValue({});
   mocks.overview.mockReset().mockResolvedValue({
     users: 47,
@@ -129,6 +134,17 @@ describe("治理工单报告面板", () => {
     await waitFor(() => expect(mocks.resolveCase).toHaveBeenCalledTimes(2));
     expect(mocks.resolveCase).toHaveBeenCalledWith(12, expect.objectContaining({ decision: "hide" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("已处置 2 条"));
+  });
+
+  it("批量处置跳过外部调用和专用审批，未确认不写入", async () => {
+    mocks.fetchCases.mockResolvedValue({ items: [...CASES, { id: 14, target_type: "mcp_tool" }] });
+    mocks.detail.mockResolvedValueOnce({ ...CASES[0], snapshot: '{"contract":"approval-v2"}' });
+    render(<GovernanceReportPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "展开治理工单报告" }));
+    fireEvent.click(screen.getByRole("button", { name: "全部治理" }));
+    expect(await screen.findByText(/批量治理 · 1 条待审/)).toBeTruthy();
+    expect(mocks.detail).not.toHaveBeenCalledWith(14);
+    expect(mocks.resolveCase).not.toHaveBeenCalled();
   });
 
   it("加载失败给出可读错误而不是空白", async () => {

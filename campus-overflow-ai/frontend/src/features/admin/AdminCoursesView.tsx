@@ -11,6 +11,7 @@ import {
   ErrorState,
   Input,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
   Select,
   Toast,
@@ -40,23 +41,23 @@ function AdminCoursesTable({
   loadingCourseId: number | null;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
-      <table className="w-full border-collapse text-left">
+    <div className="co-surface min-w-0 overflow-x-auto">
+      <table className="w-full tabular-nums min-w-[820px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-line text-[12px] text-ink-subtle">
-            <th scope="col" className="py-3 pl-5 pr-4 font-medium">名称</th>
-            <th scope="col" className="py-3 pr-4 font-medium">课程编码</th>
-            <th scope="col" className="py-3 pr-4 font-medium">授课教师</th>
-            <th scope="col" className="py-3 pr-4 font-medium">学期</th>
-            <th scope="col" className="py-3 pr-4 font-medium">状态</th>
-            <th scope="col" className="py-3 pr-4 font-medium">问题数</th>
-            <th scope="col" className="py-3 pr-4 font-medium">操作</th>
+          <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+            <th scope="col" className="py-3 pl-5 pr-4 font-semibold">名称</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">课程编码</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">授课教师</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">学期</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">状态</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">问题数</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">操作</th>
           </tr>
         </thead>
         <tbody>
           {/* 表行高度按控件设计 §0.2 取 64px 下限 */}
           {courses.map((course) => (
-            <tr key={course.id} className="h-16 border-b border-line last:border-b-0">
+            <tr key={course.id} className="h-16 border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-brand-soft">
               <td className="py-3 pl-5 pr-4">
                 {/* 名称 → /courses/[id] 公开页（跨端查看） */}
                 <Link
@@ -174,21 +175,26 @@ export function AdminCoursesView() {
         <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
       ) : null}
 
-      <h2 className="text-[22px] font-semibold text-ink">课程管理</h2>
+      <PageHeader
+        kicker="课程治理"
+        headingLevel="h2"
+        title="课程管理"
+        description="查看全站课程、授课教师与状态，可进入编辑弹窗维护课程资料。"
+      />
 
       <div className="flex flex-wrap items-end gap-3">
         <Input
           label="搜索课程"
           value={keyword}
           placeholder="课程名或课程编码"
-          className="w-[240px]"
+          className="w-full sm:w-[240px]"
           onChange={(event) => setKeyword(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") handleSearch();
           }}
         />
         <Button onClick={handleSearch}>搜索</Button>
-        <div className="w-[140px]">
+        <div className="w-full sm:w-[140px]">
           <Select
             label="学期"
             value={semester}

@@ -46,7 +46,12 @@ export const isSensitiveContent = (content: string): boolean => {
 
 const readEntries = (userId: number): MemoryEntry[] => {
   if (typeof window === "undefined") return []; // SSR 安全
-  const raw = window.localStorage.getItem(namespaceKey(userId));
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(namespaceKey(userId));
+  } catch {
+    return [];
+  }
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -63,9 +68,14 @@ const readEntries = (userId: number): MemoryEntry[] => {
   }
 };
 
-const writeEntries = (userId: number, entries: MemoryEntry[]): void => {
-  window.localStorage.setItem(namespaceKey(userId), JSON.stringify(entries));
-  announceMemoryChange(userId);
+const writeEntries = (userId: number, entries: MemoryEntry[]): boolean => {
+  try {
+    window.localStorage.setItem(namespaceKey(userId), JSON.stringify(entries));
+    announceMemoryChange(userId);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 /** 列出该账号全部记忆（created_at 倒序最新在前；同毫秒按插入序平局裁决） */
@@ -99,7 +109,9 @@ export const addMemoryEntry = (userId: number, content: string): MemoryWriteResu
     created_at: new Date().toISOString(),
   };
   const next = [...entries, entry];
-  writeEntries(userId, next);
+  if (!writeEntries(userId, next)) {
+    return { ok: false, reason: "记忆保存失败，请稍后重试" };
+  }
   return { ok: true, entries: listMemoryEntries(userId) };
 };
 
@@ -112,18 +124,30 @@ export const removeMemoryEntry = (userId: number, entryId: string): MemoryEntry[
 
 /** 清空该账号全部记忆：删除命名空间键，此后不参与任何请求（E-11/AG-R04） */
 export const clearMemoryEntries = (userId: number): void => {
-  window.localStorage.removeItem(namespaceKey(userId));
-  announceMemoryChange(userId);
+  try {
+    window.localStorage.removeItem(namespaceKey(userId));
+    announceMemoryChange(userId);
+  } catch {
+    // 存储不可用时保持界面可继续操作
+  }
 };
 
 /** AI 自动更新开关：未设置时默认开启；关闭后助手不再自动写入（已有记忆保留） */
 export const isMemoryAutoUpdateEnabled = (userId: number): boolean => {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(`${MEMORY_AUTO_KEY_PREFIX}${userId}`) !== "off";
+  try {
+    return window.localStorage.getItem(`${MEMORY_AUTO_KEY_PREFIX}${userId}`) !== "off";
+  } catch {
+    return true;
+  }
 };
 
 export const setMemoryAutoUpdateEnabled = (userId: number, enabled: boolean): void => {
-  window.localStorage.setItem(`${MEMORY_AUTO_KEY_PREFIX}${userId}`, enabled ? "on" : "off");
+  try {
+    window.localStorage.setItem(`${MEMORY_AUTO_KEY_PREFIX}${userId}`, enabled ? "on" : "off");
+  } catch {
+    // 存储不可用时开关仅保留在当前界面状态
+  }
 };
 
 /**
@@ -147,7 +171,9 @@ export const applySuggestedMemoryEntries = (
     existing.add(text);
     added.push(text);
   }
-  if (added.length > 0) writeEntries(userId, entries);
+  if (added.length > 0 && !writeEntries(userId, entries)) {
+    return { added: [], entries: listMemoryEntries(userId) };
+  }
   return { added, entries: listMemoryEntries(userId) };
 };
 

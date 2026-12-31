@@ -4,6 +4,8 @@
 // 数据源 GET /api/governance/moderation/cases；处置 POST resolve（hide/delete/ban/
 // ban_temp/warn/skip，C-06 人工确认后由后端执行）；danger 动作 ConfirmDialog 二次确认；
 // URL ?case_id= 定位工单（审核队列"处理"入口跳转）。
+import Link from "next/link";
+import { RISK_LABELS, SOURCE_LABELS, TARGET_LABELS } from "@/features/agent-assist/moderationLabels";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -56,10 +58,6 @@ const MCP_ACTIONS = [
 // 需二次确认的高风险动作（C-06）
 const DANGEROUS = new Set(["delete", "ban", "ban_temp"]);
 
-const TARGET_LABELS: Record<string, string> = {
-  question: "问题", answer: "回答", comment: "评论", user: "用户", mcp_tool: "外部 MCP 工具",
-};
-
 export function ApprovalCenterView() {
   const searchParams = useSearchParams();
   const initialCaseId = Number(searchParams.get("case_id") ?? 0) || null;
@@ -87,10 +85,19 @@ export function ApprovalCenterView() {
       : fetchModerationCase(selectedId)),
     [selectedId],
   );
-  const selected: ModerationCaseItem | null = detailState.data;
+  const selected: ModerationCaseItem | null = detailState.data?.id === selectedId ? detailState.data : null;
+
+  function selectCase(id: number | null) {
+    if (busy) return;
+    setSelectedId(id);
+    setConfirming(false);
+    setDecision("");
+    setFeedback("");
+    setDurationDays("7");
+  }
 
   async function executeResolve() {
-    if (!selected || !decision || v2RequestId(selected.snapshot) !== undefined) return;
+    if (!selected || busy || !validDecision || v2RequestId(selected.snapshot) !== undefined) return;
     setBusy(true);
     try {
       await resolveModerationCase(selected.id, {
@@ -123,6 +130,7 @@ export function ApprovalCenterView() {
         ? MCP_ACTIONS
         : CONTENT_ACTIONS)
     : [];
+  const validDecision = actionOptions.some((item) => item.value === decision);
 
   return (
     <div className="flex flex-col gap-4">
@@ -133,6 +141,8 @@ export function ApprovalCenterView() {
             tabs={QUEUE_TABS}
             active={activeTab}
             onChange={(next) => {
+              if (busy) return;
+              selectCase(null);
               setActiveTab(next);
               setPage(1);
             }}
@@ -145,7 +155,7 @@ export function ApprovalCenterView() {
             cases.length === 0 ? (
               <EmptyState
                 title="暂无工单"
-                description="当前状态下没有待处理的审批工单。Agent 静默巡检发现中高风险内容时会自动创建。"
+                description="当前状态下没有待处理的审批工单。智能助手静默巡检发现中高风险内容时会自动创建。"
               />
             ) : (
               <>
@@ -154,11 +164,12 @@ export function ApprovalCenterView() {
                   <li key={item.id}>
                     <button
                       type="button"
-                      onClick={() => setSelectedId(item.id)}
-                      className={`w-full rounded-lg border px-4 py-3 text-left text-[13px] transition-colors ${
+                      disabled={busy}
+                      onClick={() => selectCase(item.id)}
+                      className={`co-focusable w-full rounded-md border border-line px-4 py-3 text-left text-[13px] transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
                         selectedId === item.id
-                          ? "border-brand bg-panel"
-                          : "border-line bg-canvas hover:bg-panel"
+                          ? "bg-brand-soft ring-1 ring-inset ring-brand-line"
+                          : "bg-white hover:bg-brand-soft"
                       }`}
                     >
                       <span className="font-medium">
@@ -172,14 +183,14 @@ export function ApprovalCenterView() {
                 ))}
                 </ul>
                 {total > PAGE_SIZE ? (
-                  <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} />
+                  <Pagination page={page} pageSize={PAGE_SIZE} total={total} onChange={(next) => { if (!busy) { selectCase(null); setPage(next); } }} />
                 ) : null}
               </>
             )
           ) : null}
         </section>
 
-        <section aria-label="工单详情" className="lg:col-span-7">
+        <section aria-label="工单详情" className="min-w-0 tabular-nums [overflow-wrap:anywhere] lg:col-span-7">
           <Card className="flex h-full flex-col gap-4 p-5">
             {selectedId === null ? (
               <EmptyState
@@ -198,20 +209,30 @@ export function ApprovalCenterView() {
             ) : (
               <>
                 <div>
-                  <h3 className="text-[16px] font-semibold text-ink">
+                  <h3 className="co-heading text-[17px] text-ink">
                     工单 #{selected.id}：{TARGET_LABELS[selected.target_type] ?? selected.target_type} #{selected.target_id}
                   </h3>
                   <p className="mt-1 text-[12px] text-ink-subtle">
-                    风险 {selected.risk_level} · 来源 {selected.source === "agent" ? "Agent" : "管理员"}
-                    {selected.agent_run_id ? ` · 运行 ${selected.agent_run_id.slice(0, 8)}` : ""}
+                    风险 {RISK_LABELS[selected.risk_level] ?? selected.risk_level} · 来源 {SOURCE_LABELS[selected.source] ?? selected.source}
+                    {selected.agent_run_id ? (
+                      <>
+                        {" · "}
+                        <Link
+                          href={`/admin/agent/runs/${encodeURIComponent(selected.agent_run_id)}`}
+                          className="co-focusable break-all font-medium text-brand hover:underline"
+                        >
+                          运行 {selected.agent_run_id}
+                        </Link>
+                      </>
+                    ) : null}
                   </p>
                 </div>
 
                 <div className="rounded-md border border-line bg-panel px-4 py-3 text-[13px]">
                   <p className="font-medium text-ink">违规原因</p>
-                  <p className="mt-1 text-ink-muted">{selected.reason}</p>
+                  <p className="mt-1 break-words text-ink-muted">{selected.reason}</p>
                   {selected.snapshot ? (
-                    <p className="mt-2 max-h-24 overflow-y-auto whitespace-pre-wrap text-[12px] text-ink-subtle">
+                    <p className="mt-2 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-[12px] text-ink-subtle">
                       快照：{selected.snapshot}
                     </p>
                   ) : null}
@@ -222,7 +243,7 @@ export function ApprovalCenterView() {
                 ) : selected.status === "pending" || selected.status === "agent_proposed" ? (
                   <>
                     {selected.target_type === "mcp_tool" ? (
-                      <div className="rounded-md border border-warning bg-warning-soft px-4 py-3 text-[13px] text-warning-ink">
+                      <div className="rounded-md border border-warning/25 bg-warning-soft px-4 py-3 text-[13px] font-medium text-warning-ink">
                         本阶段仅登记待确认工单，不提供外部 MCP 调用执行入口；可驳回申请，或由运维按部署流程处理。
                       </div>
                     ) : null}
@@ -252,7 +273,7 @@ export function ApprovalCenterView() {
                     <div className="flex gap-2">
                       <Button
                         onClick={() => (DANGEROUS.has(decision) ? setConfirming(true) : void executeResolve())}
-                        disabled={!decision || busy}
+                        disabled={!validDecision || busy}
                       >
                         {busy ? "处置中…" : "执行处置"}
                       </Button>
@@ -273,7 +294,7 @@ export function ApprovalCenterView() {
                 {selected.decision_trace ? (
                   <div className="rounded-md border border-dashed border-line bg-panel px-4 py-3">
                     <p className="text-[12px] font-medium text-ink-muted">处置时间线</p>
-                    <pre className="mt-1 whitespace-pre-wrap text-[12px] text-ink-subtle">
+                    <pre className="mt-1 whitespace-pre-wrap break-words text-[12px] text-ink-subtle">
                       {selected.decision_trace}
                     </pre>
                   </div>
@@ -293,7 +314,7 @@ export function ApprovalCenterView() {
           busy={busy}
           danger
           title={`确认处置工单 #${selected.id}`}
-          description={`将以「${decision}」执行处置，结果会通知当事人。${decision === "ban_temp" ? `封禁期限 ${durationDays} 天，到期自动解禁。` : ""}`}
+          description={`将以「${actionOptions.find((action) => action.value === decision)?.label}」执行处置，结果会通知当事人。${decision === "ban_temp" ? `封禁期限 ${durationDays} 天，到期自动解禁。` : ""}`}
           confirmLabel="确认执行"
           onConfirm={() => void executeResolve()}
           onCancel={() => setConfirming(false)}

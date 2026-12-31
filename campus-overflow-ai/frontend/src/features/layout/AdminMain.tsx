@@ -17,7 +17,7 @@ export function AdminMain({ children }: { children: ReactNode }) {
     return <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</main>;
   }
   return (
-    <main className="mx-auto w-full max-w-[1320px] flex-1 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
+    <main className="mx-auto w-full min-w-0 max-w-[1320px] flex-1 px-4 py-6 sm:px-8 lg:px-10 lg:py-9">
       {children}
     </main>
   );

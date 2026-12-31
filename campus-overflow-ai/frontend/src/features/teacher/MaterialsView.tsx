@@ -28,9 +28,18 @@ const ACCEPT = ".md,.markdown,.txt,.pdf";
 const MAX_MB = 8;
 
 const STATUS_TEXT: Record<string, { label: string; tone: string }> = {
-  indexed: { label: "已建卡", tone: "bg-emerald-50 text-emerald-700" },
-  ready: { label: "已切分", tone: "bg-amber-50 text-amber-700" },
-  failed: { label: "处理失败", tone: "bg-danger/10 text-danger" },
+  indexed: {
+    label: "已建卡",
+    tone: "border border-line bg-success-soft text-success-ink",
+  },
+  ready: {
+    label: "已切分",
+    tone: "border border-line bg-warning-soft text-warning-ink",
+  },
+  failed: {
+    label: "处理失败",
+    tone: "border border-line bg-danger-soft text-danger-ink",
+  },
 };
 
 function formatSize(bytes: number): string {
@@ -129,26 +138,27 @@ export function MaterialsView({ courseId }: { courseId: number }) {
   if (listing.error) return <ErrorState message={listing.error} onRetry={listing.reload} />;
 
   return (
-    <section className="space-y-4 rounded-lg border border-line bg-panel p-4">
+    <section className="space-y-4 co-surface p-4">
       {toast !== null && (
         <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
       )}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">教材与知识库</h2>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="co-kicker text-brand">课程资料</p>
+          <h2 className="co-heading mt-1 text-[22px] text-ink">教材与知识库</h2>
+          <p className="mt-2 max-w-[72ch] text-[13px] leading-relaxed text-ink-muted">
             上传教材后自动按章节切分（每段约 600–1000 字）并生成知识卡片；学生在教学助手里选择本课程即可检索。
             支持 Markdown、纯文本与 PDF（扫描件需 OCR，暂不支持）。
           </p>
         </div>
-        <div className="text-right text-xs text-ink-muted">
+        <div className="rounded-md border border-line bg-white px-3 py-2 text-right text-xs font-medium tabular-nums text-ink">
           <p>教材 {stats?.material_count ?? 0} 篇 · 切片 {stats?.chunk_count ?? 0} 段</p>
           <p className="text-ink-subtle">已建卡 {stats?.indexed_count ?? 0} 篇</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 rounded-md border border-line bg-canvas p-3">
-        <label className="flex flex-col gap-1 text-xs text-ink-muted">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg bg-panel p-4">
+        <label className="flex w-full min-w-0 flex-col gap-1 text-xs text-ink-muted sm:w-auto">
           教材名称（可选）
           <input
             aria-label="教材名称"
@@ -156,10 +166,10 @@ export function MaterialsView({ courseId }: { courseId: number }) {
             disabled={busy}
             onChange={(event) => setTitle(event.target.value.slice(0, 200))}
             placeholder="留空则用文件名"
-            className="co-focusable h-9 w-56 rounded-md border border-line bg-panel px-2 text-sm text-ink"
+            className="co-field h-10 sm:w-56"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-muted">
+        <label className="flex w-full min-w-0 flex-col gap-1 text-xs text-ink-muted sm:w-auto">
           选择文件（≤{MAX_MB} MB）
           <input
             ref={fileRef}
@@ -168,32 +178,39 @@ export function MaterialsView({ courseId }: { courseId: number }) {
             accept={ACCEPT}
             disabled={busy}
             onChange={(event) => void handleUpload(event.target.files?.[0])}
-            className="co-focusable h-9 w-72 cursor-pointer rounded-md border border-line bg-panel px-2 text-sm text-ink"
+            className="co-field h-10 max-w-full cursor-pointer py-2 file:mr-2 file:text-brand sm:w-72"
           />
         </label>
         {busy && <span className="text-xs text-ink-subtle">正在处理，请稍候…</span>}
       </div>
 
-      {error !== "" && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error !== "" && (
+        <p role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-ink">
+          {error}
+        </p>
+      )}
 
       {items.length === 0 ? (
-        <p className="rounded-md border border-dashed border-line px-3 py-6 text-center text-sm text-ink-subtle">
+        <p className="rounded-md border border-dashed border-line bg-white px-3 py-8 text-center text-[13px] font-medium text-ink-subtle">
           还没有教材。上传第一份教材后，本课程的知识库才会对教学助手生效。
         </p>
       ) : (
         <ul className="space-y-3">
           {items.map((item) => {
-            const status = STATUS_TEXT[item.status] ?? { label: item.status, tone: "bg-panel text-ink-muted" };
+            const status = STATUS_TEXT[item.status] ?? {
+              label: item.status,
+              tone: "border border-line bg-panel text-ink-muted",
+            };
             return (
-              <li key={item.id} className="rounded-md border border-line bg-canvas p-3">
+              <li key={item.id} className="rounded-lg border border-line bg-white p-4 tabular-nums">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-sm font-medium text-ink">{item.title}</span>
-                  <span className={`rounded px-1.5 py-0.5 text-xs ${status.tone}`}>{status.label}</span>
-                  <span className="text-xs text-ink-subtle">{item.filename}</span>
+                  <span className="break-words text-[14px] font-semibold text-ink">{item.title}</span>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${status.tone}`}>{status.label}</span>
+                  <span className="break-all text-xs text-ink-subtle">{item.filename}</span>
                   <span className="text-xs text-ink-subtle">
                     {formatSize(item.size_bytes)} · {item.chunk_count} 段 · {item.char_count} 字
                   </span>
-                  <span className="ml-auto flex gap-2">
+                  <span className="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
                     <Button variant="ghost" disabled={busy} onClick={() => void handlePreview(item)}>
                       {preview?.material.id === item.id ? "收起切片" : "查看切片"}
                     </Button>
@@ -206,16 +223,16 @@ export function MaterialsView({ courseId }: { courseId: number }) {
                   </span>
                 </div>
                 {item.error_message && (
-                  <p className="mt-1 text-xs text-danger">{item.error_message}</p>
+                  <p className="mt-1 break-words text-xs text-danger-ink">{item.error_message}</p>
                 )}
                 {preview?.material.id === item.id && (
                   <ol className="mt-2 space-y-2 border-t border-line pt-2">
                     {preview.chunks.map((chunk) => (
-                      <li key={chunk.id} className="rounded border border-line bg-panel p-2 text-xs text-ink-muted">
+                      <li key={chunk.id} className="rounded-md border border-line bg-panel p-2 text-xs text-ink-muted">
                         <p className="mb-1 text-ink-subtle">
                           #{chunk.seq} {chunk.heading_path || "（无标题）"} · {chunk.char_count} 字
                         </p>
-                        <p className="whitespace-pre-wrap">{chunk.content.slice(0, 260)}
+                        <p className="whitespace-pre-wrap break-words">{chunk.content.slice(0, 260)}
                           {chunk.content.length > 260 ? "…" : ""}
                         </p>
                       </li>

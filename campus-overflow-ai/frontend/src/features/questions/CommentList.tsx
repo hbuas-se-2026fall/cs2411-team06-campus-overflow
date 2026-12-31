@@ -62,8 +62,12 @@ export function CommentList({
   const [reloadToken, setReloadToken] = useState(0);
   // 追问线程：等 AI 自动续答（回复落为二级回复），轮询到即消失
   const [waitingAiReply, setWaitingAiReply] = useState(false);
+  const waitingAiReplyRef = useRef(false);
   const aiReplyPollsRef = useRef(0);
   const postedAtRef = useRef(0);
+  useEffect(() => {
+    waitingAiReplyRef.current = waitingAiReply;
+  }, [waitingAiReply]);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +91,7 @@ export function CommentList({
         setTotal(result.total);
         setStatus("ready");
         // 追问线程：AI 续答（AI助手的二级回复）到达即结束等待
-        if (waitingAiReply) {
+        if (waitingAiReplyRef.current) {
           const replied = result.items.some(
             (comment) =>
               comment.replies.some(
@@ -105,7 +109,39 @@ export function CommentList({
     return () => {
       cancelled = true;
     };
-  }, [targetType, targetId, page, reloadToken, waitingAiReply]);
+  }, [targetType, targetId, page, reloadToken]);
+
+  // 评论异步渲染后，恢复通知链接中的定位；轮询刷新不能反复抢走滚动位置。
+  const lastAnchor = useRef("");
+  const highlightTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    function revealComment() {
+      const id = window.location.hash.slice(1);
+      if (!/^comment-[1-9]\d*$/.test(id) || lastAnchor.current === id) return;
+      const node = document.getElementById(id);
+      if (node && items.some((item) => `comment-${item.id}` === id
+        || item.replies.some((reply) => `comment-${reply.id}` === id))) {
+        node.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        node.classList.add("ring-2", "ring-brand");
+        if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = window.setTimeout(() => {
+          node.classList.remove("ring-2", "ring-brand");
+          highlightTimerRef.current = null;
+        }, 1600);
+        lastAnchor.current = id;
+      }
+    }
+    function onHashChange() {
+      lastAnchor.current = "";
+      revealComment();
+    }
+    revealComment();
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+    };
+  }, [items]);
 
   // 追问线程：等待 AI 续答期间自动刷新，超时放弃等待（可手动刷新）
   useEffect(() => {
@@ -157,6 +193,7 @@ export function CommentList({
         // 提问即追问：等 AI 自动续答；以服务端创建时间判断后续回复是否属于本轮
         postedAtRef.current = createdAt ? new Date(createdAt).getTime() : 0;
         aiReplyPollsRef.current = 0;
+        waitingAiReplyRef.current = true;
         setWaitingAiReply(true);
       }
       onPosted?.();
@@ -205,7 +242,7 @@ export function CommentList({
       {status === "ready" && items.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {items.map((comment) => (
-            <li key={comment.id} className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4">
+            <li key={comment.id} id={`comment-${comment.id}`} className="scroll-mt-24 target:ring-2 target:ring-brand rounded-[14px] border border-line bg-white shadow-card p-4">
               <CommentBody
                 author={comment.author}
                 body={comment.body}
@@ -219,9 +256,9 @@ export function CommentList({
               />
 
               {comment.replies.length > 0 ? (
-                <ul className="mt-3 flex flex-col gap-2 border-l-2 border-ink pl-4">
+                <ul className="mt-3 flex flex-col gap-2 border-l border-line pl-4">
                   {comment.replies.map((reply) => (
-                    <li key={reply.id}>
+                    <li key={reply.id} id={`comment-${reply.id}`} className="scroll-mt-24 target:ring-2 target:ring-brand">
                       <CommentBody
                         author={reply.author}
                         body={reply.body}
@@ -249,7 +286,7 @@ export function CommentList({
                     maxLength={COMMENT_MAX_LEN}
                     placeholder={`回复 ${comment.author}`}
                     aria-label={`回复 ${comment.author}`}
-                    className="co-focusable w-full resize-y rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-2 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+                    className="co-focusable w-full resize-y rounded-[8px] border border-line bg-white shadow-card px-3 py-2 text-[13px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
                   />
                   <div className="flex justify-end gap-2">
                     <button
@@ -262,7 +299,7 @@ export function CommentList({
                     <button
                       type="submit"
                       disabled={pending}
-                      className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-brand px-3 py-1.5 text-[13px] font-bold text-white shadow-[2px_2px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+                      className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-3 py-1.5 text-[13px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
                     >
                       发布回复
                     </button>
@@ -279,13 +316,13 @@ export function CommentList({
       ) : null}
 
       {error ? (
-        <p role="alert" className="rounded-[8px] border-2 border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-ink">
+        <p role="alert" className="rounded-[8px] border border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-ink">
           {error}
         </p>
       ) : null}
 
       <form
-        className="flex flex-col gap-2 rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4"
+        className="flex flex-col gap-2 rounded-[14px] border border-line bg-white shadow-card p-4"
         onSubmit={(event) => {
           event.preventDefault();
           void submitComment(body);
@@ -299,7 +336,7 @@ export function CommentList({
             rows={3}
             maxLength={COMMENT_MAX_LEN}
             placeholder={variant === "followup" ? "继续向 AI 提问，AI 会基于站内资料续答（最多 1000 字）" : "补充说明，或询问细节（最多 1000 字）"}
-            className="co-focusable w-full resize-y rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 py-2 text-[13px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="co-focusable w-full resize-y rounded-[8px] border border-line bg-white shadow-card px-3 py-2 text-[13px] leading-relaxed text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
         </label>
         {waitingAiReply ? (
@@ -309,7 +346,7 @@ export function CommentList({
           <button
             type="submit"
             disabled={pending}
-            className="co-focusable cursor-pointer rounded-[8px] border-2 border-ink bg-brand px-4 py-2 text-[14px] font-bold text-white shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:border-ink disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
+            className="co-focusable cursor-pointer rounded-[8px] border border-line bg-brand px-4 py-2 text-[14px] font-bold text-white shadow-card transition-[transform,background-color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand-strong active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
           >
             {pending ? "提交中…" : variant === "followup" ? "发出追问" : "发表评论"}
           </button>

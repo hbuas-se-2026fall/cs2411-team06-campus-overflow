@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { fetchMyCourses } from "@/api/courses";
 import { QuestionList } from "@/features/questions/QuestionList";
-import { EmptyState, ErrorState, LoadingSkeleton } from "@/shared/components";
+import { EmptyState, ErrorState, LoadingSkeleton, PageHeader } from "@/shared/components";
 import { useSessionStore } from "@/shared/stores/session-store";
 import type { CourseListItem } from "@/shared/types/course";
 
@@ -58,17 +58,16 @@ export function TeacherCertifyView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-[22px] font-semibold text-ink">优质内容认证</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-          选择你任教的课程 → 打开一道问题 → 在回答上点「认证优质内容」。
-          认证只影响展示（会打上「优质内容」标记），<span className="text-ink">不影响采纳与问题状态</span>。
-        </p>
-        {/* §3.5 的「课程 Select + 候选回答列表就地认证」需要后端「按课程列回答」接口，暂缺（缺口已登记），故走上面的钻取链路 */}
-        <p className="mt-1 text-[12px] text-ink-subtle">
-          说明：候选回答列表需后端提供「按课程列出回答」接口，当前按「课程 → 问题 → 回答」逐步进入。
-        </p>
-      </div>
+      <PageHeader
+        kicker="教学管理"
+        title="优质内容认证"
+        description={
+          <>
+            选择你任教的课程 → 打开一道问题 → 在回答上点「认证优质内容」。
+            认证只影响展示（会打上「优质内容」标记），<span className="font-semibold text-ink">不影响采纳与问题状态</span>。
+          </>
+        }
+      />
 
       {courses.length === 0 ? (
         <EmptyState
@@ -84,10 +83,10 @@ export function TeacherCertifyView() {
                   type="button"
                   onClick={() => setSelectedId(course.id)}
                   aria-pressed={selectedId === course.id}
-                  className={`co-focusable min-h-[40px] cursor-pointer rounded-md border px-3 py-2 text-[13px] font-medium transition-colors duration-150 ease-standard ${
+                  className={`co-focusable min-h-[40px] cursor-pointer rounded-md border border-line px-3 py-2 text-[13px] font-semibold transition-[border-color,background-color,box-shadow] duration-150 ease-standard ${
                     selectedId === course.id
-                      ? "border-brand bg-brand-soft text-brand-strong"
-                      : "border-line bg-canvas text-ink-muted hover:bg-panel"
+                      ? "bg-brand-soft text-brand-strong"
+                      : "bg-white text-ink-muted hover:bg-brand-soft"
                   }`}
                 >
                   {course.name}（{course.code}）
@@ -104,7 +103,7 @@ export function TeacherCertifyView() {
               basePath="/teacher/certify"
             />
           ) : (
-            <p className="rounded-lg border border-line bg-canvas px-5 py-6 text-[13px] text-ink-muted">
+            <p className="co-surface px-5 py-6 text-[13px] text-ink-muted">
               先选择一门课程，下面会显示它的问答列表。
             </p>
           )}

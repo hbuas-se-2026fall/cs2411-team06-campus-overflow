@@ -10,5 +10,12 @@ export default async function AdminAgentRunTracePage({
 }) {
   const { id } = await params;
 
-  return <AdminAgentRunTraceView agentRunId={decodeURIComponent(id)} />;
+  let agentRunId: string;
+  try {
+    agentRunId = decodeURIComponent(id);
+  } catch {
+    // 非法百分号保留原值，由接口客户端按单个路径段编码。
+    agentRunId = id;
+  }
+  return <AdminAgentRunTraceView agentRunId={agentRunId} />;
 }

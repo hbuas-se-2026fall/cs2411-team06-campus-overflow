@@ -141,8 +141,8 @@ export function AdminRunControlPanel({
     return (
       <Card className="flex flex-col gap-3 p-5" aria-busy="true">
         <h3 className="text-[15px] font-semibold text-ink">运行控制</h3>
-        <div className="h-4 w-40 animate-pulse rounded bg-panel motion-reduce:animate-none" />
-        <div className="h-9 w-56 animate-pulse rounded bg-panel motion-reduce:animate-none" />
+        <div className="h-4 w-40 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
+        <div className="h-9 w-56 animate-pulse rounded-md bg-panel motion-reduce:animate-none" />
         <p className="text-[12px] text-ink-subtle">控制状态加载中…</p>
       </Card>
     );
@@ -152,7 +152,7 @@ export function AdminRunControlPanel({
     return (
       <Card className="flex flex-col gap-2 p-5">
         <h3 className="text-[15px] font-semibold text-ink">运行控制</h3>
-        <p className="text-[13px] text-red-600">{loadError}</p>
+        <p className="text-[13px] text-danger-ink">{loadError}</p>
         <div>
           <Button variant="ghost" size="sm" onClick={() => { setIsLoading(true); void load(); }}>
             重新加载
@@ -185,7 +185,7 @@ export function AdminRunControlPanel({
       </div>
       <p className="text-[13px] text-ink-muted">
         当前状态：
-        <span className={isPaused ? "font-medium text-amber-700" : isCancelled ? "text-red-600" : ""}>
+        <span className={isPaused ? "font-medium text-warning-ink" : isCancelled ? "text-danger-ink" : ""}>
           {STATE_LABELS[control.state] ?? control.state}
         </span>
         {isPaused && control.pause_deadline ? (
@@ -239,7 +239,7 @@ export function AdminRunControlPanel({
             maxLength={GUIDANCE_MAX_LENGTH}
             onChange={(event) => setGuidance(event.target.value)}
             rows={3}
-            className="co-focusable w-full rounded-md border border-line bg-canvas px-3 py-2 text-[13px] text-ink"
+            className="co-field py-2"
             placeholder="例如：优先核对内容是否涉及人身攻击，不要扩大检索范围"
           />
           <div className="flex items-center justify-between gap-2">
@@ -258,8 +258,8 @@ export function AdminRunControlPanel({
         </div>
       ) : null}
 
-      {notice ? <p className="text-[13px] text-emerald-700">{notice}</p> : null}
-      {actionError ? <p className="text-[13px] text-red-600">{actionError}</p> : null}
+      {notice ? <p className="text-[13px] text-success-ink">{notice}</p> : null}
+      {actionError ? <p className="text-[13px] text-danger-ink">{actionError}</p> : null}
       {loadError && control ? (
         <p className="text-[12px] text-ink-subtle">状态刷新失败：{loadError}，将按暂停状态定时重试。</p>
       ) : null}

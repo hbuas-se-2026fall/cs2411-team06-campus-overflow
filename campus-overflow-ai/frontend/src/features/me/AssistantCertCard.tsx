@@ -74,10 +74,10 @@ export function AssistantCertCard() {
   }
 
   return (
-    <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-5">
-      <div className="flex items-center justify-between gap-3 border-b-2 border-ink pb-2">
+    <section className="rounded-[14px] border border-line bg-white shadow-card p-5">
+      <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
         <h2 className="co-heading text-[17px] text-ink">助教认证</h2>
-        <span className="rounded-[4px] border border-ink bg-highlight px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink">
+        <span className="rounded-[4px] border border-line bg-highlight px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink">
           按课程授予
         </span>
       </div>
@@ -87,7 +87,7 @@ export function AssistantCertCard() {
       </p>
 
       {applications.length > 0 ? (
-        <ul className="mt-3 flex flex-col divide-y-2 divide-ink/20 rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)]">
+        <ul className="mt-3 flex flex-col divide-y divide-line rounded-[8px] border border-line bg-white shadow-card">
           {applications.map((item) => {
             const view = STATUS_VIEW[item.status];
             return (
@@ -97,7 +97,7 @@ export function AssistantCertCard() {
               >
                 <span className="min-w-0 truncate text-[13px] text-ink">{item.course_name}</span>
                 <span
-                  className={`inline-flex shrink-0 items-center rounded-[4px] border border-ink px-2 py-0.5 text-[11px] font-bold shadow-[1px_1px_0_var(--color-ink)] ${view.className}`}
+                  className={`inline-flex shrink-0 items-center rounded-[4px] border border-line px-2 py-0.5 text-[11px] font-bold shadow-card ${view.className}`}
                 >
                   {view.label}
                 </span>

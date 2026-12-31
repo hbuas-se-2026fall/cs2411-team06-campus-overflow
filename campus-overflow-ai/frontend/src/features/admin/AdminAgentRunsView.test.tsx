@@ -25,7 +25,7 @@ const RUN_OK = {
   id: 1, user_id: 3, actor_kind: "qa", parent_run_id: null,
   slot_kind: "qa", slot_id: "qa-3",
   task_type: "chat", trace_id: "trace-a",
-  agent_run_id: "aaaaaaaa-1111", input_summary: "用户任务：chat",
+  agent_run_id: "aaaaaaaa-1111?x#y", input_summary: "用户任务：chat",
   output_summary: "任务已完成", error_summary: null, status: "succeeded",
   created_at: "2026-10-24T09:00:00Z", updated_at: "2026-10-24T09:00:10Z",
 };
@@ -69,20 +69,20 @@ afterEach(() => {
 describe("AdminAgentRunsView 运行记录", () => {
   it("渲染运行列表：类型/归属/来源/状态/失败原因与详情入口", async () => {
     render(<AdminAgentRunsView />);
-    expect(screen.getByRole("heading", { name: "Agent 进程与运行记录" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "智能助手进程与运行记录" })).toBeInTheDocument();
     expect(await screen.findByText("静默巡检：近 1 小时新内容")).toBeInTheDocument();
     expect(screen.getByText("用户 #3")).toBeInTheDocument();
     expect(screen.getByText("系统")).toBeInTheDocument();
     // 运行池区块与子 Agent 来源
     expect(screen.getByText("运行池")).toBeInTheDocument();
     expect(await screen.findByText("实例 agent-test")).toBeInTheDocument();
-    expect(screen.getByText("问答子 Agent · qa-3")).toBeInTheDocument();
+    expect(screen.getByText("问答子助手 · qa-3")).toBeInTheDocument();
     // 失败原因可见（US-18：失败运行可定位）
     expect(screen.getByTitle("巡检清单读取失败")).toBeInTheDocument();
     // 详情入口链接（两条运行各一条）
     const links = screen.getAllByRole("link", { name: "调用链" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/admin/agent/runs/aaaaaaaa-1111", "/admin/agent/runs/bbbbbbbb-2222",
+      "/admin/agent/runs/aaaaaaaa-1111%3Fx%23y", "/admin/agent/runs/bbbbbbbb-2222",
     ]);
   });
 

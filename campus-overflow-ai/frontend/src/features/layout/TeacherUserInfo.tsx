@@ -20,6 +20,7 @@ export function TeacherUserInfo() {
 
   return (
     <UserLine
+      className="py-1"
       userId={me.id}
       nickname={me.username}
       role={me.role}

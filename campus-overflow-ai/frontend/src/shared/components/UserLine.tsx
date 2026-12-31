@@ -12,7 +12,7 @@ const ROLE_BADGE: Record<UserRole, { label: string; className: string }> = {
 };
 
 const BADGE_BASE =
-  "inline-flex items-center rounded-[4px] border border-ink px-1.5 py-0.5 text-[11px] font-bold shadow-[1px_1px_0_var(--color-ink)]";
+  "inline-flex items-center rounded-full border border-current/15 px-2 py-0.5 text-[11px] font-medium";
 
 // 用户信息行：头像 + 昵称 + 角色徽标，整行链接到用户主页
 // 公开信息不含邮箱，本组件不接收也不展示任何邮箱字段
@@ -37,19 +37,19 @@ export function UserLine({
   return (
     <Link
       href={`/users/${userId}`}
-      className={`co-focusable group inline-flex w-fit items-center gap-2 rounded-[6px] ${className}`}
+      className={`co-focusable group inline-flex min-w-0 max-w-full w-fit items-center gap-2 rounded-md ${className}`}
     >
       <Avatar name={nickname} src={avatarSrc} size={size} />
       <span
-        className={`font-bold text-ink transition-colors duration-150 ease-standard group-hover:text-brand ${
+        className={`truncate font-medium text-ink transition-colors duration-150 ease-standard group-hover:text-brand ${
           size === "sm" ? "text-[13px]" : "text-[14px]"
         }`}
       >
         {nickname}
       </span>
-      <span className={`${BADGE_BASE} ${roleBadge.className}`}>{roleBadge.label}</span>
+      <span className={`shrink-0 ${BADGE_BASE} ${roleBadge.className}`}>{roleBadge.label}</span>
       {graduateAssistant ? (
-        <span className={`${BADGE_BASE} bg-success-soft text-success-ink`}>助教</span>
+        <span className={`shrink-0 ${BADGE_BASE} bg-success-soft text-success-ink`}>助教</span>
       ) : null}
     </Link>
   );

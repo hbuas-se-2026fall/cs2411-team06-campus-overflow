@@ -10,7 +10,7 @@ const ICON_CLASS: Record<RunStepStatus, string> = {
   pending: "text-ink-subtle",
   running: "animate-pulse text-brand",
   done: "text-brand",
-  failed: "text-danger",
+  failed: "text-danger-ink",
 };
 
 export function RunStepList({
@@ -24,10 +24,10 @@ export function RunStepList({
 }) {
   const summary = steps.length > 0 ? stepSummary(steps) : sending ? "准备中" : "待命";
   return (
-    <section aria-label="运行步骤" className="rounded-lg border border-line bg-canvas">
-      <div className="flex items-center justify-between gap-2 border-b border-line-subtle px-3 py-1.5">
-        <h3 className="text-[12px] font-semibold text-ink">运行步骤</h3>
-        <span className="truncate text-[11px] text-ink-subtle" role="status">{summary}</span>
+    <section aria-label="运行步骤" className="overflow-hidden rounded-lg border border-line bg-white tabular-nums">
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2">
+        <h3 className="co-heading text-[13px] text-ink">运行步骤</h3>
+        <span className="truncate font-mono text-[11px] font-semibold text-ink-muted" role="status">{summary}</span>
       </div>
       <ol className="flex max-h-[164px] flex-col gap-1.5 overflow-y-auto px-3 py-2">
         {steps.length === 0 ? (
@@ -37,7 +37,7 @@ export function RunStepList({
             <span aria-hidden="true" className={`mt-[1px] w-[10px] shrink-0 text-center ${ICON_CLASS[step.status]}`}>
               {ICONS[step.status]}
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <span className={step.status === "pending" ? "text-ink-muted" : "text-ink"}>
                 {step.label ?? step.id}
               </span>

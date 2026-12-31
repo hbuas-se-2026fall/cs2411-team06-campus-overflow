@@ -16,7 +16,8 @@ function buildPageItems(current: number, totalPages: number): (number | "ellipsi
 }
 
 const ITEM_BASE =
-  "co-focusable inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-[6px] border-2 border-ink px-2.5 text-[13px] font-bold shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,border-color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none motion-reduce:transition-none";
+  "co-focusable inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-md border px-2.5 text-[13px] font-medium tabular-nums transition-colors duration-150 ease-standard disabled:cursor-not-allowed";
+const ITEM_DEFAULT = "border-line bg-white text-ink disabled:opacity-50 enabled:hover:border-brand-line enabled:hover:bg-brand-soft";
 
 export function Pagination({
   page,
@@ -42,7 +43,7 @@ export function Pagination({
         aria-label="上一页"
         disabled={isFirst}
         onClick={() => onChange(page - 1)}
-        className={`${ITEM_BASE} border-ink bg-canvas text-ink hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_5px_0_var(--color-ink)]`}
+        className={`${ITEM_BASE} ${ITEM_DEFAULT}`}
       >
         上一页
       </button>
@@ -68,8 +69,8 @@ export function Pagination({
             onClick={() => onChange(item)}
             className={`${ITEM_BASE} ${
               isCurrent
-                ? "cursor-default border-ink bg-brand text-white shadow-[2px_2px_0_var(--color-ink)]"
-                : "border-ink bg-canvas text-ink hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_5px_0_var(--color-ink)]"
+                ? "border-brand bg-brand text-white disabled:cursor-default"
+                : ITEM_DEFAULT
             }`}
           >
             {item}
@@ -81,7 +82,7 @@ export function Pagination({
         aria-label="下一页"
         disabled={isLast}
         onClick={() => onChange(page + 1)}
-        className={`${ITEM_BASE} border-ink bg-canvas text-ink hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_5px_0_var(--color-ink)]`}
+        className={`${ITEM_BASE} ${ITEM_DEFAULT}`}
       >
         下一页
       </button>

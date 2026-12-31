@@ -19,11 +19,11 @@ export function ServerSessionImport({ ownerId }: { ownerId: number }) {
     } catch (caught) { setMessage(caught instanceof Error ? caught.message : "导入未完成，重试会跳过已导入会话"); }
     finally { setBusy(false); }
   };
-  return <aside className="space-y-2 rounded border border-line p-3 text-sm">
+  return <aside className="space-y-3 rounded-lg border border-line bg-canvas p-3 text-[13px] leading-relaxed tabular-nums [overflow-wrap:anywhere]">
     <p>检测到 {legacy.length} 个旧浏览器会话，尚未自动上传。</p>
-    <details><summary>查看待导入会话</summary>{legacy.map(session => <details key={session.id}><summary>{session.title}（{session.messages.length} 条消息）</summary>
+    <details><summary className="co-focusable cursor-pointer py-1 text-brand">查看待导入会话</summary>{legacy.map(session => <details key={session.id}><summary className="co-focusable cursor-pointer py-1 text-brand">{session.title}（{session.messages.length} 条消息）</summary>
       {session.messages.map((item, index) => <p key={index}>{item.role === "user" ? "我" : "助手"}：{item.text}</p>)}</details>)}</details>
-    <Button disabled={busy} onClick={() => setConfirm(true)}>导入旧浏览器会话</Button>
+    <Button size="sm" disabled={busy} onClick={() => setConfirm(true)}>导入旧浏览器会话</Button>
     {message ? <p role="status">{message}</p> : null}
     {confirm ? <ConfirmDialog open title="导入旧浏览器会话" description="将上方会话上传到本账号服务器私人目录；重复导入不重复创建，不删除本地副本。"
       confirmLabel="确认导入" onConfirm={() => void run()} onCancel={() => setConfirm(false)} /> : null}

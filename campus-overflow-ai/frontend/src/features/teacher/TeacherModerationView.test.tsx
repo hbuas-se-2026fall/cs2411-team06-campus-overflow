@@ -73,7 +73,7 @@ describe("TeacherModerationView", () => {
     render(<TeacherModerationView />);
 
     expect(await screen.findByText("工单 #42 · 数据结构")).toBeTruthy();
-    expect(within(screen.getByLabelText("工单队列")).getByText(/question #9/)).toBeTruthy();
+    expect(within(screen.getByLabelText("工单队列")).getByText(/问题 #9/)).toBeTruthy();
     expect(mocks.fetchTeacherModerationCases).toHaveBeenCalledWith({
       page: 1,
       page_size: 12,

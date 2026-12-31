@@ -20,17 +20,42 @@ export function ClassChangeView({ courseId, requestId }: { courseId: number; req
   if (listing.error || !data) return <ErrorState message={listing.error ?? "未找到变更申请"} onRetry={listing.reload} />;
   if (data.course_id !== courseId) return <p role="alert">变更清单与当前课程不一致</p>;
   const stateText = { pending: "待负责教师确认", executed: "已执行", cancelled: "已取消", expired: "已过期" };
-  return <section className="space-y-4 rounded-lg border border-line p-5">
-    <h1 className="text-xl font-semibold">班级名单变更确认</h1>
-    <p>{data.course_name} · {stateText[data.status]}</p>
-    <p>以下清单由 Agent 提出，确认前不会修改成员。仅本课程负责教师或管理员可以确认。</p>
-    <ul className="space-y-2">{data.students.map(student => <li key={student.user_id}>
-      <span>{student.username}</span>（ID {student.user_id}，{student.joined ? "已在班级" : "尚未加入"}）→ {data.action === "add" ? "加入班级" : "移出班级"}
-    </li>)}</ul>
-    {error && <p role="alert">{error}</p>}
-    {data.status === "pending" && <div className="flex gap-3">
-      <Button disabled={busy} onClick={() => void decide("confirm")}>{data.action === "add" ? "确认加入班级" : "确认移出班级"}</Button>
-      <Button disabled={busy} variant="ghost" onClick={() => void decide("cancel")}>取消变更</Button>
-    </div>}
-  </section>;
+  return (
+    <section className="space-y-4 co-surface p-4 sm:p-5">
+      <header className="border-b border-line pb-3">
+        <p className="co-kicker text-brand">名单变更</p>
+        <h1 className="co-heading mt-1 break-words text-[28px] text-ink">班级名单变更确认</h1>
+        <p className="mt-2 font-mono text-[12px] font-semibold text-ink-muted">
+          {data.course_name} · {stateText[data.status]}
+        </p>
+      </header>
+      <p className="text-[14px] leading-relaxed text-ink-muted">
+        以下清单由教学助手提出，确认前不会修改成员。仅本课程负责教师或管理员可以确认。
+      </p>
+      <ul className="space-y-2">
+        {data.students.map(student => (
+          <li
+            key={student.user_id}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-panel px-3 py-2 text-[13px]"
+          >
+            <span className="font-semibold text-ink">{student.username}</span>
+            <span className="font-mono text-[11px] text-ink-subtle">
+              用户编号 {student.user_id} · {student.joined ? "已在班级" : "尚未加入"} → {data.action === "add" ? "加入班级" : "移出班级"}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-ink">
+          {error}
+        </p>
+      )}
+      {data.status === "pending" && (
+        <div className="flex flex-wrap gap-3 border-t border-line pt-4">
+          <Button disabled={busy} onClick={() => void decide("confirm")}>{data.action === "add" ? "确认加入班级" : "确认移出班级"}</Button>
+          <Button disabled={busy} variant="ghost" onClick={() => void decide("cancel")}>取消变更</Button>
+        </div>
+      )}
+    </section>
+  );
 }

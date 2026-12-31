@@ -53,7 +53,7 @@ export function TeacherBackLink() {
     <>
       <Link
         href={nav.href}
-        className="co-focusable shrink-0 rounded-[8px] px-2 py-1.5 text-[13px] text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
+        className="co-focusable shrink-0 rounded-md px-2 py-2 text-[13px] text-ink-muted transition-colors duration-150 ease-standard hover:bg-brand-soft hover:text-brand"
       >
         {nav.label}
       </Link>

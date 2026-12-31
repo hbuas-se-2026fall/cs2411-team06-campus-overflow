@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSessionStore } from "@/shared/stores/session-store";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -31,6 +32,7 @@ import type { QuestionListItem } from "@/shared/types/question";
 import type { SearchParams } from "@/api/search";
 
 import {
+  historyFor,
   clearSearchHistory,
   loadSearchHistory,
   removeSearchKeyword,
@@ -121,6 +123,12 @@ function toSearchParams(query: SearchQuery): SearchParams {
 // 关键词与页码写 URL（?q=&page=），刷新可回填；列表同步统一由 URL 变化驱动
 // （深链页码由下方 URL 同步 effect 在挂载时应用，server 壳无需回传 page）
 export function SearchView({ initialKeyword }: { initialKeyword: string }) {
+  const userId = useSessionStore((state) => state.me?.id ?? null);
+  return <AccountSearch key={userId ?? "guest"} initialKeyword={initialKeyword} userId={userId} />;
+}
+
+function AccountSearch({ initialKeyword, userId }: { initialKeyword: string; userId: number | null }) {
+  const storage = useMemo(() => historyFor(userId), [userId]);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -168,12 +176,12 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
     // 先让出同步执行栈再 setState（同 QuestionForm 草稿恢复：避免 effect 内级联渲染）；
     // 不能用 useState 惰性初始化，SSR 预渲染时 window 不存在
     void Promise.resolve().then(() => {
-      if (active) setHistory(loadSearchHistory(window.localStorage));
+      if (active) setHistory(loadSearchHistory(storage));
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [storage]);
 
   // URL → 列表同步：仅响应外部变化（浏览器回退/前进、顶栏搜索）
   useEffect(() => {
@@ -209,14 +217,14 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
       const keyword = rawKeyword.trim();
       if (!keyword) return;
       // 新搜索先写历史（置顶去重），再应用查询并写 URL
-      setHistory(saveSearchKeyword(window.localStorage, keyword));
+      setHistory(saveSearchKeyword(storage, keyword));
       const next = { ...activeQuery, keyword, page: 1 };
       appliedRef.current = querySignature(next);
       setActiveQuery(next);
       setParams(toSearchParams(next));
       router.replace(buildSearchPath(next));
     },
-    [activeQuery, router, setParams],
+    [activeQuery, router, setParams, storage],
   );
 
   const handlePageChange = useCallback(
@@ -268,7 +276,7 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        kicker="Search / 全站检索"
+        kicker="全站检索"
         title="搜索记录"
         description="跨问题、课程与标签检索；输入课程名、知识点或报错信息，一次查看相关结果。"
       />
@@ -281,7 +289,7 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
           placeholder="搜索问题、课程或标签"
           aria-label="全站搜索"
           autoFocus
-          className="co-focusable h-11 min-w-0 flex-1 rounded-[8px] border-2 border-ink bg-canvas shadow-[3px_3px_0_var(--color-ink)] px-3.5 text-[14px] font-medium text-ink transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand focus:border-brand focus:shadow-[4px_4px_0_var(--color-brand)] focus:outline-none sm:max-w-[560px]"
+          className="co-focusable h-11 min-w-0 flex-1 rounded-[8px] border border-line bg-white shadow-card px-3.5 text-[14px] font-medium text-ink transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-ink-subtle hover:border-brand focus:border-brand focus:shadow-card focus:outline-none sm:max-w-[560px]"
         />
         <Button type="submit" className="h-11">搜索</Button>
       </form>
@@ -344,7 +352,7 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
           {history.map((keyword) => (
             <span
               key={keyword}
-              className="inline-flex items-center rounded-full border-2 border-ink bg-panel"
+              className="inline-flex items-center rounded-full border border-line bg-panel"
             >
               <button
                 type="button"
@@ -356,14 +364,14 @@ export function SearchView({ initialKeyword }: { initialKeyword: string }) {
               <button
                 type="button"
                 aria-label={`删除搜索历史 ${keyword}`}
-                onClick={() => setHistory(removeSearchKeyword(window.localStorage, keyword))}
+                onClick={() => setHistory(removeSearchKeyword(storage, keyword))}
                 className="co-focusable cursor-pointer rounded-r-full py-1 pl-0.5 pr-2.5 text-[12px] text-ink-subtle transition-colors duration-150 ease-standard hover:text-danger"
               >
                 ×
               </button>
             </span>
           ))}
-          <Button variant="ghost" size="sm" onClick={() => setHistory(clearSearchHistory(window.localStorage))}>
+          <Button variant="ghost" size="sm" onClick={() => setHistory(clearSearchHistory(storage))}>
             清空历史
           </Button>
         </section>

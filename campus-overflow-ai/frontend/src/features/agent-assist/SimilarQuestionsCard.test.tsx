@@ -56,6 +56,16 @@ describe("SimilarQuestionsCard", () => {
     expect(screen.getByText(RESULT.data.items[0].reason)).toBeTruthy();
   });
 
+  it("只链接站内问题，丢弃站外和危险协议地址", async () => {
+    const item = RESULT.data.items[0];
+    const invalid = ["//outside.test", "/\\outside.test", "https://outside.test", "javascript:void(0)", "/\t/outside.test"];
+    const items = [item, ...invalid.map((url, index) => ({ ...item, questionId: index + 10, url }))];
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ ...RESULT, data: { ...RESULT.data, items } })));
+    render(<SimilarQuestionsCard questionTitle="动态规划" questionBody="" courseId={1} />);
+    const links = await screen.findAllByRole("link", {}, { timeout: 2500 });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([item.url]);
+  });
+
   it("标题为空：不发请求、不渲染卡片", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

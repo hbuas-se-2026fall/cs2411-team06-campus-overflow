@@ -64,22 +64,22 @@ export function AdminUsersTable({
   onUnban: (user: AdminUserRow) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
-      <table className="w-full border-collapse text-left">
+    <div className="co-surface min-w-0 overflow-x-auto">
+      <table className="w-full tabular-nums min-w-[720px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-line text-[12px] text-ink-subtle">
-            <th scope="col" className="py-3 pl-5 pr-4 font-medium">用户</th>
-            <th scope="col" className="py-3 pr-4 font-medium">角色</th>
-            <th scope="col" className="py-3 pr-4 font-medium">状态</th>
-            <th scope="col" className="py-3 pr-4 font-medium">声望</th>
-            <th scope="col" className="py-3 pr-4 font-medium">注册时间</th>
-            <th scope="col" className="py-3 pr-4 font-medium">操作</th>
+          <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+            <th scope="col" className="py-3 pl-5 pr-4 font-semibold">用户</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">角色</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">状态</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">声望</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">注册时间</th>
+            <th scope="col" className="py-3 pr-4 font-semibold">操作</th>
           </tr>
         </thead>
         <tbody>
           {/* 表行高度按控件设计 §0.2 取 64px 下限 */}
           {users.map((user) => (
-            <tr key={user.id} className="h-16 border-b border-line last:border-b-0">
+            <tr key={user.id} className="h-16 border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-brand-soft">
               <td className="py-3 pl-5 pr-4">
                 <UserLine
                   userId={user.id}
@@ -91,7 +91,7 @@ export function AdminUsersTable({
               </td>
               <td className="py-3 pr-4">
                 <span
-                  className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-[11px] font-medium ${ROLE_BADGE_CLASS[user.role]}`}
+                  className={`inline-flex items-center rounded-full border border-line px-1.5 py-0.5 text-[11px] font-semibold ${ROLE_BADGE_CLASS[user.role]}`}
                 >
                   {ROLE_LABELS[user.role]}
                 </span>

@@ -170,9 +170,9 @@ export function SuggestTagsCard({
     <section
       aria-label="标签建议"
       aria-busy={busy || undefined}
-      className="rounded-lg border border-line bg-panel p-4"
+      className="co-surface p-4"
     >
-      <h2 className="text-[13px] font-semibold text-ink">为这个问题添加标签</h2>
+      <h2 className="co-heading border-b border-line pb-2 text-[15px] text-ink">为这个问题添加标签</h2>
       <p className="mt-1 text-[12px] text-ink-muted">
         AI 只做建议，勾选并确认后才会写入。
       </p>
@@ -196,7 +196,7 @@ export function SuggestTagsCard({
                         return next;
                       });
                     }}
-                    className="mt-1"
+                    className="co-focusable mt-1 h-3.5 w-3.5 accent-brand"
                   />
                   <span>
                     <span className="font-medium text-ink">{tag.name}</span>
@@ -218,7 +218,7 @@ export function SuggestTagsCard({
           ) : null}
         </>
       )}
-      {message ? <p role="alert" className="mt-2 text-[12px] text-danger">{message}</p> : null}
+      {message ? <p role="alert" className="mt-2 text-[12px] text-danger-ink">{message}</p> : null}
       <div className="mt-3 flex gap-2">
         <Button onClick={() => void apply()} disabled={busy || selected.size === 0}>
           {busy ? "添加中…" : `确认添加（${selected.size}）`}

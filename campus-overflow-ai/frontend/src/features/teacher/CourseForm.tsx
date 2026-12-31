@@ -12,7 +12,7 @@ import {
 } from "@/shared/constants/domain";
 
 const inputClass =
-  "co-focusable w-full rounded-md border border-line bg-canvas px-3 py-2 text-[14px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "co-field py-2.5";
 
 /**
  * 课程表单：新建（POST /api/courses）与编辑（PATCH /api/courses/{id}）共用。
@@ -105,9 +105,9 @@ export function CourseForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-4 rounded-lg border border-line bg-canvas p-5"
+      className="flex flex-col gap-4 co-surface p-4 sm:p-5"
     >
-      <h2 className="text-[16px] font-semibold text-ink">{editing ? "编辑课程" : "新建课程"}</h2>
+      <h2 className="co-heading text-[17px] text-ink">{editing ? "编辑课程" : "新建课程"}</h2>
 
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-ink">
@@ -187,14 +187,14 @@ export function CourseForm({
         <button
           type="button"
           onClick={onCancel}
-          className="co-focusable cursor-pointer rounded-md border border-line bg-canvas px-4 py-2 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+          className="co-focusable cursor-pointer rounded-md border border-line bg-white px-4 py-2 text-[14px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
         >
           取消
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="co-focusable cursor-pointer rounded-md bg-brand px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-subtle"
+          className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-4 py-2 text-[14px] font-semibold text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-ink-subtle disabled:shadow-none"
         >
           {pending ? "保存中…" : editing ? "保存修改" : "创建课程"}
         </button>

@@ -61,7 +61,8 @@ describe("CommentList", () => {
     render(<CommentList targetType="question" targetId={4} currentUsername="student01" />);
 
     await waitFor(() => expect(screen.getByText("可以先看讲义第 3 节。")).toBeTruthy());
-    expect(screen.getByText("好的，我去看。")).toBeTruthy();
+    expect(screen.getByText("好的，我去看。").closest("li")?.id).toBe("comment-2");
+    expect(screen.getByText("可以先看讲义第 3 节。").closest("li")?.id).toBe("comment-1");
     expect(screen.getByRole("heading", { name: "1 条评论" })).toBeTruthy();
   });
 
@@ -245,5 +246,38 @@ describe("CommentList", () => {
     );
     expect(await screen.findByText("刚发表的回答评论")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "21 条评论" })).toBeTruthy();
+  });
+
+  it("发出追问后只因刷新令牌重拉一次，不会因等待态再打一遍列表", async () => {
+    mocks.listAnswerComments.mockResolvedValue({ items: [], total: 0, page: 1 });
+    mocks.createAnswerComment.mockResolvedValue({
+      id: 8,
+      parent_id: null,
+      created_at: "2026-10-04T14:30:29",
+    });
+    render(<CommentList targetType="answer" targetId={9} variant="followup" />);
+    await waitFor(() => expect(mocks.listAnswerComments).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByPlaceholderText(/继续向 AI 提问/), {
+      target: { value: "请再解释一下边界情况" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "发出追问" }));
+
+    await waitFor(() => expect(mocks.createAnswerComment).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.listAnswerComments).toHaveBeenCalledTimes(2));
+    expect(mocks.listAnswerComments).toHaveBeenCalledTimes(2);
+  });
+
+  it("地址栏锚点会滚动到对应评论并短暂高亮", async () => {
+    const scrollIntoView = vi.fn();
+    window.location.hash = "#comment-2";
+    render(<CommentList targetType="question" targetId={4} currentUsername="student01" />);
+    const reply = await screen.findByText("好的，我去看。");
+    const node = reply.closest("li");
+    expect(node?.id).toBe("comment-2");
+    if (node) node.scrollIntoView = scrollIntoView;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    expect(node?.className).toContain("ring-2");
   });
 });

@@ -11,12 +11,10 @@ import type { TagListItem } from "@/shared/types/tag";
 
 function RailCard({ title, eyebrow, children }: { title: string; eyebrow: string; children: React.ReactNode }) {
   return (
-    <section className="co-scroll-reveal rounded-[10px] border-2 border-ink bg-canvas p-5 shadow-[5px_5px_0_var(--color-ink)]">
-      <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink pb-3">
-        <h2 className="co-display text-[22px] text-ink">{title}</h2>
-        <span className="co-kicker -rotate-1 border-2 border-ink bg-highlight px-2 py-0.5 text-ink shadow-[2px_2px_0_var(--color-ink)]">
-          {eyebrow}
-        </span>
+    <section className="rounded-[14px] border border-line bg-white p-5 shadow-card">
+      <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+        <h2 className="co-heading text-[18px] text-ink">{title}</h2>
+        <span className="co-kicker text-ink-subtle">{eyebrow}</span>
       </div>
       <div className="mt-4">{children}</div>
     </section>
@@ -50,18 +48,18 @@ export function RightRail() {
   }, []);
 
   if (failed) {
-    return <p className="px-1 text-[12px] font-medium text-ink-subtle">边栏内容暂时无法加载，刷新页面可重试。</p>;
+    return <p className="px-1 text-[12px] text-ink-subtle">边栏内容暂时无法加载，刷新页面可重试。</p>;
   }
 
   return (
     <div className="flex flex-col gap-5">
       {rankRows !== null && rankRows.length > 0 ? (
-        <RailCard title="热门用户" eyebrow="TOP 5">
+        <RailCard title="热门用户" eyebrow="本周前五">
           {/* 榜单接口只返回用户名与积分，公开场景统一按学生徽标展示 */}
           <ol className="flex flex-col gap-3">
             {rankRows.slice(0, 5).map((row, index) => (
               <li key={row.user_id} className="flex items-center gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center border-2 border-ink bg-highlight font-mono text-[11px] font-black text-ink shadow-[2px_2px_0_var(--color-ink)]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-panel font-mono text-[11px] tabular-nums text-ink-muted">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -72,7 +70,7 @@ export function RightRail() {
                     size="sm"
                   />
                 </div>
-                <span className="shrink-0 rounded-[4px] border-2 border-ink bg-brand-soft px-2 py-0.5 font-mono text-[12px] font-black text-ink tabular-nums">
+                <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink-muted">
                   {row.score}
                 </span>
               </li>
@@ -80,24 +78,22 @@ export function RightRail() {
           </ol>
           <Link
             href="/rankings"
-            className="co-focusable mt-4 inline-flex items-center gap-1.5 rounded-[8px] border-2 border-ink bg-canvas px-3 py-1.5 text-[12px] font-bold text-ink shadow-[3px_3px_0_var(--color-ink)] transition-[transform,box-shadow,background-color] duration-150 ease-standard hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-highlight hover:shadow-[4px_4px_0_var(--color-ink)] active:translate-x-0 active:translate-y-0 active:shadow-none"
+            className="co-focusable mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand hover:text-brand-strong"
           >
             查看完整榜单
-            <span aria-hidden="true" className="font-mono text-[11px]">→</span>
+            <span aria-hidden="true">→</span>
           </Link>
         </RailCard>
       ) : null}
 
       {tags !== null && tags.length > 0 ? (
-        <RailCard title="热门标签" eyebrow="TRENDING">
+        <RailCard title="热门标签" eyebrow="近期常用">
           <div className="flex flex-wrap gap-2">
-            {tags.slice(0, 8).map((tag, index) => (
+            {tags.slice(0, 8).map((tag) => (
               <Link
                 key={tag.id}
                 href={`/tags/${tag.id}`}
-                className={`co-focusable rounded-full border-2 border-ink px-3 py-1 text-[12px] font-bold text-ink shadow-[2px_2px_0_var(--color-ink)] transition-[transform,box-shadow,background-color] duration-150 ease-standard hover:-translate-y-0.5 hover:bg-brand hover:text-white active:translate-y-px active:shadow-none ${
-                  index % 3 === 0 ? "bg-highlight" : index % 3 === 1 ? "bg-canvas" : "bg-brand-soft"
-                }`}
+                className="co-focusable rounded-full border border-line bg-panel px-3 py-1 text-[12px] text-ink-muted transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft hover:text-brand-strong"
               >
                 {tag.name}
               </Link>

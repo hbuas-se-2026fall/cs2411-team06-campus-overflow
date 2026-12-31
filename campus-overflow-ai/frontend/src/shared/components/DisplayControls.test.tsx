@@ -13,14 +13,14 @@ describe("Card", () => {
       </Card>,
     );
     expect(screen.getByText("卡片内容")).toBeTruthy();
-    expect(container.firstElementChild?.className).not.toContain("hover:border-ink-subtle");
+    expect(container.firstElementChild?.className).not.toContain("hover:border-brand-line");
 
     rerender(
       <Card isHoverable>
         <p>卡片内容</p>
       </Card>,
     );
-    expect(container.firstElementChild?.className).toContain("hover:border-ink-subtle");
+    expect(container.firstElementChild?.className).toContain("hover:border-brand-line");
   });
 });
 

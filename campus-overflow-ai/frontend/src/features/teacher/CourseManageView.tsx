@@ -108,12 +108,14 @@ export function CourseManageView({ courseId }: { courseId: number }) {
         <span>{detail.name}</span>
       </nav>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold text-ink">{detail.name}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
-            <span className="text-ink-muted">{detail.code}</span>
-            <span aria-hidden="true">·</span>
+          <p className="co-kicker text-brand">课程管理</p>
+          <h1 className="co-heading mt-1 text-[clamp(24px,3vw,32px)] [overflow-wrap:anywhere] text-ink">{detail.name}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] font-medium text-ink-subtle">
+            <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
+              {detail.code}
+            </span>
             <span>授课：{detail.teacher_name}</span>
             {detail.semester ? (
               <>
@@ -125,13 +127,13 @@ export function CourseManageView({ courseId }: { courseId: number }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {(detail.is_owner || role === USER_ROLE.admin) && <>
-            <Link href={`/teacher/courses/${courseId}/experiences`} className="co-focusable rounded border border-line px-3 py-2 text-sm">回答经验审核</Link>
-            <Link href={`/teacher/courses/${courseId}/trusted-tags`} className="co-focusable rounded border border-line px-3 py-2 text-sm">可信标签</Link>
-            <Link href="/teacher/assistant" className="co-focusable rounded border border-line px-3 py-2 text-sm">Agent 班级助手</Link>
+            <Link href={`/teacher/courses/${courseId}/experiences`} className="co-focusable rounded-md border border-line bg-white px-3 py-2 text-[13px] font-semibold text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft">回答经验审核</Link>
+            <Link href={`/teacher/courses/${courseId}/trusted-tags`} className="co-focusable rounded-md border border-line bg-white px-3 py-2 text-[13px] font-semibold text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft">可信标签</Link>
+            <Link href="/teacher/assistant" className="co-focusable rounded-md border border-line bg-white px-3 py-2 text-[13px] font-semibold text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft">班级助手</Link>
           </>}
           <Link
             href={`/teacher/courses/${courseId}/knowledge`}
-            className="co-focusable inline-flex h-9 items-center justify-center rounded-md border border-line bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+            className="co-focusable inline-flex h-9 items-center justify-center rounded-md border border-line bg-white px-3 text-[13px] font-semibold text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft"
           >
             知识树与周报
           </Link>
@@ -142,7 +144,7 @@ export function CourseManageView({ courseId }: { courseId: number }) {
             href={`/courses/${courseId}`}
             target="_blank"
             rel="noreferrer"
-            className="co-focusable inline-flex h-9 items-center justify-center rounded-md border border-line bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+            className="co-focusable inline-flex h-9 items-center justify-center rounded-md border border-line bg-white px-3 text-[13px] font-semibold text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft"
           >
             跨端查看
           </Link>

@@ -14,9 +14,9 @@ export function SandboxCards({
   const items = sandbox?.items ?? [];
   const busyCount = items.reduce((count, item) => count + (busyKeys?.has(item.key) ? 1 : 0), 0);
   return (
-    <section aria-label="沙箱" className="rounded-lg border border-line bg-canvas">
-      <div className="flex items-center justify-between gap-2 border-b border-line-subtle px-3 py-1.5">
-        <h3 className="text-[12px] font-semibold text-ink">沙箱</h3>
+    <section aria-label="沙箱" className="overflow-hidden rounded-lg border border-line bg-white tabular-nums">
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2">
+        <h3 className="co-heading text-[13px] text-ink">沙箱</h3>
         <span className="text-[11px] text-ink-subtle">
           隔离运行环境 · {items.length} 个
           {busyCount > 0 ? <span className="text-brand-strong"> · 使用中 {busyCount}</span> : null}
@@ -36,12 +36,12 @@ export function SandboxCards({
                 className={`flex flex-col items-center gap-0.5 rounded-md border px-2 py-1.5 text-center font-mono text-[11px] ${
                   busy
                     ? "co-sandbox-busy border-brand-line text-brand-strong"
-                    : "border-line-subtle bg-panel text-ink-muted"
+                    : "border-line bg-panel text-ink-muted"
                 }`}
               >
                 <span className="max-w-full truncate">{item.name}</span>
                 <span
-                  className={`flex items-center gap-1 text-[10px] ${busy ? "text-brand-strong" : "text-ink-subtle"}`}
+                  className={`flex items-center gap-1 text-[11px] ${busy ? "text-brand-strong" : "text-ink-subtle"}`}
                 >
                   {busy ? (
                     <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />

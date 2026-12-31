@@ -15,6 +15,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
   Select,
   Textarea,
 } from "@/shared/components";
@@ -93,25 +94,25 @@ export function AdminMcpUpstreamView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-[22px] font-semibold text-ink">外部 MCP 接入</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">
-          配置由部署环境提供并脱敏展示；高风险工具只生成待确认工单，确认前不会执行。
-        </p>
-      </div>
+      <PageHeader
+        kicker="工具调用与接入"
+        headingLevel="h2"
+        title="外部 MCP 接入"
+        description="配置由部署环境提供并脱敏展示；高风险工具只生成待确认工单，确认前不会执行。"
+      />
 
       {servers.length === 0 ? (
         <EmptyState
-          title="未配置外部 MCP Server"
-          description="在 Agent 部署环境配置 MCP_UPSTREAM_SERVERS 后，这里会显示脱敏服务与工具清单。"
+          title="未配置外部 MCP 服务"
+          description="在智能助手部署环境配置 MCP_UPSTREAM_SERVERS 后，这里会显示脱敏服务与工具清单。"
         />
       ) : (
         <section aria-label="外部 MCP 配置" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {servers.map((server) => (
-            <Card key={server.name} className="flex flex-col gap-3 p-5">
+            <Card key={server.name} className="flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[16px] font-semibold text-ink">{server.name}</h3>
-                <span className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${
+                <h3 className="co-heading text-[17px] text-ink">{server.name}</h3>
+                <span className={`rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold ${
                   server.enabled
                     ? "bg-success-soft text-success-ink"
                     : "bg-panel text-ink-subtle"
@@ -135,7 +136,7 @@ export function AdminMcpUpstreamView() {
                           {tool.confirmed ? "已确认启用" : "未确认"}
                         </span>
                         {tool.model_visible ? (
-                          <span className="rounded bg-brand-soft px-1.5 text-[11px] text-brand-strong">
+                          <span className="rounded-full border border-line bg-brand-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand-strong">
                             模型可见
                           </span>
                         ) : (
@@ -152,8 +153,8 @@ export function AdminMcpUpstreamView() {
       )}
 
       {enabledServers.length > 0 && activeServer && activeTool ? (
-        <Card className="flex flex-col gap-3 p-5">
-          <h3 className="text-[16px] font-semibold text-ink">管理员调用通道</h3>
+        <Card className="flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]">
+          <h3 className="co-heading text-[17px] text-ink">管理员调用通道</h3>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Select
               label="服务"
@@ -207,7 +208,7 @@ export function AdminMcpUpstreamView() {
               {result.status === "executed" ? (
                 <>
                   <p className="font-medium text-success-ink">调用完成</p>
-                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-[12px] text-ink-muted">
+                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all text-[12px] text-ink-muted">
                     {JSON.stringify(result.result, null, 2)}
                   </pre>
                 </>

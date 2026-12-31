@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -7,6 +8,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 export interface AdminMenuItem {
   key: string;
   label: string;
+  ariaLabel?: string;
   href: string;
   panel?: "assistant" | "runs";
 }
@@ -18,8 +20,14 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { key: "assistant-certifications", label: "助教认证", href: "/admin/assistant-certifications" },
   // 审核队列 / 审批中心 / 申诉材料是同一模块的子页，用顶部标签切换
   { key: "moderation", label: "内容治理", href: "/admin/moderation" },
-  { key: "agent-mcp-calls", label: "MCP 调用与接入", href: "/admin/agent/mcp" },
-  { key: "agent-skills", label: "工作流 Skill", href: "/admin/agent/skills" },
+  // 沿用辅助技术已使用的协议和技能名称。
+  {
+    key: "agent-mcp-calls",
+    label: "工具调用与接入",
+    ariaLabel: "MCP 调用与接入",
+    href: "/admin/agent/mcp",
+  },
+  { key: "agent-skills", label: "工作流技能", ariaLabel: "工作流 Skill", href: "/admin/agent/skills" },
   { key: "agent-settings", label: "运行设置", href: "/admin/agent/settings" },
   // 治理助手是独立模块：页面内自带右侧工单报告面板
   { key: "agent-assistant", label: "治理助手", href: "/admin/agent/assistant" },
@@ -49,24 +57,43 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const panel = useSearchParams().get("panel");
   const active = activeAdminMenuItem(pathname, panel);
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
 
   return (
-    <aside aria-label="管理端导航" className="w-[248px] shrink-0 border-r-[3px] border-ink bg-night text-night-ink">
-      <div className="sticky top-0 flex h-[100dvh] flex-col gap-1 overflow-y-auto p-4">
-        <div className="mb-5 flex items-center gap-2.5 px-2 pt-1">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 rotate-[-3deg] items-center justify-center rounded-[6px] border-2 border-ink bg-highlight font-mono text-[11px] font-black tracking-[-0.04em] text-night shadow-[3px_3px_0_var(--color-brand)]"
-          >
-            CO
-          </span>
+    <aside
+      aria-label="管理端导航"
+      className="min-w-0 shrink-0 border-night-line bg-night text-night-ink lg:w-[248px] lg:border-r"
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={toggle}
+        type="button"
+        className="co-focusable-dark flex min-h-12 w-full items-center justify-between px-4 text-sm font-medium lg:hidden"
+        aria-controls="admin-links"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span>管理端菜单</span>
+        <span className="text-highlight">{open ? "收起 −" : "展开 ＋"}</span>
+      </button>
+      <div
+        id="admin-links"
+        className={`${open ? "flex" : "hidden"} max-h-[70dvh] flex-col gap-1 overflow-y-auto p-4 lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:max-h-none`}
+      >
+        <div className="mb-5 hidden items-center gap-3 border-b border-night-line px-3 pb-5 pt-2 lg:flex">
+          <span aria-hidden="true" className="co-bookmark text-highlight" />
           <div className="min-w-0">
-            <p className="co-kicker text-highlight">Admin Console</p>
-            <p className="text-[14px] font-black tracking-[-0.02em] text-night-ink">管理端</p>
+            <p className="text-base font-semibold tracking-tight">CampusOverflow</p>
+            <p className="mt-1 text-xs text-night-muted">管理后台</p>
           </div>
         </div>
-
-        <p className="px-3 pb-2 font-mono text-[10px] font-bold tracking-[0.18em] text-night-muted">WORKSPACE</p>
+        <p className="co-kicker hidden px-3 pb-2 text-night-muted lg:block">工作台</p>
         <nav aria-label="管理端菜单" className="flex flex-col gap-1.5">
           {ADMIN_MENU_ITEMS.map((item) => {
             const isActive = active?.key === item.key;
@@ -74,11 +101,13 @@ export function AdminSidebar() {
               <Link
                 key={item.key}
                 href={item.href}
+                aria-label={item.ariaLabel}
+                onClick={() => setOpen(false)}
                 aria-current={isActive ? "page" : undefined}
-                className={`co-focusable-dark relative flex items-center rounded-[6px] border-2 px-3 py-2.5 text-[13.5px] font-bold transition-[background-color,color,transform,box-shadow] duration-150 ease-standard ${
+                className={`co-focusable-dark flex items-center rounded-md border px-3 py-2.5 text-sm transition-colors duration-150 ${
                   isActive
-                    ? "border-ink bg-highlight font-black text-night shadow-[3px_3px_0_var(--color-pop-orange)]"
-                    : "border-transparent text-night-muted hover:translate-x-0.5 hover:border-night-line hover:bg-night-soft hover:text-night-ink"
+                    ? "border-brand-line/20 bg-highlight/10 font-semibold text-highlight"
+                    : "border-transparent text-night-muted hover:bg-night-soft hover:text-night-ink"
                 }`}
               >
                 {item.label}
@@ -87,12 +116,9 @@ export function AdminSidebar() {
           })}
         </nav>
 
-        <div className="mt-auto rounded-[8px] border-2 border-night-line bg-night-soft p-3 shadow-[3px_3px_0_var(--color-brand)]">
-          <p className="co-kicker text-highlight">CampusOverflow</p>
-          <p className="mt-1 text-[11px] font-medium leading-relaxed text-night-muted">
-            治理、审批与运行控制台。所有高危动作都需人工确认。
-          </p>
-        </div>
+        <p className="mt-auto hidden border-t border-night-line px-3 pt-4 text-xs leading-relaxed text-night-muted lg:block">
+          高风险操作须经人工确认。
+        </p>
       </div>
     </aside>
   );

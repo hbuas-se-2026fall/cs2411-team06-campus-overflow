@@ -56,6 +56,9 @@ vi.mock("@/api/agent-sandboxes", () => ({
 
 vi.mock("@/api/governance", () => ({
   fetchModerationCases: mocks.fetchModerationCases,
+  fetchModerationCase: vi.fn(async () => ({
+    id: 9, target_type: "user", target_id: 5, status: "pending", snapshot: null,
+  })),
   fetchAdminOverview: vi.fn(async () => ({
     users: 47, today_questions: 50, pending_cases: 1, agent_proposed_cases: 0, pending_appeals: 0,
   })),
@@ -305,4 +308,17 @@ describe("AssistantChatView AI 课程助手", () => {
     expect(screen.getByText("你当前的角色没有访问权限")).toBeInTheDocument();
     expect(screen.queryByText("治理助手")).toBeNull();
   });
+});
+
+it("管理员输入全部治理只打开待确认面板，不向模型发送", async () => {
+  mocks.me.role = "admin";
+  mocks.serverFlow.send.mockClear();
+  render(<AssistantChatView />);
+  const input = screen.getByLabelText("消息输入");
+  fireEvent.change(input, { target: { value: "全部治理" } });
+  fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+  expect(screen.queryByLabelText("批量治理")).toBeNull();
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(await screen.findByText(/批量治理 · 1 条待审/)).toBeTruthy();
+  expect(mocks.serverFlow.send).not.toHaveBeenCalled();
 });

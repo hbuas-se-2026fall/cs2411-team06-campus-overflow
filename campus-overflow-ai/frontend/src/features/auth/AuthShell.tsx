@@ -1,75 +1,78 @@
 import type { ReactNode } from "react";
 
-/** 登录 / 注册共用的新粗野主义分屏：左侧动态字体海报，右侧表单。 */
+const CAPABILITIES = [
+  { label: "课程讨论", detail: "写下问题，与师生交流思路" },
+  { label: "教材检索", detail: "查找原文，核对回答的出处" },
+  { label: "人工确认", detail: "审阅智能建议，再决定是否采纳" },
+];
+
+// 用同一条书页曲线逐层展开，保留制图辅助线与中轴书脊。
+function BookElevation() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 540 180"
+      fill="none"
+      stroke="currentColor"
+      className="w-full max-w-[620px] text-brand-line"
+    >
+      <path d="M0 144H540M38 32V173M270 0V180M502 32V173" strokeOpacity=".32" />
+      <path d="M0 52H540M0 112H540" strokeDasharray="2 6" strokeOpacity=".32" />
+      {[1, -1].map((side) => (
+        <g key={side} transform={`translate(270 144) scale(${side} 1)`}>
+          {Array.from({ length: 15 }, (_, i) => (
+            <path
+              key={i}
+              d={`M0 0 Q${70 + i * 3} ${-153 + i * 9} ${134 + i * 7} ${-120 + i * 6}`}
+              strokeOpacity={i === 0 ? 0.9 : 0.45}
+            />
+          ))}
+          <path d="M0 0 Q112 -18 232 -12 V0 H0" className="fill-brand stroke-brand" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-[100dvh] bg-canvas lg:grid lg:grid-cols-[1.08fr_0.92fr]">
-      <section className="co-grid-dark relative hidden overflow-hidden bg-night p-10 text-night-ink lg:flex lg:flex-col lg:justify-between xl:p-14">
-        <div aria-hidden="true" className="co-noise absolute inset-0 opacity-50" />
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-2.5 bg-highlight" />
-        <span
-          aria-hidden="true"
-          className="absolute -right-12 top-24 h-44 w-44 rotate-12 border-2 border-ink bg-brand shadow-[8px_8px_0_var(--color-ink)]"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-20 -left-12 h-52 w-52 rounded-full border-2 border-ink bg-pop-orange"
-        />
+    <main className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[1.08fr_1fr]">
+      <section className="co-grid-dark hidden flex-col justify-between gap-10 bg-night px-[5vw] py-12 text-night-ink lg:flex">
+        <div className="flex items-center gap-3 text-lg font-semibold tracking-tight">
+          <span aria-hidden="true" className="co-bookmark text-highlight" />
+          CampusOverflow
+        </div>
 
-        <div className="relative">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 rotate-[-3deg] items-center justify-center rounded-[6px] border-2 border-highlight bg-highlight font-mono text-[12px] font-black tracking-[-0.04em] text-night shadow-[4px_4px_0_var(--color-brand)]"
-            >
-              CO
-            </span>
-            <span className="text-[16px] font-black tracking-[-0.03em] text-night-ink">CampusOverflow</span>
-          </div>
-
-          <span className="co-sticker mt-14">Ask better. Learn deeper.</span>
+        <div>
           <h2
             aria-label="把问题问清楚，把知识留下来。"
-            className="co-display mt-6 text-[62px] leading-[0.86] text-night-ink xl:text-[84px]"
+            className="mb-10 font-editorial text-[clamp(42px,4.8vw,80px)] leading-[1.36] tracking-tight"
           >
-            <span className="co-kinetic-mask" aria-hidden="true">
-              <span className="co-kinetic-line block">把问题</span>
-            </span>
-            <span className="co-kinetic-mask" aria-hidden="true">
-              <span className="co-kinetic-line co-delay-1 block">问清楚，</span>
-            </span>
-            <span className="co-kinetic-mask" aria-hidden="true">
-              <span className="co-kinetic-line co-delay-2 block text-highlight">把知识</span>
-            </span>
-            <span className="co-kinetic-mask" aria-hidden="true">
-              <span className="co-kinetic-line co-delay-3 block">留下来。</span>
-            </span>
+            <span className="block">把问题问清楚，</span>
+            <span className="block text-highlight">把知识留下来。</span>
           </h2>
-          <p className="co-kinetic-side co-delay-3 mt-7 max-w-[34ch] text-[15px] font-bold leading-relaxed text-night-muted">
-            课程问答、教材检索与 AI 辅助回答，在同一张讨论桌上发生。
-          </p>
+          <BookElevation />
         </div>
 
-        <div className="relative grid grid-cols-3 gap-3 border-t-2 border-night-line pt-6">
-          {[
-            { index: "01", label: "提问与讨论", block: "bg-highlight text-ink rotate-[-1deg]" },
-            { index: "02", label: "教材级检索", block: "bg-brand text-white rotate-[1deg]" },
-            { index: "03", label: "人工确认", block: "bg-pop-orange text-white rotate-[-1deg]" },
-          ].map((item) => (
-            <div
-              key={item.index}
-              className={`border-2 border-ink p-3 shadow-[4px_4px_0_var(--color-night-ink)] ${item.block}`}
-            >
-              <p className="font-mono text-[12px] font-black">{item.index}</p>
-              <p className="mt-1 text-[12px] font-bold">{item.label}</p>
-            </div>
+        <ol className="w-full max-w-[620px] text-sm">
+          {CAPABILITIES.map(({ label, detail }, i) => (
+            <li key={label} className="flex items-baseline gap-5 border-t border-night-line py-3">
+              <span className="font-mono text-xs text-brand-line">0{i + 1}</span>
+              <span className="font-medium">{label}</span>
+              <span className="text-night-muted">{detail}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      <section className="relative flex min-h-[100dvh] items-center justify-center px-5 py-10 sm:px-8 lg:min-h-0">
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-4 bg-highlight lg:hidden" />
-        <div className="w-full max-w-[440px]">{children}</div>
+      <section className="flex min-h-dvh min-w-0 items-center justify-center px-4 py-8 sm:px-8 lg:min-h-0">
+        <div className="w-full min-w-0 max-w-[440px]">
+          <div className="mb-6 flex items-center gap-2.5 font-semibold tracking-tight lg:hidden">
+            <span aria-hidden="true" className="co-bookmark h-6 w-7 text-brand" />
+            CampusOverflow
+          </div>
+          {children}
+        </div>
       </section>
     </main>
   );

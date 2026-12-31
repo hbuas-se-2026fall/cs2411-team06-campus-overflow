@@ -22,8 +22,8 @@ export default async function NewQuestionPage({
   return (
     <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8">
       <div className="flex flex-col gap-5">
-        <header className="flex flex-col gap-1 border-b-2 border-ink pb-4">
-          <p className="co-kicker text-brand">Ask / 发布问题</p>
+        <header className="flex flex-col gap-1 border-b border-line pb-4">
+          <p className="co-kicker text-brand">发布问题</p>
           <h1 className="co-heading mt-1 text-[32px] text-ink">发布问题</h1>
           <p className="mt-1 max-w-[60ch] text-[13px] leading-relaxed text-ink-muted">
             把问题说清楚：标题一句话概括困惑，正文补充课程背景、复现步骤或报错信息。

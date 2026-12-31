@@ -9,10 +9,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/client";
 import { fetchAiAnswer, retryAiAnswer, streamAiAnswerProgress, type AiAnswerView } from "@/api/ai-answer";
 import { Button, MarkdownBody } from "@/shared/components";
+import { toInternalPath } from "@/shared/utils/redirect";
 
 import { CommentList } from "./CommentList";
 
-type LoadStatus = "loading" | "ready" | "error" | "none";
+type LoadStatus = "loading" | "ready" | "paused" | "error" | "none";
 
 const POLL_INTERVAL_MS = 10_000;
 const MAX_POLLS = 48; // generating 轮询上限约 8 分钟（glm-5.3 全链路常超 3 分钟）
@@ -32,12 +33,29 @@ async function readAiAnswer(
   }
 }
 
+// 引用来源只允许站内路径或 http(s) 外链，拦截 javascript: 与 /\evil.com
+function toSafeSourceHref(url: string): string | null {
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  const internal = toInternalPath(trimmed);
+  if (internal) return internal;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return trimmed;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function AiAnswerCard({
   questionId,
   canAccept = false,
   canRetry = false,
   acceptedAnswerId = null,
   onAccept,
+  currentUsername,
+  canModerate = false,
 }: {
   questionId: number;
   /** 提问者且问题尚未采纳任何回答时可见采纳按钮 */
@@ -45,7 +63,9 @@ export function AiAnswerCard({
   canRetry?: boolean;
   /** 问题当前被采纳回答的 id；与 AI 回答 id 相等即 AI 回答已被采纳 */
   acceptedAnswerId?: number | null;
-  onAccept?: (answerId: number) => void;
+  onAccept?: (answerId: number) => Promise<void> | void;
+  currentUsername?: string | null;
+  canModerate?: boolean;
 }) {
   const [view, setView] = useState<AiAnswerView | null>(null);
   const [status, setStatus] = useState<LoadStatus>("loading");
@@ -54,6 +74,7 @@ export function AiAnswerCard({
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState("");
   const [accepting, setAccepting] = useState(false);
+  const [copyHint, setCopyHint] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ stage: string; elapsed: number } | null>(null);
   const pollsRef = useRef(0);
 
@@ -78,17 +99,20 @@ export function AiAnswerCard({
   }, [questionId]);
 
   // 生成中订阅进度流：把「正在检索 / 正在组织答案」实时显示出来，轮询只作兜底。
-  // 不在这里清空 progress：渲染处已由 generating 把关，非生成态不会展示旧进度。
-  const generatingNow = status === "ready" && view?.status === "generating";
+  const generatingNow = !retrying && status === "ready" && view?.status === "generating";
   useEffect(() => {
     if (!generatingNow) return;
     const controller = new AbortController();
     void streamAiAnswerProgress(questionId, {
       signal: controller.signal,
       onEvent: (event) => {
-        setProgress({ stage: event.stage, elapsed: event.elapsed_s });
+        if (controller.signal.aborted) return;
         // 生成结束（ready/failed）时拉一次最终结果，正文以落库为准
-        if (event.status !== "generating") void load();
+        if (event.status !== "generating") {
+          void load();
+          return;
+        }
+        setProgress({ stage: event.stage, elapsed: event.elapsed_s });
       },
     }).catch(() => {
       // 流被代理缓冲或网络中断时不额外提示：原有轮询会在 10s 内补齐状态
@@ -106,8 +130,13 @@ export function AiAnswerCard({
       const result = await readAiAnswer(questionId);
       if (!active) return;
       setView(result.view);
+      const pending = result.view?.status === "generating";
+      if (pending && pollsRef.current >= MAX_POLLS) {
+        setStatus("paused");
+        return;
+      }
       setStatus(result.status);
-      if (result.view?.status === "generating" && pollsRef.current < MAX_POLLS) {
+      if (pending) {
         timer = setTimeout(poll, POLL_INTERVAL_MS);
       }
     }
@@ -118,12 +147,20 @@ export function AiAnswerCard({
     };
   }, [status, view?.status, questionId, retrying]);
 
+  function refreshStatus() {
+    pollsRef.current = 0;
+    setProgress(null);
+    setStatus("loading");
+    void load();
+  }
+
   async function handleRetry() {
     setRetrying(true);
     setRetryError("");
     try {
       await retryAiAnswer(questionId);
       pollsRef.current = 0;
+      setProgress(null);
       setView((current) => (current ? { ...current, status: "generating" } : current));
       await load();
     } catch (error) {
@@ -138,8 +175,19 @@ export function AiAnswerCard({
     if (!view?.body) return;
     try {
       await navigator.clipboard.writeText(view.body);
+      setCopyHint("已复制到剪贴板");
     } catch {
-      // 剪贴板不可用时静默（用户仍可手动选中复制）
+      setCopyHint("复制失败，请手动选中文本复制");
+    }
+  }
+
+  async function handleAccept() {
+    if (!view || accepting) return;
+    setAccepting(true);
+    try {
+      await onAccept?.(view.answer_id);
+    } finally {
+      setAccepting(false);
     }
   }
 
@@ -160,16 +208,16 @@ export function AiAnswerCard({
   return (
     <section
       aria-label="AI 回答"
-      className="relative flex flex-col gap-3 overflow-hidden rounded-[12px] border-[3px] border-ink bg-highlight-soft p-5 shadow-[8px_8px_0_var(--color-brand)] sm:p-6"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-[14px] border border-line bg-white p-5 shadow-card sm:p-6"
     >
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2.5 border-r-2 border-ink bg-brand" />
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2.5 border-r border-line bg-brand" />
       <div className="flex flex-wrap items-center gap-2 pl-2">
-        <h2 className="font-display text-[20px] font-black tracking-[-0.02em] text-ink">AI 回答</h2>
-        <span className="rounded-full border-2 border-ink bg-ink px-2.5 py-0.5 text-[11px] font-bold text-highlight">
+        <h2 className="co-heading text-[20px] text-ink">AI 回答</h2>
+        <span className="rounded-full border border-brand-line bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-brand-strong">
           AI 辅助参考
         </span>
         {isAccepted ? (
-          <span className="rounded-full border-2 border-success bg-success-soft px-2.5 py-0.5 text-[11px] font-bold text-success-ink">
+          <span className="rounded-full border border-success bg-success-soft px-2.5 py-0.5 text-[11px] font-bold text-success-ink">
             已采纳为解决方案
           </span>
         ) : null}
@@ -184,8 +232,15 @@ export function AiAnswerCard({
         <div className="flex flex-col gap-2">
           <p className="text-[13px] text-ink-muted">AI 回答加载失败，不影响正常回答。</p>
           <div>
-            <Button variant="ghost" size="sm" onClick={() => void load()}>重试</Button>
+            <Button variant="ghost" size="sm" onClick={refreshStatus}>重试</Button>
           </div>
+        </div>
+      ) : null}
+
+      {status === "paused" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-[13px] text-ink-muted">暂未收到生成结果，已暂停自动刷新。</p>
+          <Button variant="ghost" size="sm" onClick={refreshStatus}>刷新状态</Button>
         </div>
       ) : null}
 
@@ -200,7 +255,10 @@ export function AiAnswerCard({
       {retryError ? <p role="alert" className="text-sm text-danger">{retryError}</p> : null}
       {failed ? (
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-ink-muted">{view?.note || "AI 回答生成失败，请重试。"}</p>
+          <p role="status" className="text-[13px] text-ink-muted">
+            {retryButton ? view?.note || "AI 回答生成失败，请重试。"
+              : "AI 回答生成失败，可由提问者、教师或管理员重新生成。"}
+          </p>
           {retryButton ? <div>{retryButton}</div> : null}
         </div>
       ) : null}
@@ -219,17 +277,20 @@ export function AiAnswerCard({
             <div className="flex flex-col gap-1">
               <h3 className="text-[12px] font-bold text-ink-muted">引用来源</h3>
               <ul className="flex flex-col gap-1 text-[12px] text-ink-muted">
-                {view.sources.map((source, index) => (
-                  <li key={`${source.kind}-${source.id ?? source.chunkId ?? index}`}>
-                    {source.url ? (
-                      <a href={source.url} className="co-focusable text-brand hover:text-brand-strong">
-                        {source.title}
-                      </a>
-                    ) : (
-                      <span>{source.title}</span>
-                    )}
-                  </li>
-                ))}
+                {view.sources.map((source, index) => {
+                  const href = source.url ? toSafeSourceHref(source.url) : null;
+                  return (
+                    <li key={`${source.kind}-${source.id ?? source.chunkId ?? index}`}>
+                      {href ? (
+                        <a href={href} className="co-focusable text-brand hover:text-brand-strong">
+                          {source.title}
+                        </a>
+                      ) : (
+                        <span>{source.title}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ) : null}
@@ -254,26 +315,24 @@ export function AiAnswerCard({
                 size="sm"
                 disabled={accepting || retrying}
                 aria-label="采纳 AI 回答为解决方案"
-                onClick={() => {
-                  setAccepting(true);
-                  try {
-                    onAccept?.(view.answer_id);
-                  } finally {
-                    setAccepting(false);
-                  }
-                }}
+                onClick={() => void handleAccept()}
               >
                 {accepting ? "采纳中…" : "采纳为解决方案"}
               </Button>
             ) : null}
             {retryButton}
           </div>
+          {copyHint ? (
+            <p role="status" className="text-[12px] text-ink-muted">{copyHint}</p>
+          ) : null}
 
           {threadOpen ? (
             <CommentList
               targetType="answer"
               targetId={view.answer_id}
               variant="followup"
+              currentUsername={currentUsername}
+              canModerate={canModerate}
             />
           ) : null}
         </>

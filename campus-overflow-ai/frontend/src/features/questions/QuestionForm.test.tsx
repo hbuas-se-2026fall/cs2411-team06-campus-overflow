@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
   bindQuestionTags: vi.fn(),
 }));
 
+vi.mock("@/shared/stores/session-store", () => ({
+  useSessionStore: (selector: (state: { me: { id: number } }) => unknown) => selector({ me: { id: 42 } }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mocks.push, back: mocks.back, replace: vi.fn() }),
 }));
@@ -401,7 +405,9 @@ describe("NewQuestionPanel 发布接线", () => {
 
     fireEvent.click(link);
 
-    const raw = window.localStorage.getItem(NEW_QUESTION_DRAFT_KEY);
+    expect(window.localStorage.getItem(NEW_QUESTION_DRAFT_KEY)).toBeNull();
+    expect(window.localStorage.getItem(`${NEW_QUESTION_DRAFT_KEY}:43`)).toBeNull();
+    const raw = window.localStorage.getItem(`${NEW_QUESTION_DRAFT_KEY}:42`);
     const saved = JSON.parse(String(raw)) as {
       title: string;
       content: string;

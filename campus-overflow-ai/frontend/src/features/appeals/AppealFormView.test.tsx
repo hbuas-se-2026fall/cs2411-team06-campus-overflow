@@ -53,6 +53,21 @@ describe("AppealFormView", () => {
     vi.clearAllMocks();
   });
 
+  it("普通身份探测失败但申诉资格有效时仍可填写申诉", async () => {
+    mocks.session.status = "guest";
+    render(<AppealFormView />);
+    expect(await screen.findByLabelText("申诉理由")).toBeTruthy();
+    expect(mocks.apiFetch).toHaveBeenCalledWith("/appeals/eligibility");
+  });
+
+  it("资格接口返回 401 时只引导重新登录", async () => {
+    mocks.session.status = "guest";
+    mocks.apiFetch.mockRejectedValueOnce(new ApiError(401, "登录失效"));
+    render(<AppealFormView />);
+    expect(await screen.findByText("登录状态已失效")).toBeTruthy();
+    expect(screen.queryByLabelText("申诉理由")).toBeNull();
+  });
+
   it("没有可申诉工单：显示 EmptyState 与返回链接，不渲染申诉表单", async () => {
     setMe({ username: "alice", role: "student", status: "active", ban_reason: null });
     mocks.apiFetch.mockResolvedValue({ can_appeal: false, case_id: null, reason: "no_case" });
@@ -113,6 +128,23 @@ describe("AppealFormView", () => {
 
     expect(await screen.findByText("封禁期限")).toBeTruthy();
     expect(screen.getByText("永久封禁")).toBeTruthy();
+  });
+
+  it("理由超过 500 字：提交被拦截，不发起请求", async () => {
+    setMe({ username: "alice", role: "student", status: "banned", ban_reason: "违规发帖" });
+    render(<AppealFormView />);
+
+    fireEvent.change(await screen.findByLabelText("申诉理由"), {
+      target: { value: "误".repeat(501) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "提交申诉" }));
+
+    expect(screen.getByText(/申诉理由不超过 500 字/)).toBeTruthy();
+    expect(
+      mocks.apiFetch.mock.calls.some(
+        ([path, init]) => path === "/appeals" && (init as RequestInit | undefined)?.method === "POST",
+      ),
+    ).toBe(false);
   });
 
   it("理由不足 30 字：提交被拦截，不发起请求", async () => {

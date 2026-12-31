@@ -110,6 +110,21 @@ describe("NotificationsView", () => {
     });
   });
 
+  it("非法站外链接只标记已读，不跳转", async () => {
+    mocks.listNotifications.mockResolvedValue({
+      ...RESULT,
+      items: [{
+        ...RESULT.items[0],
+        link: "/\\evil.com",
+      }],
+      total: 1,
+    });
+    render(<NotificationsView />);
+    fireEvent.click(await screen.findByText("你的问题收到新回答"));
+    await waitFor(() => expect(mocks.markNotificationRead).toHaveBeenCalledWith(1));
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
   it("点击已读行：直接跳转，不再发已读请求", async () => {
     render(<NotificationsView />);
     fireEvent.click(await screen.findByText("你的回答已被采纳"));

@@ -79,3 +79,30 @@ describe("AppealsAdminView 申诉处理", () => {
     expect(await screen.findByText("已撤销处置并通知当事人")).toBeInTheDocument();
   });
 });
+
+it("按 Esc 或取消仅关闭复核，不提交结论", async () => {
+  render(<AppealsAdminView />);
+  const review = await screen.findByRole("button", { name: "复核" });
+  fireEvent.click(review);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(mocks.resolveAppeal).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(review);
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mocks.resolveAppeal).not.toHaveBeenCalled();
+});
+
+it("说明在复核框内，显式维持处置后锁定操作", async () => {
+  mocks.resolveAppeal.mockReturnValue(new Promise(() => {}));
+  render(<AppealsAdminView />);
+  fireEvent.click(await screen.findByRole("button", { name: "复核" }));
+  expect(screen.getByRole("dialog")).toContainElement(screen.getByLabelText(/复核说明/));
+  fireEvent.click(screen.getByRole("button", { name: "维持处置" }));
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.getByRole("button", { name: "取消" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "撤销处置" })).toBeDisabled();
+  expect(mocks.resolveAppeal).toHaveBeenCalledExactlyOnceWith(3, {
+    resolution: "rejected", resolution_note: "经复核维持原处置",
+  });
+});

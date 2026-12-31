@@ -51,7 +51,7 @@ export function Tooltip({
         <span
           id={tooltipId}
           role="tooltip"
-          className={`co-tooltip-in pointer-events-none absolute left-1/2 z-50 w-max max-w-[240px] -translate-x-1/2 rounded-[4px] border-2 border-ink bg-highlight px-2 py-1 text-[12px] font-bold leading-snug text-ink shadow-[3px_3px_0_var(--color-ink)] ${
+          className={`co-tooltip-in pointer-events-none absolute left-1/2 z-50 w-max max-w-[240px] -translate-x-1/2 rounded-md border border-night-line bg-night px-3 py-2 text-xs leading-relaxed text-night-ink shadow-floating ${
             side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           }`}
         >

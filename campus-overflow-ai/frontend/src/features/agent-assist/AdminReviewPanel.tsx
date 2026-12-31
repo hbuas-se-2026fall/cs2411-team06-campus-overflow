@@ -1,17 +1,10 @@
 "use client";
 
+import { RISK_LABELS, TARGET_LABELS } from "@/features/agent-assist/moderationLabels";
 import { fetchModerationCases } from "@/api/governance";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/shared/components";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import type { ModerationCaseListItem } from "@/shared/types/governance";
-
-const TARGET_LABELS: Record<string, string> = {
-  question: "问题",
-  answer: "回答",
-  comment: "评论",
-  user: "用户",
-  mcp_tool: "外部 MCP 工具",
-};
 
 export function reviewCasePrompt(item: ModerationCaseListItem): string {
   const target = TARGET_LABELS[item.target_type] ?? item.target_type;
@@ -64,7 +57,7 @@ export function AdminReviewPanel({
                   审核工单 #{item.id} · {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id}
                 </p>
                 <p className="mt-1 line-clamp-3 text-[12px] leading-relaxed text-ink-muted">{item.reason}</p>
-                <p className="mt-1 text-[11px] text-ink-subtle">风险 {item.risk_level}</p>
+                <p className="mt-1 text-[11px] text-ink-subtle">风险 {RISK_LABELS[item.risk_level] ?? item.risk_level}</p>
                 <button
                   type="button"
                   className="co-focusable mt-2 text-[12px] font-medium text-brand hover:underline"

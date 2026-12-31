@@ -86,8 +86,8 @@ export function Dropdown({
         aria-expanded={open}
         aria-label={label}
         onClick={() => setOpen((prev) => !prev)}
-        className={`co-focusable inline-flex cursor-pointer items-center gap-1 rounded-[6px] border-2 border-ink px-3 py-1.5 text-[13px] font-bold shadow-[3px_3px_0_var(--color-ink)] transition-[transform,background-color,box-shadow] duration-150 ease-standard active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ${
-          open ? "bg-highlight text-ink" : "bg-canvas text-ink hover:-translate-y-0.5 hover:bg-highlight"
+        className={`co-focusable inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 py-2 text-[13px] font-medium transition-colors ${
+          open ? "border-brand-line bg-brand-soft text-brand-strong" : "border-line bg-white text-ink hover:bg-panel"
         }`}
       >
         {trigger}
@@ -96,14 +96,14 @@ export function Dropdown({
       {open ? (
         <div
           role="menu"
-          className={`co-dropdown-in absolute top-full z-50 mt-1.5 flex min-w-[168px] flex-col rounded-[8px] border-2 border-ink bg-canvas p-1 shadow-[5px_5px_0_var(--color-ink)] ${
+          className={`co-dropdown-in absolute top-full z-50 mt-1.5 flex min-w-[168px] flex-col co-surface-elevated p-1.5 ${
             align === "end" ? "right-0" : "left-0"
           }`}
         >
           {items.map((item, index) => (
             <div key={item.id} className="flex flex-col">
               {item.separated ? (
-                <div className="my-1 h-0.5 bg-ink/15" role="separator" />
+                <div className="my-1 h-px bg-line" role="separator" />
               ) : null}
               <button
                 ref={(el) => {
@@ -117,10 +117,10 @@ export function Dropdown({
                   triggerRef.current?.focus();
                   item.onSelect();
                 }}
-                className={`co-focusable flex cursor-pointer items-center rounded-[4px] px-2.5 py-1.5 text-left text-[13px] font-medium transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`co-focusable flex cursor-pointer items-center rounded-md px-2.5 py-2 text-left text-[13px] font-medium transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-50 ${
                   item.danger
                     ? "text-danger-ink hover:bg-danger-soft"
-                    : "text-ink hover:bg-highlight"
+                    : "text-ink hover:bg-brand-soft"
                 }`}
               >
                 {item.label}

@@ -10,13 +10,13 @@ const COMPONENTS: Components = {
   h2: ({ children }) => (
     <h2 className="co-heading mb-2 mt-5 text-[22px] text-ink">{children}</h2>
   ),
-  h3: ({ children }) => <h3 className="mb-2 mt-4 text-[17px] font-bold text-ink">{children}</h3>,
+  h3: ({ children }) => <h3 className="mb-2 mt-4 text-[17px] font-semibold text-ink">{children}</h3>,
   a: ({ href, children }) => (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="font-bold text-brand underline underline-offset-2 transition-colors duration-150 ease-standard hover:text-brand-strong"
+      className="co-focusable font-semibold text-brand underline underline-offset-2 transition-colors duration-150 ease-standard hover:text-brand-strong"
     >
       {children}
     </a>
@@ -24,18 +24,18 @@ const COMPONENTS: Components = {
   ul: ({ children }) => <ul className="my-3 list-disc space-y-1 pl-6">{children}</ul>,
   ol: ({ children }) => <ol className="my-3 list-decimal space-y-1 pl-6">{children}</ol>,
   blockquote: ({ children }) => (
-    <blockquote className="my-3 border-l-4 border-ink bg-highlight-soft px-4 py-2 text-ink-muted">
+    <blockquote className="my-3 border-l border-line bg-highlight-soft px-4 py-2 text-ink-muted">
       {children}
     </blockquote>
   ),
   // 代码块内的 code 由 pre 的后代选择器统一清掉行内底色
   code: ({ className, children }) => <code className={className}>{children}</code>,
   pre: ({ children }) => (
-    <pre className="my-3 overflow-x-auto rounded-[8px] border-2 border-ink bg-panel p-3 text-[13px] leading-relaxed shadow-[3px_3px_0_var(--color-ink)] [&_code]:border-0 [&_code]:bg-transparent [&_code]:px-0 [&_code]:py-0">
+    <pre className="my-3 overflow-x-auto rounded-xl border border-line bg-panel p-3 text-[13px] leading-relaxed [&_code]:border-0 [&_code]:bg-transparent [&_code]:px-0 [&_code]:py-0">
       {children}
     </pre>
   ),
-  hr: () => <hr className="my-6 border-t-2 border-ink" />,
+  hr: () => <hr className="my-6 border-t border-line" />,
 };
 
 // Markdown 正文渲染：阅读宽度 ≤720px、行高 1.75（约 72 字符）

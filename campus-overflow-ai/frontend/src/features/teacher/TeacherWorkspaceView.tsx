@@ -1,5 +1,6 @@
 "use client";
 
+import { TARGET_LABELS } from "@/features/agent-assist/moderationLabels";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -56,8 +57,8 @@ function ClassChangeNotices() {
       {items.slice(0, 5).map((item) => (
         <li key={item.request_id}>
           <Link
-            href={`/teacher/courses/${item.course_id}/class-changes`}
-            className="co-focusable flex items-center justify-between gap-3 rounded-md border border-line bg-canvas px-3 py-3 transition-colors duration-150 ease-standard hover:border-brand-line"
+            href={`/teacher/courses/${item.course_id}/class-changes?request_id=${encodeURIComponent(item.request_id)}`}
+            className="co-focusable flex items-center justify-between gap-3 rounded-md bg-canvas p-3 tabular-nums transition-colors hover:bg-brand-soft"
           >
             <span className="min-w-0">
               <span className="block text-[14px] font-medium text-ink">
@@ -99,14 +100,14 @@ function TeacherCaseQueue({ status }: { status: string }) {
         <li key={item.id}>
           <Link
             href={`/teacher/moderation?case_id=${item.id}`}
-            className="co-focusable flex items-center justify-between gap-3 rounded-md border border-line px-3 py-3 transition-colors duration-150 ease-standard hover:border-brand-line"
+            className="co-focusable flex items-center justify-between gap-3 rounded-md bg-canvas p-3 tabular-nums transition-colors hover:bg-brand-soft"
           >
             <span className="min-w-0">
               <span className="block text-[14px] font-medium text-ink">
                 工单 #{item.id} · {item.course_name}
               </span>
               <span className="mt-1 block truncate text-[12px] text-ink-subtle">
-                {item.target_type} #{item.target_id} · {item.reason}
+                {TARGET_LABELS[item.target_type] ?? item.target_type} #{item.target_id} · {item.reason}
               </span>
             </span>
             <span aria-hidden="true" className="text-ink-subtle">→</span>
@@ -118,7 +119,7 @@ function TeacherCaseQueue({ status }: { status: string }) {
 }
 
 const METRIC_CARD_CLASS =
-  "co-focusable flex items-center justify-between rounded-lg border border-line bg-canvas p-4 transition-colors duration-150 ease-standard hover:border-brand-line";
+  "co-focusable co-surface group flex min-w-0 flex-col justify-between gap-4 p-4 transition-[border-color,box-shadow] duration-150 hover:border-brand-line hover:shadow-hover sm:p-5";
 
 function TeacherMetricCards({ userId, isAssistant }: { userId: number; isAssistant: boolean }) {
   const courses = useAsyncData(
@@ -164,19 +165,19 @@ function TeacherMetricCards({ userId, isAssistant }: { userId: number; isAssista
     });
 
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${isAssistant ? "" : "lg:grid-cols-4"}`}>
       {cards.map((card) => (
         <Link
           key={card.label}
           href={card.label === "我的回答" ? `/users/${userId}` : card.href}
           className={METRIC_CARD_CLASS}
         >
-          <span className="flex items-baseline gap-3">
-            <span className="text-[28px] font-semibold leading-none text-ink">{card.value}</span>
-            <span className="text-[14px] text-ink-muted">{card.label}</span>
+          <span className="flex items-center justify-between gap-2 text-sm font-medium text-ink-muted">
+            {card.label}
+            <span aria-hidden="true" className="text-ink-subtle transition-colors group-hover:text-brand">→</span>
           </span>
-          <span aria-hidden="true" className="text-[16px] text-ink-subtle">
-            →
+          <span className="text-3xl font-semibold leading-none tracking-tight text-ink tabular-nums sm:text-4xl">
+            {card.value}
           </span>
         </Link>
       ))}
@@ -184,7 +185,7 @@ function TeacherMetricCards({ userId, isAssistant }: { userId: number; isAssista
   );
 }
 
-// 教师工作台（页面控件级设计说明 §3.1）：指标卡 2×2 + 左 7 列工单区 + 右 5 列动态调课
+// 教师工作台（页面控件级设计说明 §3.1）：响应式指标卡 + 左 7 列工单区 + 右 5 列动态调课
 // 登录与教师角色守卫由 src/proxy.ts 服务端完成；guest 态兜底登录引导（同 MePanel 写法）
 export function TeacherWorkspaceView() {
   const me = useSessionStore((state) => state.me);
@@ -207,9 +208,9 @@ export function TeacherWorkspaceView() {
     return (
       <div className="flex flex-col gap-4" role="status" aria-live="polite">
         <span className="sr-only">正在加载教师工作台</span>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {METRIC_CARDS.map((card) => (
-            <div key={card.href} className="co-skeleton h-[72px] rounded-lg" />
+            <div key={card.href} className="co-skeleton h-28 rounded-lg" />
           ))}
         </div>
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
@@ -224,8 +225,16 @@ export function TeacherWorkspaceView() {
   const isAssistant = isGraduateAssistant(me, assistantCourseIds);
 
   return (
-    <div className="flex flex-col gap-5">
-      <h2 className="text-[22px] font-semibold text-ink">教师工作台</h2>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+        <div>
+          <p className="co-kicker text-brand">{isAssistant ? "助教工作区" : "教学管理"}</p>
+          <h2 className="co-heading mt-1 text-[clamp(24px,3vw,32px)] text-ink">教师工作台</h2>
+        </div>
+        <p className="max-w-[40ch] text-sm leading-relaxed text-ink-subtle">
+          {isAssistant ? "查看已获批协助的课程和你的回答。" : "查看课程动态，处理工单、回答认证和班级名单变更。"}
+        </p>
+      </div>
 
       <TeacherMetricCards key={me.id} userId={me.id} isAssistant={isAssistant} />
 
@@ -236,14 +245,14 @@ export function TeacherWorkspaceView() {
         />
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <section className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4 lg:col-span-7">
-            <h3 className="text-[16px] font-semibold text-ink">工单区</h3>
-            <TabNav tabs={CASE_TABS} active={caseTab} onChange={setCaseTab} className="border-none" />
+          <section className="flex flex-col min-w-0 gap-4 co-surface p-4 sm:p-5 lg:col-span-7">
+            <h3 className="co-heading text-[17px] text-ink">工单区</h3>
+            <TabNav tabs={CASE_TABS} active={caseTab} onChange={setCaseTab} />
             <TeacherCaseQueue status={caseTab === "pending" ? "pending" : "resolved"} />
           </section>
 
-          <section className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-4 lg:col-span-5">
-            <h3 className="text-[16px] font-semibold text-ink">动态调课信息</h3>
+          <section className="flex flex-col min-w-0 gap-4 co-surface p-4 sm:p-5 lg:col-span-5">
+            <h3 className="co-heading text-[17px] text-ink">动态调课信息</h3>
             <ClassChangeNotices />
           </section>
         </div>

@@ -11,6 +11,7 @@ import {
   Card,
   ErrorState,
   LoadingSkeleton,
+  PageHeader,
 } from "@/shared/components";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 
@@ -43,23 +44,23 @@ export function AdminRuntimeSettingsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-[22px] font-semibold text-ink">运行设置</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">
-          控制 Agent 计划内无依赖只读步骤是否并行执行。默认关闭。
-        </p>
-      </div>
+      <PageHeader
+        kicker="智能助手"
+        headingLevel="h2"
+        title="运行设置"
+        description="控制智能助手计划内无依赖只读步骤是否并行执行。默认关闭。"
+      />
 
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-[68ch]">
-            <h3 className="text-[16px] font-semibold text-ink">计划内并行</h3>
+            <h3 className="co-heading text-[17px] text-ink">计划内并行</h3>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
-              开启后仅并发行内无依赖的只读步骤；审批、写操作和失败传播规则不变。
+              开启后，彼此独立的只读步骤可以同时运行。审批、写操作和失败处理规则保持不变。
               当前为{setting.plan_parallel_enabled ? "开启" : "关闭"}状态。
             </p>
             <p className="mt-2 text-[12px] text-ink-subtle">
-              Agent 下一次配置刷新后生效，最长约 30 秒。
+              助手下次刷新配置后生效，最长约 30 秒。
               {setting.updated_at
                 ? ` 最近更新：${new Date(setting.updated_at).toLocaleString("zh-CN")}`
                 : " 从未修改，使用默认关闭。"}

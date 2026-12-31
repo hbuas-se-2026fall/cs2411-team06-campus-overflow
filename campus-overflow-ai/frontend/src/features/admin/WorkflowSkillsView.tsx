@@ -22,10 +22,13 @@ import {
   ErrorState,
   Input,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
+  StatusBadge,
   Select,
   Textarea,
 } from "@/shared/components";
+import { AGENT_TASK_TYPE_LABELS } from "./agentLabels";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 
 const PAGE_SIZE = 20;
@@ -145,7 +148,7 @@ export function WorkflowSkillsView() {
       setEditing(detail);
       setFields(fieldsFromDetail(detail));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Skill 详情加载失败");
+      setError(caught instanceof Error ? caught.message : "技能详情加载失败");
       setEditorOpen(false);
     } finally {
       setEditorLoading(false);
@@ -161,12 +164,12 @@ export function WorkflowSkillsView() {
     }
     const maxTokens = Number(fields.maxTokens);
     if (!Number.isInteger(maxTokens) || maxTokens < 0 || maxTokens > 4000) {
-      setError("最大 token 必须是 0~4000 的整数");
+      setError("最大词元数 必须是 0~4000 的整数");
       return null;
     }
     const courseId = fields.courseId.trim() === "" ? null : Number(fields.courseId);
     if (courseId !== null && (!Number.isInteger(courseId) || courseId < 1)) {
-      setError("课程 ID 必须是正整数，或留空表示全局");
+      setError("课程编号必须是正整数，或留空表示全局");
       return null;
     }
     const conditions = linesOf(fields.conditions);
@@ -202,7 +205,7 @@ export function WorkflowSkillsView() {
       setEditorOpen(false);
       state.reload();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "保存 Skill 失败");
+      setError(caught instanceof Error ? caught.message : "保存技能失败");
     } finally {
       setBusy(false);
     }
@@ -253,18 +256,16 @@ export function WorkflowSkillsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[22px] font-semibold text-ink">工作流 Skill</h2>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            管理可复用治理路径。草稿不会注入，发布并经开关启用后才会参与匹配。
-          </p>
-        </div>
-        <Button onClick={openCreate}>新建 Skill</Button>
-      </div>
+      <PageHeader
+        kicker="治理路径"
+        headingLevel="h2"
+        title="工作流技能"
+        description="管理可复用治理路径。草稿不会注入，发布并经开关启用后才会参与匹配。"
+        actions={<Button onClick={openCreate}>新建技能</Button>}
+      />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-canvas p-4">
-        <div className="w-[170px]">
+      <div className="flex flex-wrap items-end gap-3 co-surface p-4">
+        <div className="w-full sm:w-[170px]">
           <Select
             label="状态"
             value={status}
@@ -278,7 +279,7 @@ export function WorkflowSkillsView() {
             ]}
           />
         </div>
-        <div className="w-[210px]">
+        <div className="w-full sm:w-[210px]">
           <Select
             label="任务类型"
             value={taskType}
@@ -288,13 +289,13 @@ export function WorkflowSkillsView() {
             }}
             options={[
               { value: "", label: "全部任务" },
-              ...TASK_TYPES.map((value) => ({ value, label: value })),
+              ...TASK_TYPES.map((value) => ({ value, label: AGENT_TASK_TYPE_LABELS[value] ?? value })),
             ]}
           />
         </div>
-        <div className="w-[170px]">
+        <div className="w-full sm:w-[170px]">
           <Input
-            label="课程 ID 筛选"
+            label="课程编号筛选"
             type="number"
             min={1}
             value={courseFilter}
@@ -318,38 +319,43 @@ export function WorkflowSkillsView() {
       {!state.isLoading && state.error === null ? (
         items.length === 0 ? (
           <EmptyState
-            title="暂无 Skill"
+            title="暂无技能"
             description="创建草稿后，经过发布与启用才会进入受控注入候选。"
-            actionLabel="新建 Skill"
+            actionLabel="新建技能"
             onAction={openCreate}
           />
         ) : (
           <>
-            <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
-              <table className="w-full border-collapse text-left">
+            <div className="co-surface min-w-0 overflow-x-auto">
+              <table className="w-full tabular-nums min-w-[720px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-line text-[12px] text-ink-subtle">
-                    <th scope="col" className="py-3 pl-5 pr-4 font-medium">名称</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">任务类型</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">课程</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">状态</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">当前版本</th>
-                    <th scope="col" className="py-3 pr-4 font-medium">操作</th>
+                  <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                    <th scope="col" className="py-3 pl-5 pr-4 font-semibold">名称</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">任务类型</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">课程</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">状态</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">当前版本</th>
+                    <th scope="col" className="py-3 pr-4 font-semibold">操作</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((item) => (
-                    <tr key={item.id} className="border-b border-line-subtle text-[13px]">
+                    <tr key={item.id} className="border-b border-line text-[13px] transition-colors duration-150 ease-standard hover:bg-brand-soft">
                       <td className="py-3 pl-5 pr-4 font-medium">{item.name}</td>
-                      <td className="py-3 pr-4 font-mono text-[12px]">{item.task_type}</td>
+                      <td className="py-3 pr-4">{AGENT_TASK_TYPE_LABELS[item.task_type] ?? item.task_type}</td>
                       <td className="py-3 pr-4">{item.course_id === null ? "全局" : `#${item.course_id}`}</td>
-                      <td className="py-3 pr-4">{STATUS_LABELS[item.status] ?? item.status}</td>
+                      <td className="whitespace-nowrap py-3 pr-4">
+                        <StatusBadge
+                          tone={item.status === "active" ? "done" : item.status === "draft" ? "open" : "closed"}
+                          label={STATUS_LABELS[item.status] ?? item.status}
+                        />
+                      </td>
                       <td className="py-3 pr-4">{item.current_version ? `v${item.current_version}` : "—"}</td>
                       <td className="py-3 pr-4">
                         <div className="flex flex-wrap gap-3">
                           <button
                             type="button"
-                            className="co-focusable text-brand hover:underline"
+                            className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
                             onClick={() => { void openEdit(item); }}
                           >
                             编辑
@@ -357,7 +363,7 @@ export function WorkflowSkillsView() {
                           {item.status === "draft" ? (
                             <button
                               type="button"
-                              className="co-focusable text-brand hover:underline"
+                              className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
                               disabled={busy}
                               onClick={() => { void runAction(() => publishSkill(item.id)); }}
                             >
@@ -367,7 +373,7 @@ export function WorkflowSkillsView() {
                           {item.status !== "archived" && item.current_version !== null ? (
                             <button
                               type="button"
-                              className="co-focusable text-brand hover:underline"
+                              className="co-focusable inline-flex min-h-9 items-center text-brand hover:underline"
                               disabled={busy}
                               onClick={() => {
                                 void runAction(() => setSkillStatus(
@@ -382,7 +388,7 @@ export function WorkflowSkillsView() {
                           {item.status !== "archived" ? (
                             <button
                               type="button"
-                              className="co-focusable text-danger-ink hover:underline"
+                              className="co-focusable inline-flex min-h-9 items-center text-danger-ink hover:underline"
                               disabled={busy}
                               onClick={() => setArchiveTarget(item)}
                             >
@@ -410,7 +416,7 @@ export function WorkflowSkillsView() {
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         dismissible={!busy && !editorLoading}
-        title={editing ? `编辑 Skill #${editing.id}` : "新建 Skill"}
+        title={editing ? `编辑技能 #${editing.id}` : "新建技能"}
         className="w-[620px] max-w-[95vw]"
         footer={(
           <>
@@ -435,10 +441,10 @@ export function WorkflowSkillsView() {
               label="任务类型"
               value={fields.taskType}
               onChange={(event) => updateField("taskType", event.target.value)}
-              options={TASK_TYPES.map((value) => ({ value, label: value }))}
+              options={TASK_TYPES.map((value) => ({ value, label: AGENT_TASK_TYPE_LABELS[value] ?? value }))}
             />
             <Input
-              label="课程 ID（留空表示全局）"
+              label="课程编号（留空表示全局）"
               type="number"
               min={1}
               value={fields.courseId}
@@ -471,7 +477,7 @@ export function WorkflowSkillsView() {
               onChange={(event) => updateField("checks", event.target.value)}
             />
             <Input
-              label="最大注入 token"
+              label="最大注入词元数"
               type="number"
               min={0}
               max={4000}
@@ -483,7 +489,7 @@ export function WorkflowSkillsView() {
             {editing && editing.versions.length > 0 ? (
               <section className="mt-3 border-t border-line pt-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[14px] font-semibold text-ink">版本历史</h3>
+                  <h3 className="co-heading text-[15px] text-ink">版本历史</h3>
                   {editing.versions.some((version) => version.status === "draft") ? (
                     <Button
                       size="sm"
@@ -531,7 +537,7 @@ export function WorkflowSkillsView() {
       <ConfirmDialog
         open={archiveTarget !== null}
         busy={busy}
-        title="确认归档 Skill"
+        title="确认归档技能"
         description="归档后不再参与注入，但历史版本与运行引用会保留，不能物理删除。"
         confirmLabel="确认归档"
         danger

@@ -76,7 +76,7 @@ describe("MemoryPanel 个人记忆卡", () => {
     expect(window.localStorage.getItem("co_memory_user_1")).toBeNull();
   });
 
-  it("账号切换后重载对应命名空间（不串用）", () => {
+  it("账号切换后重载对应命名空间（不串用）", async () => {
     // 预置用户 1 与用户 2 各自的记忆
     window.localStorage.setItem(
       "co_memory_user_1",
@@ -88,12 +88,12 @@ describe("MemoryPanel 个人记忆卡", () => {
     );
 
     const { unmount } = render(<MemoryPanel />);
-    expect(screen.getByText("甲的记忆")).toBeInTheDocument();
+    expect(await screen.findByText("甲的记忆")).toBeInTheDocument();
     unmount();
 
     mocks.me = { id: 2, username: "bob", role: "student" };
     render(<MemoryPanel />);
-    expect(screen.getByText("乙的记忆")).toBeInTheDocument();
+    expect(await screen.findByText("乙的记忆")).toBeInTheDocument();
     expect(screen.queryByText("甲的记忆")).toBeNull();
   });
 });

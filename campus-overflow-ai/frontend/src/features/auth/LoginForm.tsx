@@ -10,9 +10,6 @@ import { Input } from "@/shared/components/Input";
 import { homePathFor, useSessionStore } from "@/shared/stores/session-store";
 import { toInternalPath } from "@/shared/utils/redirect";
 
-const inputClass =
-  "co-focusable h-11 w-full rounded-[8px] border-2 border-ink bg-canvas shadow-[2px_2px_0_var(--color-ink)] px-3 text-[14px] text-ink transition-colors duration-150 ease-standard placeholder:text-ink-subtle hover:border-ink-subtle focus:border-brand focus:ring-2 focus:ring-brand/20";
-
 export function LoginForm({ returnTo }: { returnTo?: string }) {
   const router = useRouter();
   const signIn = useSessionStore((state) => state.signIn);
@@ -57,19 +54,11 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   }
 
   return (
-    <div className="w-full max-w-[440px] rounded-[12px] border-[3px] border-ink bg-canvas p-7 shadow-[10px_10px_0_var(--color-brand)] sm:p-8">
-      <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className="flex h-8 w-8 rotate-[-3deg] items-center justify-center rounded-[4px] border-2 border-ink bg-highlight font-mono text-[11px] font-black text-ink shadow-[2px_2px_0_var(--color-ink)]"
-        >
-          CO
-        </span>
-        <span className="text-[14px] font-black tracking-[-0.02em] text-ink">校园问答</span>
-      </div>
-      <p className="co-kicker mt-6 text-brand">Welcome back</p>
-      <h1 className="co-display mt-2 text-[38px] text-ink">欢迎回到校园问答</h1>
-      <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">用邮箱或用户名登录，继续你的提问与回答。</p>
+    <div className="co-surface w-full px-5 py-7 sm:p-9">
+      <h1 className="co-display text-[clamp(24px,7.5vw,30px)] text-ink">
+        欢迎回到校园问答
+      </h1>
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">用邮箱或用户名登录，继续你的提问与回答。</p>
 
       <form className="mt-7 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <Input
@@ -100,7 +89,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
             type="button"
             aria-label={isPasswordVisible ? "隐藏密码" : "显示密码"}
             onClick={() => setIsPasswordVisible((visible) => !visible)}
-            className="co-focusable absolute right-2.5 top-[33px] cursor-pointer rounded-[8px] px-2 py-1 text-[12px] font-medium leading-none text-ink-subtle transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
+            className="co-focusable absolute right-2 top-[31px] h-8 cursor-pointer rounded-md px-2 text-xs font-medium text-ink-muted transition-colors duration-150 ease-standard hover:bg-panel hover:text-ink"
           >
             {isPasswordVisible ? "隐藏" : "显示"}
           </button>
@@ -109,7 +98,7 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
         {formError ? (
           <p
             role="alert"
-            className="rounded-[8px] border-2 border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-ink"
+            className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] text-danger-ink"
           >
             {formError}
           </p>
@@ -120,9 +109,9 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
         </Button>
       </form>
 
-      <p className="mt-7 border-t-2 border-ink pt-5 text-[13px] text-ink-muted">
+      <p className="mt-7 border-t border-line pt-5 text-[13px] text-ink-muted">
         没有账号？
-        <Link href="/auth/register" className="co-focusable ml-1 font-bold text-brand underline decoration-highlight decoration-2 underline-offset-4">
+        <Link href="/auth/register" className="co-focusable ml-1 rounded-sm font-semibold text-brand underline decoration-brand-line underline-offset-4 hover:text-brand-strong">
           去注册
         </Link>
       </p>

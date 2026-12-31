@@ -1,10 +1,10 @@
 "use client";
 
-// Agent 运行调用链详情（T-16-B，US-18）：运行信息 + 计划/步骤事件 + 工具调用 +
+// 智能助手运行调用链详情（T-16-B，US-18）：运行信息 + 计划/步骤事件 + 工具调用 +
 // 关联工单四段聚合；trace id 全程可追溯，失败原因醒目呈现。
 import Link from "next/link";
-import { useParams } from "next/navigation";
 
+import { CASE_STATUS_LABELS } from "@/features/agent-assist/moderationLabels";
 import { fetchAgentRunTrace } from "@/api/agent-runs";
 import {
   Card,
@@ -31,25 +31,25 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
   const { run, events, tool_calls: toolCalls, related_cases: relatedCases } = state.data;
 
   return (
-    <div className="flex flex-col gap-4">
-      <nav className="text-[12px] text-ink-subtle" aria-label="面包屑">
-        <Link href="/admin?panel=runs" className="co-focusable hover:text-brand">
+    <div className="flex min-w-0 flex-col gap-4 tabular-nums [overflow-wrap:anywhere]">
+      <nav className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-[12px] text-ink-subtle" aria-label="面包屑">
+        <Link href="/admin?panel=runs" className="co-focusable shrink-0 font-semibold text-ink-muted hover:text-brand">
           运行记录
         </Link>
-        <span className="mx-1.5" aria-hidden="true">/</span>
-        <span className="font-mono">{run.agent_run_id}</span>
+        <span aria-hidden="true" className="shrink-0 text-brand">/</span>
+        <span className="min-w-0 break-all font-mono">{run.agent_run_id}</span>
       </nav>
 
       <Card className="flex flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[18px] font-semibold text-ink">
+          <h2 className="co-heading text-[20px] text-ink">
             {AGENT_TASK_TYPE_LABELS[run.task_type] ?? run.task_type}
-            <span className={`ml-3 text-[13px] font-normal ${run.status === "failed" ? "text-red-600" : "text-ink-muted"}`}>
+            <span className={`ml-3 text-[13px] font-normal ${run.status === "failed" ? "text-danger-ink" : "text-ink-muted"}`}>
               {AGENT_STATUS_LABELS[run.status] ?? run.status}
             </span>
           </h2>
-          <span className="font-mono text-[12px] text-ink-subtle">
-            trace: {run.trace_id}
+          <span className="min-w-0 break-all font-mono text-[12px] text-ink-subtle">
+            追踪号：{run.trace_id}
           </span>
         </div>
         <p className="text-[13px] text-ink-muted">
@@ -57,7 +57,7 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
           开始 {new Date(run.created_at).toLocaleString("zh-CN")}
         </p>
         {run.error_summary ? (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+          <div className="rounded-md border border-danger-line bg-danger-soft px-4 py-3 text-[13px] font-semibold text-danger-ink">
             失败原因：{run.error_summary}
           </div>
         ) : null}
@@ -84,7 +84,7 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
                 <span className="text-ink-subtle">#{event.sequence_no}</span>
                 <span>{AGENT_EVENT_LABELS[event.event_type] ?? event.event_type}</span>
                 {event.tool_name ? (
-                  <span className="rounded bg-panel px-1.5 text-[12px]">{event.tool_name}</span>
+                  <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-[12px]">{event.tool_name}</span>
                 ) : null}
                 {event.duration_ms !== null && event.duration_ms !== undefined ? (
                   <span className="text-[12px] text-ink-subtle">{event.duration_ms}ms</span>
@@ -103,17 +103,17 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
         ) : (
           <ul className="flex flex-col gap-2 text-[13px]">
             {toolCalls.map((call) => (
-              <li key={call.id} className="rounded-md border border-line-subtle px-3 py-2">
+              <li key={call.id} className="rounded-md border border-line bg-panel px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{call.tool_name}</span>
-                  <span className={call.status === "succeeded" ? "text-emerald-700" : "text-red-600"}>
+                  <span className={call.status === "succeeded" ? "text-success-ink" : "text-danger-ink"}>
                     {call.status === "succeeded" ? "成功" : "失败"}
                   </span>
                   {call.duration_ms !== null && call.duration_ms !== undefined ? (
                     <span className="text-[12px] text-ink-subtle">{call.duration_ms}ms</span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-[12px] text-ink-subtle">
+                <p className="mt-1 break-words text-[12px] text-ink-subtle">
                   参数：{call.args_summary ?? "—"} · 结果：{call.result_summary ?? "—"}
                 </p>
               </li>
@@ -129,7 +129,7 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
         ) : (
           <ul className="flex flex-col gap-1 text-[13px]">
             {relatedCases.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className="break-words">
                 <Link
                   href={`/admin/moderation/approvals?case_id=${item.id}`}
                   className="co-focusable text-brand hover:underline"
@@ -137,7 +137,7 @@ export function AdminAgentRunTraceView({ agentRunId }: { agentRunId: string }) {
                   工单 #{item.id}
                 </Link>
                 <span className="ml-2 text-ink-muted">{item.reason}</span>
-                <span className="ml-2 text-[12px] text-ink-subtle">{item.status}</span>
+                <span className="ml-2 text-[12px] text-ink-subtle">{CASE_STATUS_LABELS[item.status] ?? item.status}</span>
               </li>
             ))}
           </ul>

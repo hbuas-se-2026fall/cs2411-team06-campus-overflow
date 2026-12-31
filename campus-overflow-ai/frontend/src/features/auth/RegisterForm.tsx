@@ -101,19 +101,11 @@ export function RegisterForm() {
   const strengthMeta = strength ? STRENGTH_META[strength] : null;
 
   return (
-    <div className="w-full max-w-[460px] rounded-[12px] border-[3px] border-ink bg-canvas p-7 shadow-[10px_10px_0_var(--color-brand)] sm:p-8">
-      <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className="flex h-8 w-8 rotate-[-3deg] items-center justify-center rounded-[4px] border-2 border-ink bg-highlight font-mono text-[11px] font-black text-ink shadow-[2px_2px_0_var(--color-ink)]"
-        >
-          CO
-        </span>
-        <span className="text-[14px] font-black tracking-[-0.02em] text-ink">校园问答</span>
-      </div>
-      <p className="co-kicker mt-6 text-brand">Join the table</p>
-      <h1 className="co-display mt-2 text-[36px] text-ink">注册校园问答账号</h1>
-      <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">注册后即可参与提问与回答；教师账号由管理员统一分配。</p>
+    <div className="co-surface w-full px-5 py-7 sm:p-9">
+      <h1 className="co-display text-[clamp(24px,7.5vw,30px)] text-ink">
+        注册校园问答账号
+      </h1>
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">注册后即可提问和回答。教师账号由管理员分配。</p>
 
       <form className="mt-7 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <Input
@@ -141,7 +133,7 @@ export function RegisterForm() {
           type="email"
           value={email}
           autoComplete="email"
-          placeholder="请输入邮箱，例如 xxx@example.com"
+          placeholder="请输入邮箱地址"
           error={emailError ?? undefined}
           onChange={(event) => setEmail(event.target.value)}
           onBlur={() =>
@@ -158,7 +150,7 @@ export function RegisterForm() {
             type="password"
             value={password}
             autoComplete="new-password"
-            placeholder="至少 8 位，含字母与数字更安全"
+            placeholder="至少 8 位"
             error={passwordError ?? undefined}
             onChange={(event) => setPassword(event.target.value)}
             onBlur={() =>
@@ -171,7 +163,7 @@ export function RegisterForm() {
                 {[1, 2, 3].map((segment) => (
                   <span
                     key={segment}
-                    className={`h-1.5 flex-1 rounded-[2px] border border-ink ${
+                    className={`h-1.5 flex-1 rounded-full ${
                       segment <= strengthMeta.filled ? strengthMeta.barClass : "bg-panel"
                     }`}
                   />
@@ -201,7 +193,7 @@ export function RegisterForm() {
         ) : formError ? (
           <p
             role="alert"
-            className="rounded-[8px] border-2 border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-ink"
+            className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-[13px] text-danger-ink"
           >
             {formError}
           </p>
@@ -212,9 +204,9 @@ export function RegisterForm() {
         </Button>
       </form>
 
-      <p className="mt-7 border-t-2 border-ink pt-5 text-[13px] text-ink-muted">
+      <p className="mt-7 border-t border-line pt-5 text-[13px] text-ink-muted">
         已有账号？
-        <Link href="/auth/login" className="co-focusable ml-1 font-bold text-brand underline decoration-highlight decoration-2 underline-offset-4">
+        <Link href="/auth/login" className="co-focusable ml-1 rounded-sm font-semibold text-brand underline decoration-brand-line underline-offset-4 hover:text-brand-strong">
           去登录
         </Link>
       </p>

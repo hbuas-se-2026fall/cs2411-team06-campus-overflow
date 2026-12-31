@@ -26,7 +26,7 @@ export function RelatedQuestions({ questionId }: { questionId: number }) {
   }, [questionId]);
 
   return (
-    <section className="rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)] p-4">
+    <section className="rounded-[14px] border border-line bg-white shadow-card p-4">
       <h2 className="co-heading text-[15px] text-ink">相关问题</h2>
       <div className="mt-3">
         {items === null ? (

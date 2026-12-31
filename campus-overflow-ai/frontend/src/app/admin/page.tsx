@@ -9,7 +9,7 @@ export default async function AdminPage({
   searchParams: Promise<{ panel?: string }>;
 }) {
   const { panel } = await searchParams;
-  if (panel === "assistant") return <AssistantChatView />;
+  if (panel === "assistant") return <AssistantChatView mode="admin" />;
   if (panel === "runs") return <AdminAgentRunsView />;
   return <AdminOverviewView />;
 }

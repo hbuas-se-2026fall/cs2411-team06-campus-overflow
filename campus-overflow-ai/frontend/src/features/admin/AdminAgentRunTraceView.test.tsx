@@ -73,7 +73,7 @@ describe("AdminAgentRunTraceView 运行调用链", () => {
     // 详情行文本被 JSX 插值拆分：以容器 textContent 断言合并结果
     await waitFor(() => {
       expect(document.body.textContent).toContain("静默巡检");
-      expect(document.body.textContent).toContain("trace: trace-c");
+      expect(document.body.textContent).toContain("追踪号：trace-c");
     });
     expect(screen.getByText("生成计划")).toBeInTheDocument();
     expect(screen.getByText("步骤成功")).toBeInTheDocument();

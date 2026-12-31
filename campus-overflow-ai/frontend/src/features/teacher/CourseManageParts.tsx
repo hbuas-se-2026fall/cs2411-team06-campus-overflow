@@ -146,11 +146,11 @@ function QuestionManageRow({
   }
 
   return (
-    <li className="flex min-h-[64px] items-center justify-between gap-4 rounded-lg border border-line bg-canvas px-5 py-3">
+    <li className="flex min-h-[64px] flex-wrap items-center justify-between gap-4 co-surface px-5 py-3">
       <div className="min-w-0">
         <Link
           href={`/questions/${question.id}`}
-          className="co-focusable text-[15px] font-medium text-ink underline-offset-2 transition-colors duration-150 ease-standard hover:text-brand hover:underline"
+          className="co-focusable break-words text-[15px] font-medium text-ink underline-offset-2 transition-colors duration-150 ease-standard hover:text-brand hover:underline"
         >
           {question.title}
         </Link>
@@ -161,6 +161,7 @@ function QuestionManageRow({
       </div>
       <Button
         variant="ghost"
+        className="shrink-0 whitespace-nowrap"
         disabled={busy}
         isLoading={busy}
         onClick={() => void handleHide()}
@@ -248,20 +249,20 @@ export function MembersTab({
 
       {status === "ready" && items.length > 0 ? (
         <>
-          <div className="overflow-x-auto rounded-lg border border-line bg-canvas">
-            <table className="w-full border-collapse text-left">
+          <div className="co-surface min-w-0 overflow-x-auto">
+            <table className="w-full tabular-nums min-w-[560px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-line text-[12px] text-ink-subtle">
-                  <th scope="col" className="py-3 pl-5 pr-4 font-medium">用户</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">角色</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">加入时间</th>
-                  <th scope="col" className="py-3 pr-4 font-medium">操作</th>
+                <tr className="border-b border-line bg-panel text-[12px] font-semibold text-ink-muted">
+                  <th scope="col" className="py-3 pl-5 pr-4 font-semibold">用户</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">角色</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">加入时间</th>
+                  <th scope="col" className="py-3 pr-4 font-semibold">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {/* 表行高度按控件设计 §0.2 取 64px 下限 */}
                 {items.map((member) => (
-                  <tr key={member.user_id} className="h-16 border-b border-line last:border-b-0">
+                  <tr key={member.user_id} className="h-16 border-b border-line transition-colors duration-150 ease-standard last:border-b-0 hover:bg-brand-soft">
                     <td className="py-3 pl-5 pr-4">
                       {/* 成员接口未回角色字段，按学生徽标展示（同课程活跃用户做法） */}
                       <UserLine
@@ -354,7 +355,7 @@ export function TagsTab({
       {tags.length === 0 ? (
         <EmptyState title="该课程暂无标签" description="发布问题时选择的标签会展示在这里。" />
       ) : (
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-canvas p-4">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 co-surface p-4">
           {tags.map((tag) => (
             <li key={tag.id} className="flex items-center gap-1.5">
               <TagChip label={tag.name} />
@@ -364,8 +365,8 @@ export function TagsTab({
         </ul>
       )}
 
-      <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-4">
-        <h3 className="text-[14px] font-semibold text-ink">新建标签</h3>
+      <div className="flex flex-col gap-2 co-surface p-4">
+        <h3 className="co-heading text-[15px] text-ink">新建标签</h3>
         <div className="flex items-end gap-2">
           <Input
             label="标签名称"
@@ -406,7 +407,7 @@ export function SettingsTab({
 }) {
   const status = detail.status ?? "active";
   return (
-    <section aria-label="课程设置" className="flex flex-col gap-5 rounded-lg border border-line bg-canvas p-5">
+    <section aria-label="课程设置" className="flex flex-col gap-5 co-surface p-4 sm:p-5">
       <fieldset className="flex flex-col gap-2 border-none p-0">
         <legend className="text-[13px] font-medium text-ink-muted">课程状态</legend>
         <div className="flex items-center gap-5">

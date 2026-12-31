@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchAllCourses, fetchMyCourses } from "@/api/courses";
-import { EmptyState, ErrorState, LoadingSkeleton } from "@/shared/components";
+import { EmptyState, ErrorState, LoadingSkeleton, PageHeader } from "@/shared/components";
 import { USER_ROLE } from "@/shared/constants/domain";
 import { useSessionStore } from "@/shared/stores/session-store";
 import type { CourseListItem } from "@/shared/types/course";
@@ -58,20 +58,22 @@ export function TeacherCourseList() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-ink">
-          {isAssistant ? "课程列表" : role === USER_ROLE.admin ? "全部课程" : "我的课程"}
-        </h1>
-        {canCreate && !creating ? (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="co-focusable cursor-pointer rounded-md bg-brand px-4 py-2 text-[14px] font-medium text-white transition-colors duration-150 ease-standard hover:bg-brand-strong"
-          >
-            ＋ 新建课程
-          </button>
-        ) : null}
-      </div>
+      <PageHeader
+        kicker={isAssistant ? "助教工作区" : "教学管理"}
+        title={isAssistant ? "课程列表" : role === USER_ROLE.admin ? "全部课程" : "我的课程"}
+        description={isAssistant ? "仅显示已获批协助的课程，可进入课程查看问答。" : "管理课程信息、成员、标签、知识树与教材。"}
+        actions={
+          canCreate && !creating ? (
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="co-focusable cursor-pointer rounded-md border border-transparent bg-brand px-4 py-2 text-[14px] font-semibold text-white transition-[border-color,background-color,box-shadow] duration-150 ease-standard hover:bg-brand-strong"
+            >
+              ＋ 新建课程
+            </button>
+          ) : null
+        }
+      />
 
       {creating ? (
         <CourseForm
@@ -109,23 +111,24 @@ export function TeacherCourseList() {
           {courses.map((course) => {
             const detailHref = isAssistant ? `/courses/${course.id}` : `/teacher/courses/${course.id}`;
             return (
-              <li key={course.id} className="rounded-lg border border-line bg-canvas p-5">
+              <li key={course.id} className="co-surface p-4 sm:p-5">
                 <Link
                   href={detailHref}
-                  className="co-focusable text-[16px] font-semibold text-ink hover:text-brand"
+                  className="co-focusable co-heading [overflow-wrap:anywhere] text-[18px] text-ink hover:text-brand"
                 >
                   {course.name}
                 </Link>
-                <p className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-subtle">
-                  <span className="text-ink-muted">{course.code}</span>
-                  <span aria-hidden="true">·</span>
+                <p className="mt-2 flex flex-wrap items-center gap-2 tabular-nums text-[12px] font-medium text-ink-subtle">
+                  <span className="rounded-full border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
+                    {course.code}
+                  </span>
                   <span>{course.member_count} 成员</span>
                   <span aria-hidden="true">·</span>
                   <span>{course.question_count} 问题</span>
                 </p>
                 <Link
                   href={detailHref}
-                  className="co-focusable mt-3 inline-flex min-h-[40px] items-center rounded-md border border-line px-3 py-1.5 text-[13px] font-medium text-ink transition-colors duration-150 ease-standard hover:bg-panel"
+                  className="co-focusable mt-3 inline-flex min-h-[40px] items-center rounded-md border border-line bg-white px-3 py-1.5 text-[13px] font-semibold text-ink transition-colors duration-150 ease-standard hover:border-brand-line hover:bg-brand-soft"
                 >
                   {isAssistant ? "查看课程" : "课程管理"}
                 </Link>

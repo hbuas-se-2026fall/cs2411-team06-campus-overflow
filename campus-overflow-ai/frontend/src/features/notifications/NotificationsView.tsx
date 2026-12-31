@@ -22,6 +22,7 @@ import {
 import { toErrorMessage, useAsyncData } from "@/shared/hooks/useAsyncData";
 import { useNotificationStore } from "@/shared/stores/notification-store";
 import type { Notification } from "@/shared/types/notification";
+import { toInternalPath } from "@/shared/utils/redirect";
 
 const PAGE_SIZE = 10;
 
@@ -100,8 +101,9 @@ export function NotificationsView() {
         // 已读失败不阻塞跳转：来源页仍可达
       }
     }
-    // 后端 link 为站内路径（如 /questions/9#answer-4）；空则仅标记已读不跳转
-    if (item.link) router.push(item.link);
+    // 后端 link 为站内路径（如 /questions/9#answer-4）；非法外链只标记已读不跳转
+    const nextPath = toInternalPath(item.link);
+    if (nextPath) router.push(nextPath);
   }
 
   async function handleReadAll() {
@@ -126,13 +128,13 @@ export function NotificationsView() {
       ) : null}
 
       <PageHeader
-        kicker="Inbox / 消息中心"
+        kicker="消息中心"
         title="通知中心"
         description="回答、采纳与审核结果会汇总在这里；未读消息可一键标记全部已读。"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="通知筛选" className="flex items-end gap-1 border-b-2 border-ink">
+        <div role="tablist" aria-label="通知筛选" className="flex items-end gap-1 border-b border-line">
           <button
             type="button"
             role="tab"
@@ -194,7 +196,7 @@ export function NotificationsView() {
         />
       ) : (
         <>
-          <ul className="flex flex-col divide-y-2 divide-ink/20 rounded-[10px] border-2 border-ink bg-canvas shadow-[4px_4px_0_var(--color-ink)]">
+          <ul className="flex flex-col divide-y divide-line rounded-[14px] border border-line bg-white shadow-card">
             {items.map((item) => {
               const meta = TYPE_META[item.type] ?? SYSTEM_META;
               return (
@@ -206,7 +208,7 @@ export function NotificationsView() {
                   >
                     <span
                       aria-hidden="true"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border-2 border-ink bg-highlight text-[16px] shadow-[2px_2px_0_var(--color-ink)]"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border border-line bg-highlight text-[16px] shadow-card"
                     >
                       {meta.icon}
                     </span>
@@ -225,7 +227,7 @@ export function NotificationsView() {
                     {item.is_read ? null : (
                       <span
                         aria-label="未读"
-                        className="h-2.5 w-2.5 shrink-0 rotate-45 border border-ink bg-brand"
+                        className="h-2 w-2 shrink-0 rounded-full bg-brand"
                       />
                     )}
                   </button>

@@ -104,9 +104,9 @@ export function AssistantCertReviewBoard() {
   const emptyText = EMPTY_TEXT[tab];
 
   return (
-    <section className="mt-2 flex flex-col gap-3 rounded-lg border border-line bg-canvas p-5">
+    <section className="mt-2 flex flex-col gap-3 co-surface p-4 sm:p-5">
       <div>
-        <h2 className="text-[16px] font-semibold text-ink">助教板块 · 认证审核</h2>
+        <h2 className="co-heading text-[17px] text-ink">助教板块 · 认证审核</h2>
         <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
           研究生提交助教认证申请后在此审核；
           <span className="text-ink">通过后仅授予该课程的助教能力</span>

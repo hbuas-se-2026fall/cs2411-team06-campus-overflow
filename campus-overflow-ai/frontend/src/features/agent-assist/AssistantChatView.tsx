@@ -16,7 +16,7 @@ import type { SessionMessage } from "@/features/agent-chat/browser-sessions";
 import type { RunStep } from "@/features/agent-chat/run-steps";
 import { ServerSessionImport } from "@/features/agent-chat/ServerSessionImport";
 import { LearningContextPicker, type LearningContext } from "@/features/agent-chat/LearningContextPicker";
-import { GovernanceReportPanel } from "@/features/admin/GovernanceReportPanel";
+import { GovernanceReportPanel, isBatchGovernanceCommand } from "@/features/admin/GovernanceReportPanel";
 import { RunStepList } from "./RunStepList";
 import { SandboxCards } from "./SandboxCards";
 import { busySandboxKeys } from "./sandbox-usage";
@@ -69,6 +69,7 @@ function ServerChatWindow({ userId, mode }: { userId: number; mode: AssistantMod
 function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMode; flow: ChatFlow }) {
   const { sessions, active, sending, error, memoryNotice, steps, send, newSession, selectSession, clearSession } = flow;
   const messages = active.messages;
+  const batchPanel = useRef<{ openBatch: () => void }>(null);
   const [draft, setDraft] = useState("");
   const [learningContext, setLearningContext] = useState<LearningContext>({});
   const role = mode;
@@ -103,6 +104,10 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
     const message = draft.trim();
     if (!message || sending) return;
     setDraft("");
+    if (isAdmin && isBatchGovernanceCommand(message) && batchPanel.current) {
+      batchPanel.current.openBatch();
+      return;
+    }
     await send(message, learningContext);
   }
 
@@ -122,14 +127,17 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           type="button"
           aria-pressed={session.id === active.id}
           onClick={() => { selectSession(session.id); setDraft(""); setLearningContext({}); }}
-          className={`rounded border border-line px-3 py-2 text-left text-sm text-ink ${
-            session.id === active.id ? "bg-brand-soft text-brand-strong" : ""
+          className={`co-focusable min-h-10 min-w-0 cursor-pointer truncate rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+            session.id === active.id
+              ? "border-brand-line bg-brand-soft font-medium text-brand-strong"
+              : "border-transparent text-ink-muted hover:bg-panel"
           }`}
+          title={session.title}
         >
           {session.title}
         </button>
       ))}
-      <button type="button" onClick={clearSession} className="rounded border border-line px-3 py-2 text-sm text-ink">
+      <button type="button" onClick={clearSession} className="co-focusable min-h-10 cursor-pointer rounded-md border border-line bg-white px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-panel">
         清空当前会话
       </button>
       {flow.deleteSession ? (
@@ -151,21 +159,21 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
     <ol
       ref={listRef}
       aria-label="对话记录"
-      className={isAdmin
-        ? "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-panel p-4"
-        : "flex max-h-[52vh] min-h-[220px] flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-panel p-4"}
+      className={`flex min-w-0 flex-col gap-4 overflow-y-auto rounded-lg border border-line bg-canvas p-3 sm:p-4 ${
+        isAdmin ? "min-h-44 flex-1" : "max-h-[52dvh] min-h-[220px]"
+      }`}
     >
       {messages.length === 0 ? (
-        <li className="text-[13px] text-ink-subtle">
+        <li className="m-auto max-w-[36ch] py-6 text-center text-sm leading-relaxed text-ink-muted">
           {isAdmin ? "输入治理问题，或从右侧工单生成分析请求。" : "输入课程问题开始对话，例如：帮我梳理死锁的四个必要条件。"}
         </li>
       ) : messages.map((message, index) => (
         <li
           key={index}
-          className={`max-w-[85%] whitespace-pre-wrap rounded-md px-3 py-2 text-[13px] ${
+          className={`max-w-[92%] whitespace-pre-wrap rounded-lg px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:max-w-[85%] ${
             message.role === "user"
-              ? "self-end bg-brand/10 text-ink"
-              : "self-start border border-line-subtle bg-canvas text-ink"
+              ? "self-end rounded-br-sm bg-brand-soft text-brand-strong"
+              : "self-start rounded-bl-sm border border-line bg-white text-ink shadow-card"
           }`}
         >
           {message.text === "" && message.role === "assistant" && sending ? "正在输入…"
@@ -193,15 +201,17 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
         value={draft}
         onChange={(event) => setDraft(event.target.value.slice(0, MESSAGE_MAX))}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault();
             void handleSend();
           }
         }}
-        placeholder={isAdmin ? "输入治理问题，或将右侧工单拖到这里（Enter 发送）" : "输入课程问题（Enter 发送，Shift+Enter 换行）"}
+        placeholder={isAdmin ? "输入治理问题，或拖入工单，按回车发送" : "输入课程问题，按回车发送"}
         rows={2}
         aria-label="消息输入"
-        className="flex-1 resize-none rounded border border-line px-3 py-2 text-[13px]"
+        aria-keyshortcuts="Enter Shift+Enter"
+        title="按回车发送，按住上档键再按回车换行"
+        className="co-field min-h-16 flex-1 resize-none py-2.5"
         disabled={sending}
         onDragOver={(event) => {
           if (event.dataTransfer.types.includes("text/plain")) event.preventDefault();
@@ -212,7 +222,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           if (prompt) prefillPrompt(prompt);
         }}
       />
-      <Button onClick={() => void handleSend()} disabled={!draft.trim() || sending}>
+      <Button className="shrink-0 whitespace-nowrap" onClick={() => void handleSend()} disabled={!draft.trim() || sending}>
         {sending ? "回答中…" : "发送"}
       </Button>
     </div>
@@ -221,7 +231,7 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   const notices = (
     <>
       {error !== null ? (
-        <p className="text-[13px] text-red-600" role="alert">{error}</p>
+        <p className="text-[13px] text-danger-ink" role="alert">{error}</p>
       ) : null}
       {memoryNotice ? (
         <p className="text-[12px] text-ink-subtle" role="status">{memoryNotice}</p>
@@ -245,9 +255,9 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
   // 治理助手占满整页：会话列表 / 对话区（含运行步骤与沙箱）/ 治理工单报告三栏
   if (isAdmin) {
     return (
-      <div className="flex h-[calc(100vh-64px)] w-full gap-3 overflow-hidden px-4 py-3">
-        <aside aria-label="会话列表" className="hidden w-[220px] shrink-0 flex-col gap-3 overflow-y-auto rounded-lg border border-line bg-canvas p-3 lg:flex">
-          <h2 className="text-[15px] font-semibold text-ink">会话列表</h2>
+      <div className="relative flex h-[calc(100dvh-115px)] lg:h-[calc(100dvh-67px)] w-full gap-3 overflow-hidden px-2 py-3 sm:px-4">
+        <aside aria-label="会话列表" className="hidden w-[220px] shrink-0 flex-col gap-3 overflow-y-auto co-surface p-3 lg:flex">
+          <h2 className="co-heading text-[17px] text-ink">会话列表</h2>
           {sessionControls}
           <p className="text-[12px] text-ink-subtle">会话与个人记忆保存在服务器私人目录，和中台会话隔离。</p>
           <RunStepList
@@ -258,15 +268,15 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
           <ServerSessionImport ownerId={userId} />
         </aside>
 
-        <section aria-label="对话" className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 rounded-lg border border-line bg-canvas p-4">
-          <div>
-            <h1 className="text-[20px] font-semibold text-ink">治理助手</h1>
+        <section aria-label="对话" className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto co-surface p-3 sm:p-4">
+          <div className="border-b border-line pb-3">
+            <h1 className="co-heading text-2xl text-ink">治理助手</h1>
             <p className="mt-1 text-[12px] text-ink-subtle">
               回答由 AI 生成、仅作治理参考；右侧工单可交给 AI 分析，实际处置仍须人工审批。
             </p>
           </div>
-          <div className="lg:hidden">
-            <h2 className="mb-2 text-[13px] font-semibold text-ink">会话列表</h2>
+          <details className="shrink-0 lg:hidden">
+            <summary className="co-focusable cursor-pointer py-2 text-[13px] font-semibold text-ink">会话列表与运行步骤</summary>
             {sessionControls}
             <div className="mt-3">
               <RunStepList
@@ -275,24 +285,26 @@ function ChatWindow({ userId, mode, flow }: { userId: number; mode: AssistantMod
                 idleHint="发出治理问题后，这次任务的实际步骤会在这里逐条展开。"
               />
             </div>
-          </div>
+          </details>
           <h2 className="text-[13px] font-semibold text-ink">对话记录</h2>
           {messageList}
-          <SandboxCards sandbox={sandboxes.data} busyKeys={sandboxBusyKeys} />
+          <div className="max-lg:order-last">
+            <SandboxCards sandbox={sandboxes.data} busyKeys={sandboxBusyKeys} />
+          </div>
           {notices}
-          {composer}
+          <div className="sticky bottom-0 z-10 shrink-0 bg-white py-1">{composer}</div>
         </section>
 
-        <GovernanceReportPanel onUseCase={prefillPrompt} />
+        <GovernanceReportPanel ref={batchPanel} onUseCase={prefillPrompt} />
         {deleteConfirm}
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 px-4 py-6 sm:px-8">
-      <div>
-        <h1 className="text-[22px] font-semibold text-ink">
+    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 py-5 sm:px-4">
+      <div className="border-b border-line pb-4">
+        <h1 className="co-heading text-[clamp(24px,3vw,32px)] text-ink">
           {role === "teacher" ? "教学助手" : "AI 课程助手"}
         </h1>
         <p className="mt-1 text-[12px] text-ink-subtle">

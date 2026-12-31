@@ -5,7 +5,7 @@ import { useId } from "react";
 /**
  * 开关：用于即时生效的二元设置（如管理端运行开关）。
  * 语义上用 role="switch" + aria-checked，而不是 checkbox——读屏会播报"开/关"。
- * 视觉：粗黑轨道 + 硬投影滑块，状态变化带 150ms 位移过渡。
+ * 视觉：细线轨道和白色滑块，状态变化带 150ms 位移过渡。
  */
 export function Switch({
   checked,
@@ -31,7 +31,7 @@ export function Switch({
       <div className="flex flex-col gap-0.5">
         <label
           htmlFor={switchId}
-          className={`text-[14px] font-bold ${disabled ? "text-ink-subtle" : "text-ink"}`}
+          className={`text-[14px] font-medium ${disabled ? "text-ink-subtle" : "text-ink"}`}
         >
           {label}
         </label>
@@ -49,14 +49,14 @@ export function Switch({
         aria-describedby={description ? descId : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`co-focusable relative mt-0.5 h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-ink shadow-[2px_2px_0_var(--color-ink)] transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${
-          checked ? "bg-brand" : "bg-panel"
+        className={`co-focusable relative mt-0.5 h-7 w-12 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none ${
+          checked ? "bg-brand" : "bg-ink-subtle"
         }`}
       >
         <span
           aria-hidden="true"
-          className={`absolute top-1/2 block h-5 w-5 -translate-y-1/2 rounded-full border-2 border-ink bg-canvas shadow-[1px_1px_0_var(--color-ink)] transition-[left,background-color] duration-150 ease-standard motion-reduce:transition-none ${
-            checked ? "left-[calc(100%-1.5rem)] bg-highlight" : "left-0.5"
+          className={`absolute top-1/2 block h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-card transition-[left,background-color] duration-150 ease-standard motion-reduce:transition-none ${
+            checked ? "left-[calc(100%-23px)]" : "left-[3px]"
           }`}
         />
       </button>

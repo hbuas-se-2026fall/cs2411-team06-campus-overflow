@@ -22,7 +22,7 @@ export function GovernanceApprovalV2Panel({ requestId }: { requestId: string }) 
   const call = item?.frozen_call;
   const review = confirmation?.item.frozen_call;
   const unknown = item?.execution_state === "result_unknown" || item?.continuation?.outcome === "result_unknown";
-  return <section aria-label="版本化治理审批" className="space-y-3 rounded border border-line p-4">
+  return <section aria-label="版本化治理审批" className="space-y-3 rounded-lg border border-line bg-canvas p-4 text-sm leading-relaxed tabular-nums [overflow-wrap:anywhere]">
     <h3 className="font-semibold">单次治理调用审核</h3>
     {item && call ? <>
       <p role="status">{approvalStateText(item)}</p>
@@ -32,16 +32,20 @@ export function GovernanceApprovalV2Panel({ requestId }: { requestId: string }) 
       <p className="text-sm">批准人：{item.approved_by ? `管理员 #${item.approved_by}` : "尚未批准"}；有效期：{new Date(item.expires_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}</p>
       {item.execution_id ? <p className="break-all text-xs">执行标识：{item.execution_id}</p> : null}
       <details className="break-all text-xs"><summary>冻结参数校验信息</summary><p>工具：{call.tool_name}</p><p>参数哈希：{item.args_hash}</p><p>目标版本：{call.expected_version}</p></details>
-      {item.status === "pending" ? <>
-        <label className="block text-sm">审核说明<textarea aria-label="审核说明" maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="mt-1 block w-full rounded border border-line p-2" /></label>
-        <Button disabled={flow.busy} onClick={() => setConfirmation({ owner: flow.owner!, item, operation: "approve" })}>批准此动作</Button>
-        <Button disabled={flow.busy} onClick={() => setConfirmation({ owner: flow.owner!, item, operation: "reject" })}>拒绝此动作</Button>
-      </> : null}
-      {(item.status === "pending" || item.status === "approved") && !unknown ? <Button disabled={flow.busy} onClick={() => setConfirmation({ owner: flow.owner!, item, operation: "cancel" })}>取消待执行动作</Button> : null}
+      {item.status === "pending" ? <label className="block text-sm">审核说明<textarea aria-label="审核说明" maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="co-field mt-1 block py-2" /></label> : null}
+      {item.status === "pending" || (item.status === "approved" && !unknown) ? (
+        <div className="flex flex-wrap gap-2">
+          {item.status === "pending" ? <>
+            <Button disabled={flow.busy} onClick={() => setConfirmation({ owner: flow.owner!, item, operation: "approve" })}>批准此动作</Button>
+            <Button variant="ghost" disabled={flow.busy} onClick={() => setConfirmation({ owner: flow.owner!, item, operation: "reject" })}>拒绝此动作</Button>
+          </> : null}
+          {(item.status === "pending" || item.status === "approved") && !unknown ? <Button variant="ghost" disabled={flow.busy} onClick={() => setConfirmation({ owner: flow.owner!, item, operation: "cancel" })}>取消待执行动作</Button> : null}
+        </div>
+      ) : null}
       <p className="text-xs text-ink-subtle">批准成功只代表后台获得本次授权；是否完成以后端执行状态为准。已进入执行事务的动作可能无法取消。</p>
     </> : <p>正在读取后端冻结清单…</p>}
-    <Button disabled={flow.busy} onClick={() => void flow.refresh()}>核对执行状态</Button>
-    {flow.error ? <p role="alert">{flow.error}</p> : null}
+    <Button variant="ghost" disabled={flow.busy} onClick={() => void flow.refresh()}>核对执行状态</Button>
+    {flow.error ? <p role="alert" className="text-sm font-semibold text-danger-ink">{flow.error}</p> : null}
     {confirmation && review && confirmation.owner === flow.owner && confirmation.item.request_id === requestId ? <ConfirmDialog open busy={flow.busy} danger title={confirmation.operation === "approve" ? "批准冻结治理动作" : confirmation.operation === "reject" ? "拒绝治理动作" : "取消待执行动作"}
       description={`${targets[review.target_type] ?? review.target_type} #${review.target_id}：${actions[review.action] ?? review.action}${review.duration_days ? ` ${review.duration_days} 天` : ""}。${confirmation.operation === "approve" ? "确认后仅放行这一次调用，后台复核后执行。" : "该操作不撤销已经执行的治理。"}`}
       confirmLabel={confirmation.operation === "approve" ? "确认批准" : "确认"} onCancel={() => setConfirmation(null)}

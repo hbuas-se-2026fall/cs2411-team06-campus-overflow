@@ -102,7 +102,7 @@ export function CourseListView({
   return (
     <section className="flex flex-col gap-4">
       <PageHeader
-        kicker="Catalog / 课程目录"
+        kicker="课程目录"
         title="课程"
         description="按学期与关键词检索课程，进入课程即可查看问答、热门问题与知识树。"
         actions={

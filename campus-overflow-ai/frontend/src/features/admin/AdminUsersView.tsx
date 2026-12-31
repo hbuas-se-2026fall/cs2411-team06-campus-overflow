@@ -10,6 +10,7 @@ import {
   ErrorState,
   Input,
   LoadingSkeleton,
+  PageHeader,
   Pagination,
   Select,
   Toast,
@@ -121,7 +122,12 @@ export function AdminUsersView() {
         <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
       ) : null}
 
-      <h2 className="text-[22px] font-semibold text-ink">用户管理</h2>
+      <PageHeader
+        kicker="用户治理"
+        headingLevel="h2"
+        title="用户管理"
+        description="检索用户、查看角色与状态，封禁与解禁都会写入治理审计。"
+      />
 
       <div className="flex flex-wrap items-end gap-3">
         <Input
@@ -129,10 +135,10 @@ export function AdminUsersView() {
           value={keyword}
           placeholder="按用户名搜索"
           maxLength={100}
-          className="w-[240px]"
+          className="w-full sm:w-[240px]"
           onChange={(event) => { setKeyword(event.target.value); setPage(1); }}
         />
-        <div className="w-[140px]">
+        <div className="w-full sm:w-[140px]">
           <Select
             label="角色"
             value={roleFilter}
@@ -140,7 +146,7 @@ export function AdminUsersView() {
             onChange={(event) => { setRoleFilter(event.target.value as RoleFilter); setPage(1); }}
           />
         </div>
-        <div className="w-[140px]">
+        <div className="w-full sm:w-[140px]">
           <Select
             label="状态"
             value={statusFilter}
